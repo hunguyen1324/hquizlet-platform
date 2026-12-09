@@ -627,7 +627,11 @@ func quizPageItem(it model.SessionItem, i int, answered, revealed, sanitize bool
 			q.Options[n].IsCorrect = false
 		}
 	}
-	return model.QuizPageItem{Index: i, Question: q, HasAudio: it.Question.AudioURL != nil && *it.Question.AudioURL != "", Revealed: revealed}
+	referenceKey := ""
+	if revealed {
+		referenceKey = it.ReferenceKey
+	}
+	return model.QuizPageItem{Index: i, Question: q, ReferenceKey: referenceKey, HasAudio: it.Question.AudioURL != nil && *it.Question.AudioURL != "", Revealed: revealed}
 }
 func validQuizAnswer(q model.QuizQuestion, answer string) bool {
 	if strings.TrimSpace(answer) == "" {
@@ -705,7 +709,7 @@ func sessionItems(questions []model.QuizQuestion, sanitize bool) ([]model.Sessio
 				return nil, ErrValidation
 			}
 		}
-		for _, child := range children {
+		for childIndex, child := range children {
 			number := len(items) + 1
 			part := quizPart(child.Tags)
 			if part == 0 {
@@ -761,7 +765,11 @@ func sessionItems(questions []model.QuizQuestion, sanitize bool) ([]model.Sessio
 				child.Options[i].ID = 0
 				child.Options[i].QuestionID = 0
 			}
-			items = append(items, model.SessionItem{Number: number, Part: part, Group: group, Question: child})
+			referenceKey := fmt.Sprintf("q-%d", q.ID)
+			if q.QuestionType == "paragraph" {
+				referenceKey = fmt.Sprintf("%s-sub-%d", referenceKey, childIndex)
+			}
+			items = append(items, model.SessionItem{Number: number, Part: part, Group: group, Question: child, ReferenceKey: referenceKey})
 		}
 	}
 	return items, nil

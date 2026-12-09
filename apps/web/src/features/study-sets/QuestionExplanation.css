@@ -1,0 +1,19 @@
+.question-reference { min-width: 0; white-space: normal; }
+.question-reference-tabs, .question-reference-sets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.question-reference-tabs { margin-bottom: .75rem; }
+.question-reference button, .question-reference input {
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  padding: .35rem .6rem;
+  font: inherit;
+}
+.question-reference button { cursor: pointer; }
+.question-reference button[aria-pressed="true"] { background: #4f46c9; color: #fff; border-color: #4f46c9; }
+.question-reference button:disabled { cursor: default; opacity: .65; }
+.question-reference-body { display: grid; gap: .65rem; overflow-wrap: anywhere; }
+.question-reference-body input { width: 100%; }
+.question-reference-body a { color: inherit; text-decoration: underline; }
+.question-reference-card { border: 1px solid #a1a1aa70; border-radius: .5rem; padding: .55rem; margin-top: .35rem; }
+.question-reference-card p { margin: .25rem 0; white-space: pre-wrap; }

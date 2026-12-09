@@ -1,3 +1,4 @@
+import { QuestionExplanation } from "../QuestionExplanation";
 import { parseSubtitleText } from "../../../lib/subtitles";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -286,6 +287,7 @@ function renderOptions(
 }
 
 export function ExamQuestionLayout({
+  studySetId,
   group,
   groupStart,
   answers,
@@ -296,6 +298,7 @@ export function ExamQuestionLayout({
   readOnly = false,
   resultByIndex,
 }: {
+  studySetId?: number;
   group: ExamItem[];
   groupStart: number;
   answers: (string | null)[];
@@ -399,7 +402,10 @@ export function ExamQuestionLayout({
               {instantFeedback && selected != null && <div className="mt-3 rounded border bg-blue-50 p-3 text-sm">
                 <strong>{(resultByIndex?.[flatIdx] ?? isAnswerCorrect(selected, q)) ? "✓ Chính xác" : "✕ Chưa đúng"}</strong>
                 <p>Đáp án: {q.options?.find((option) => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}</p>
-                {q.answerExplanation && <RichTextContent value={q.answerExplanation} />}
+                <QuestionExplanation studySetId={studySetId} questionKey={item.referenceKey ?? (q.id ? `q-${q.id}` : item.key)}
+                  questionText={q.questionText} correctAnswer={q.options?.find(option => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}>
+                  {q.answerExplanation ? <RichTextContent value={q.answerExplanation} /> : <p>Câu hỏi này chưa có giải thích.</p>}
+                </QuestionExplanation>
               </div>}
             </div>
           );

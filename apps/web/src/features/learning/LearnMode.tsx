@@ -48,6 +48,7 @@ export function LearnMode({ cards, studySetId }: Props) {
     questionTypes: ["written", "multipleChoice", "trueFalse"],
     starredOnly: false,
     swapSides: false,
+    ignoreParentheses: false,
   });
   const [showSettings, setShowSettings] = React.useState(false);
   const [restartKey, setRestartKey] = React.useState(0);
@@ -128,6 +129,8 @@ export function LearnMode({ cards, studySetId }: Props) {
         answers: [{
           flashcardId: current.flashcardId,
           submitted: input,
+          answerTerm: settings.swapSides || undefined,
+          ignoreParentheses: settings.ignoreParentheses || undefined,
           attempts,
           responseTimeMs: Date.now() - questionStartedAt,
         }],

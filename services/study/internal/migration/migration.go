@@ -188,6 +188,16 @@ var migrations = []string{
 	// ── Phase 10 Migrations ──────────────────────────────────────────────────────
 
 	// 019 – content_type, term_language, definition_language, visibility on study_sets
+	`CREATE TABLE IF NOT EXISTS quiz_vocabulary_links (
+		user_id BIGINT NOT NULL,
+		quiz_set_id BIGINT NOT NULL REFERENCES study_sets(id) ON DELETE CASCADE,
+		question_key TEXT NOT NULL,
+		flashcard_id BIGINT NOT NULL REFERENCES flashcards(id) ON DELETE CASCADE,
+		PRIMARY KEY (user_id, quiz_set_id, question_key, flashcard_id)
+	)`,
+	`CREATE INDEX IF NOT EXISTS quiz_vocabulary_links_set_idx ON quiz_vocabulary_links (quiz_set_id)`,
+	`CREATE INDEX IF NOT EXISTS quiz_vocabulary_links_card_idx ON quiz_vocabulary_links (flashcard_id)`,
+	`ALTER TABLE study_sets ADD COLUMN IF NOT EXISTS grammar_points JSONB NOT NULL DEFAULT '[]'`,
 	`ALTER TABLE study_sets ADD COLUMN IF NOT EXISTS content_type TEXT NOT NULL DEFAULT 'flashcard'`,
 	`ALTER TABLE study_sets ADD COLUMN IF NOT EXISTS term_language TEXT NOT NULL DEFAULT 'en-US'`,
 	`ALTER TABLE study_sets ADD COLUMN IF NOT EXISTS definition_language TEXT NOT NULL DEFAULT 'en-US'`,

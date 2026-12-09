@@ -99,6 +99,7 @@ export function buildExamItems(questions: QuizQuestionLike[]): ExamItem[] {
         const number = items.length + 1;
         items.push({
           key: `${q.id ?? qi}-sub-${si}`,
+          referenceKey: `q-${q.id ?? qi}-sub-${si}`,
           groupKey: `parent-${q.id ?? qi}`,
           part: partFromTags(sub.tags) ?? partForQuestion(q, number),
           question: sub,

@@ -1,3 +1,4 @@
+import { QuestionExplanation } from "./QuestionExplanation";
 import React from "react";
 import type { QuizOption, QuizQuestion, QuizQuestionType } from "../../types";
 import { CustomAudioPlayer } from "./exam/ExamQuestionLayout";
@@ -10,8 +11,7 @@ import { quizQuestionToLike } from "./exam/types";
 
 type QuizMode = "practice" | "exam";
 type QuizUiLayout = "default" | "toeic";
-type DetailTab = "explanation" | "vocabulary" | "grammar";
-type PlayQuestion = { audioUrl?: string; srtUrl?: string; imageUrl?: string | null; key: string; questionText: string; questionType: Exclude<QuizQuestionType, "paragraph">; correctAnswer: string; answerExplanation?: string; paragraphText?: string; tags: string[]; options: QuizOption[] };
+type PlayQuestion = { audioUrl?: string; srtUrl?: string; imageUrl?: string | null; key: string; referenceKey?: string; questionText: string; questionType: Exclude<QuizQuestionType, "paragraph">; correctAnswer: string; answerExplanation?: string; paragraphText?: string; tags: string[]; options: QuizOption[] };
 type RawSubQuestion = Partial<QuizQuestion> & { id?: number | string };
 type SavedSession = {
   mode: QuizMode;
@@ -33,7 +33,8 @@ export function flattenQuestions(questions: QuizQuestion[]): PlayQuestion[] {
   return questions.flatMap((question, questionIndex) => {
     if (question.questionType !== "paragraph") return [{ key: `q-${question.id ?? questionIndex}`, audioUrl: question.audioUrl, srtUrl: question.srtUrl, imageUrl: question.imageUrl, questionText: question.questionText, questionType: question.questionType, correctAnswer: question.correctAnswer ?? "", answerExplanation: question.answerExplanation, tags: question.tags ?? [], options: question.options ?? [] }];
     return parseSubQuestions(question.subQuestions).map((sub, subIndex) => ({
-      key: `q-${question.id ?? questionIndex}-sub-${sub.id ?? subIndex}`, questionText: sub.questionText ?? `Câu ${subIndex + 1}`,
+      key: `q-${question.id ?? questionIndex}-sub-${sub.id ?? subIndex}`,
+      referenceKey: `q-${question.id ?? questionIndex}-sub-${subIndex}`, questionText: sub.questionText ?? `Câu ${subIndex + 1}`,
       questionType: sub.questionType === "true_false" || sub.questionType === "written" ? sub.questionType : "multiple_choice",
       correctAnswer: sub.correctAnswer ?? "", answerExplanation: sub.answerExplanation, paragraphText: question.paragraphText ?? question.questionText,
       audioUrl: sub.audioUrl || question.audioUrl, srtUrl: sub.srtUrl || question.srtUrl, imageUrl: sub.imageUrl || question.imageUrl,
@@ -84,7 +85,6 @@ export function QuizPlayer({ studySetId, questions }: { studySetId: number; ques
   const [sorting, setSorting] = React.useState<QuizOption[]>([]);
   const [savedSession, setSavedSession] = React.useState<SavedSession | null>(null);
   const [savedNotice, setSavedNotice] = React.useState("");
-  const [detailTab, setDetailTab] = React.useState<DetailTab>("explanation");
   const current = playable[index];
   const instantFeedback = mode === "practice" && resultMode === "instant";
 
@@ -111,7 +111,6 @@ export function QuizPlayer({ studySetId, questions }: { studySetId: number; ques
     setAnswer(current ? answers[current.key] ?? "" : "");
     setSorting([...(current?.options ?? [])].sort((a, b) => a.position - b.position));
     setRevealed(false);
-    setDetailTab("explanation");
   }, [current?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const score = playable.reduce((total, question) => total + (isAnswerCorrect(question, answers[question.key] ?? "") ? 1 : 0), 0);
@@ -164,6 +163,7 @@ export function QuizPlayer({ studySetId, questions }: { studySetId: number; ques
   if (mode && uiLayout === "toeic") {
     return (
       <ExamGame
+        studySetId={studySetId}
         questions={toeicQuestions}
         timerEnabled={mode === "exam" || practiceTimed}
         durationSeconds={Math.max(1, Math.min(600, durationMinutes || 120)) * 60}
@@ -236,7 +236,18 @@ export function QuizPlayer({ studySetId, questions }: { studySetId: number; ques
       {instantFeedback && revealed && <div className={`quiz-player-feedback ${currentCorrect ? "correct" : "wrong"}`}><strong>{currentCorrect ? "Chính xác!" : `Đáp án đúng: ${correctOptionText(current)}`}</strong><button className="primary-button" onClick={next}>{index + 1 === playable.length ? "Xem kết quả" : "Câu tiếp theo"}</button></div>}
       {!instantFeedback && <div className="quiz-exam-navigation"><button className="secondary-button" disabled={index === 0} onClick={() => goTo(index - 1)}>← Câu trước</button>{index + 1 === playable.length ? <button className="primary-button" onClick={finishQuiz}>Nộp bài</button> : <button className="primary-button" onClick={() => goTo(index + 1)}>Câu tiếp theo →</button>}</div>}
     </main>
-    {instantFeedback && revealed ? <aside className="quiz-detail-panel"><nav>{(["explanation", "vocabulary", "grammar"] as DetailTab[]).map((tab) => <button key={tab} className={detailTab === tab ? "active" : ""} onClick={() => setDetailTab(tab)}>{tab === "explanation" ? "Giải thích" : tab === "vocabulary" ? "Từ vựng" : "Ngữ pháp"}</button>)}</nav><div className="quiz-detail-content">{detailTab === "explanation" && <><h3>{currentCorrect ? "✓ Chính xác" : "✕ Chưa đúng"}</h3><p><b>Bạn chọn:</b> {answer || "Bỏ trống"}</p><p><b>Đáp án:</b> {correctOptionText(current)}</p><hr/><p>{current.answerExplanation || "Chưa có giải thích cho câu hỏi này."}</p></>}{detailTab === "vocabulary" && <><h3>Từ vựng liên quan</h3>{current.tags.length ? current.tags.map((tag) => <span className="quiz-tag" key={tag}>{tag}</span>) : <p>Các lựa chọn trong câu:</p>}<ul>{current.options.map((o) => <li key={o.text}>{o.text}</li>)}</ul></>}{detailTab === "grammar" && <><h3>Phân tích ngữ pháp</h3><p>{current.answerExplanation || "Chưa có ghi chú ngữ pháp riêng cho câu hỏi này."}</p></>}</div></aside>
+    {instantFeedback && revealed ? <aside className="quiz-detail-panel">
+      <div className="quiz-detail-content">
+        <QuestionExplanation key={current.key} studySetId={studySetId} questionKey={current.referenceKey ?? current.key}
+          questionText={current.questionText} correctAnswer={correctOptionText(current)}>
+          <h3>{currentCorrect ? "✓ Chính xác" : "✕ Chưa đúng"}</h3>
+          <p><b>Bạn chọn:</b> {answer || "Bỏ trống"}</p>
+          <p><b>Đáp án:</b> {correctOptionText(current)}</p>
+          <hr />
+          <p style={{ whiteSpace: "pre-wrap" }}>{current.answerExplanation || "Chưa có giải thích cho câu hỏi này."}</p>
+        </QuestionExplanation>
+      </div>
+    </aside>
       : <aside className="quiz-answer-sheet"><strong>Phiếu trả lời</strong><div>{playable.map((q, qi) => <button key={q.key} className={`${qi === index ? "active" : ""}${answers[q.key] ? " answered" : ""}`} onClick={() => goTo(qi)}>{qi + 1}</button>)}</div><small>Ô xanh là câu đã trả lời.</small></aside>}
     </div>
   </section>;

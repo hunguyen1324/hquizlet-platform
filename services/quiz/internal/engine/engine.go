@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/hunguyen1324/hquizlet-platform/services/quiz/internal/studyclient"
@@ -25,6 +26,8 @@ type Item struct {
 type Answer struct {
 	FlashcardID        int64  `json:"flashcardId"`
 	Submitted          string `json:"submitted,omitempty"`
+	AnswerTerm         bool   `json:"answerTerm,omitempty"`
+	IgnoreParentheses  bool   `json:"ignoreParentheses,omitempty"`
 	SelectedIndex      *int   `json:"selectedIndex,omitempty"`
 	PairID             string `json:"pairId,omitempty"`
 	MatchedFlashcardID int64  `json:"matchedFlashcardId,omitempty"`
@@ -149,7 +152,16 @@ func Evaluate(cards []studyclient.Flashcard, mode string, seed uint64, limit int
 		case "flashcards":
 			correct = true
 		case "learn":
-			correct = normalize(a.Submitted) == normalize(card.Definition)
+			expected := card.Definition
+			if a.AnswerTerm {
+				expected = card.Term
+			}
+			submitted := normalize(a.Submitted)
+			correct = submitted == normalize(expected)
+			if !correct && a.IgnoreParentheses {
+				outside := normalize(parentheticalNote.ReplaceAllString(expected, ""))
+				correct = outside != "" && submitted == outside
+			}
 		case "test":
 			if a.SelectedIndex == nil {
 				return nil, ErrInvalid
@@ -168,6 +180,9 @@ func validMode(mode string) bool {
 	return mode == "flashcards" || mode == "learn" || mode == "test" || mode == "match"
 }
 func normalize(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
+var parentheticalNote = regexp.MustCompile(`\([^()（）]*\)|（[^()（）]*）`)
+
 func id(n int64) string {
 	if n == 0 {
 		return "0"

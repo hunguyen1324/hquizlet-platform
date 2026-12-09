@@ -7,20 +7,21 @@ import (
 
 // StudySet represents a collection of flashcards owned by a user.
 type StudySet struct {
-	ID                 int64          `json:"id"`
-	UserID             int64          `json:"userId"`
-	Title              string         `json:"title"`
-	Description        string         `json:"description"`
-	ThumbnailURL       *string        `json:"thumbnailUrl,omitempty"`
-	ContentType        string         `json:"contentType"`
-	TermLanguage       string         `json:"termLanguage"`
-	DefinitionLanguage string         `json:"definitionLanguage"`
-	Visibility         string         `json:"visibility"`
-	CreatedAt          time.Time      `json:"createdAt"`
-	UpdatedAt          time.Time      `json:"updatedAt"`
-	FlashcardCount     int            `json:"flashcardCount"`
-	Flashcards         []Flashcard    `json:"flashcards,omitempty"`
-	QuizQuestions      []QuizQuestion `json:"quizQuestions,omitempty"`
+	GrammarPoints      json.RawMessage `json:"grammarPoints,omitempty"`
+	ID                 int64           `json:"id"`
+	UserID             int64           `json:"userId"`
+	Title              string          `json:"title"`
+	Description        string          `json:"description"`
+	ThumbnailURL       *string         `json:"thumbnailUrl,omitempty"`
+	ContentType        string          `json:"contentType"`
+	TermLanguage       string          `json:"termLanguage"`
+	DefinitionLanguage string          `json:"definitionLanguage"`
+	Visibility         string          `json:"visibility"`
+	CreatedAt          time.Time       `json:"createdAt"`
+	UpdatedAt          time.Time       `json:"updatedAt"`
+	FlashcardCount     int             `json:"flashcardCount"`
+	Flashcards         []Flashcard     `json:"flashcards,omitempty"`
+	QuizQuestions      []QuizQuestion  `json:"quizQuestions,omitempty"`
 }
 
 // Flashcard is a single term/definition card inside a StudySet.
@@ -41,12 +42,13 @@ type Flashcard struct {
 
 // CreateStudySetInput is the validated payload for creating a study set.
 type CreateStudySetInput struct {
-	Title              string `json:"title"`
-	Description        string `json:"description"`
-	ContentType        string `json:"contentType"`
-	TermLanguage       string `json:"termLanguage"`
-	DefinitionLanguage string `json:"definitionLanguage"`
-	Visibility         string `json:"visibility"`
+	GrammarPoints      json.RawMessage `json:"grammarPoints,omitempty"`
+	Title              string          `json:"title"`
+	Description        string          `json:"description"`
+	ContentType        string          `json:"contentType"`
+	TermLanguage       string          `json:"termLanguage"`
+	DefinitionLanguage string          `json:"definitionLanguage"`
+	Visibility         string          `json:"visibility"`
 }
 
 // UpdateStudySetInput is the validated payload for updating a study set.

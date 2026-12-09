@@ -1,3 +1,4 @@
+import { QuestionExplanation } from "./QuestionExplanation";
 import { QuizResult } from "./quiz/QuizResult";
 import { contentProtection } from "./exam/contentProtection";
 import { QuizStartScreen, type QuizSummary } from "./quiz/QuizStartScreen";
@@ -555,6 +556,7 @@ export function ProtectedQuizPlayer({
   const answers = manifest.map((_, i) => view.answers[i] ?? null);
   const group: ExamItem[] = view.page.map((item) => ({
     ...manifest[item.index]!,
+    referenceKey: item.referenceKey,
     question: { ...item.question, subQuestions: undefined, audioUrl: item.index === audioItem?.index ? audioUrl : undefined },
     parent: item.question.paragraphText
       ? { questionType: "paragraph", questionText: "", paragraphText: item.question.paragraphText, srtText: item.question.srtText, audioUrl }
@@ -689,6 +691,7 @@ export function ProtectedQuizPlayer({
         {view.layout === "toeic" ? (
           <div className="qz-toeic">
             <ExamQuestionLayout
+              studySetId={studySetId}
               group={group}
               groupStart={view.page[0]?.index ?? 0}
               answers={answers}
@@ -767,9 +770,12 @@ export function ProtectedQuizPlayer({
                   <div className={`qz-feedback ${view.results[item.index] ? "qz-feedback--ok" : "qz-feedback--bad"}`} aria-live="polite">
                     <strong>{view.results[item.index] ? "✓ Chính xác" : "✗ Chưa đúng"}</strong>
                     <p>Đáp án: {correctText}</p>
-                    <h3>Giải thích</h3>
-                    <RichTextContent value={item.question.answerExplanation} />
-                    {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
+                    <QuestionExplanation key={item.index} studySetId={studySetId}
+                      questionKey={item.referenceKey ?? (item.question.id ? `q-${item.question.id}` : `index-${item.index}`)}
+                      questionText={item.question.questionText} correctAnswer={correctText}>
+                      <RichTextContent value={item.question.answerExplanation} />
+                      {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
+                    </QuestionExplanation>
                   </div>
                 </aside>}
               </article>

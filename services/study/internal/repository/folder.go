@@ -115,7 +115,7 @@ func (r *FolderRepository) IsOwner(ctx context.Context, id, userID int64) (bool,
 // ListStudySets returns the study sets inside a folder.
 func (r *FolderRepository) ListStudySets(ctx context.Context, folderID int64) ([]model.StudySet, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT s.id, s.user_id, s.title, s.description, s.created_at, s.updated_at,
+		SELECT s.id, s.user_id, s.title, s.description, s.content_type, s.created_at, s.updated_at,
 		       (SELECT COUNT(*) FROM flashcards c WHERE c.study_set_id = s.id)
 		FROM study_sets s
 		JOIN folder_to_study_sets fs ON fs.study_set_id = s.id
@@ -130,7 +130,7 @@ func (r *FolderRepository) ListStudySets(ctx context.Context, folderID int64) ([
 	sets := []model.StudySet{}
 	for rows.Next() {
 		var s model.StudySet
-		if err := rows.Scan(&s.ID, &s.UserID, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt, &s.FlashcardCount); err != nil {
+		if err := rows.Scan(&s.ID, &s.UserID, &s.Title, &s.Description, &s.ContentType, &s.CreatedAt, &s.UpdatedAt, &s.FlashcardCount); err != nil {
 			return nil, err
 		}
 		sets = append(sets, s)

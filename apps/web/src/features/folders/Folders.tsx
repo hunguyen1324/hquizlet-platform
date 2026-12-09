@@ -176,7 +176,11 @@ export function Folders({ onBack, onOpenSet }: Props) {
           ) : (
             (folder.studySets ?? []).map((set) => (
               <article className="set-card" key={set.id}>
-                <span>{set.flashcardCount ?? 0} thẻ</span>
+                <span>
+                  {set.contentType === "quiz" && "Quiz"}
+                  {set.contentType === "grammar" && "Ngữ pháp"}
+                  {set.contentType === "flashcard" && `${set.flashcardCount ?? 0} thẻ`}
+                </span>
                 <strong>{set.title}</strong>
                 <small>{set.description || "Chưa có mô tả"}</small>
                 <div className="folder-actions">

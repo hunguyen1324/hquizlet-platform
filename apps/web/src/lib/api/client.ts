@@ -163,6 +163,8 @@ export type QuizGenerateResponse = {
 export type QuizAnswer = {
   flashcardId: number;
   submitted?: string;
+  answerTerm?: boolean;
+  ignoreParentheses?: boolean;
   selectedIndex?: number;
   pairId?: string;
   matchedFlashcardId?: number;

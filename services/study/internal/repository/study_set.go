@@ -182,11 +182,11 @@ func (r *StudySetRepository) Get(ctx context.Context, id int64) (model.StudySet,
 	err := r.db.QueryRowContext(ctx, `
 		SELECT id, user_id, title, description, thumbnail_url,
 		       content_type, term_language, definition_language, visibility,
-		       created_at, updated_at
+		       created_at, updated_at, grammar_points
 		FROM study_sets WHERE id = $1 AND NOT moderation_hidden
 	`, id).Scan(&s.ID, &s.UserID, &s.Title, &s.Description, &s.ThumbnailURL,
 		&s.ContentType, &s.TermLanguage, &s.DefinitionLanguage, &s.Visibility,
-		&s.CreatedAt, &s.UpdatedAt)
+		&s.CreatedAt, &s.UpdatedAt, &s.GrammarPoints)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.StudySet{}, ErrNotFound
 	}
@@ -200,12 +200,12 @@ func (r *StudySetRepository) GetOwned(ctx context.Context, id, userID int64) (mo
 	err := r.db.QueryRowContext(ctx, `
 		SELECT id, user_id, title, description, thumbnail_url,
 		       content_type, term_language, definition_language, visibility,
-		       created_at, updated_at
+		       created_at, updated_at, grammar_points
 		FROM study_sets
 		WHERE id = $1 AND user_id = $2
 	`, id, userID).Scan(&s.ID, &s.UserID, &s.Title, &s.Description, &s.ThumbnailURL,
 		&s.ContentType, &s.TermLanguage, &s.DefinitionLanguage, &s.Visibility,
-		&s.CreatedAt, &s.UpdatedAt)
+		&s.CreatedAt, &s.UpdatedAt, &s.GrammarPoints)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.StudySet{}, ErrNotFound
 	}
@@ -230,17 +230,21 @@ func (r *StudySetRepository) Create(ctx context.Context, userID int64, in model.
 	if vis == "" {
 		vis = "public"
 	}
+	points := "[]"
+	if ct == "grammar" && len(in.GrammarPoints) > 0 {
+		points = string(in.GrammarPoints)
+	}
 	var s model.StudySet
 	err := r.db.QueryRowContext(ctx, `
-		INSERT INTO study_sets (user_id, title, description, content_type, term_language, definition_language, visibility)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO study_sets (user_id, title, description, content_type, term_language, definition_language, visibility, grammar_points)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id, user_id, title, description, thumbnail_url,
 		          content_type, term_language, definition_language, visibility,
-		          created_at, updated_at
-	`, userID, in.Title, in.Description, ct, tl, dl, vis).
+		          created_at, updated_at, grammar_points
+	`, userID, in.Title, in.Description, ct, tl, dl, vis, points).
 		Scan(&s.ID, &s.UserID, &s.Title, &s.Description, &s.ThumbnailURL,
 			&s.ContentType, &s.TermLanguage, &s.DefinitionLanguage, &s.Visibility,
-			&s.CreatedAt, &s.UpdatedAt)
+			&s.CreatedAt, &s.UpdatedAt, &s.GrammarPoints)
 	return s, err
 }
 

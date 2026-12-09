@@ -17,6 +17,31 @@ func testCards() []studyclient.Flashcard {
 	}
 }
 
+func TestEvaluateLearnOptionalParentheticalNotes(t *testing.T) {
+	cards := []studyclient.Flashcard{{ID: 1, Term: "経営（けいえい）", Definition: "けいえい(sự quản lý)"}}
+	for _, tc := range []struct {
+		name, submitted                        string
+		ignoreParentheses, answerTerm, correct bool
+	}{
+		{name: "strict by default", submitted: "けいえい"},
+		{name: "reading only", submitted: "けいえい", ignoreParentheses: true, correct: true},
+		{name: "full answer", submitted: "けいえい(sự quản lý)", ignoreParentheses: true, correct: true},
+		{name: "partial reading", submitted: "けい", ignoreParentheses: true},
+		{name: "notes only", submitted: "sự quản lý", ignoreParentheses: true},
+		{name: "reversed with full-width parentheses", submitted: "経営", ignoreParentheses: true, answerTerm: true, correct: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			results, err := Evaluate(cards, "learn", 42, 1, []Answer{{
+				FlashcardID: 1, Attempts: 1, Submitted: tc.submitted,
+				AnswerTerm: tc.answerTerm, IgnoreParentheses: tc.ignoreParentheses,
+			}})
+			if err != nil || len(results) != 1 || results[0].Correct != tc.correct {
+				t.Fatalf("Evaluate = %+v, %v; want correct=%v", results, err, tc.correct)
+			}
+		})
+	}
+}
+
 func TestGenerateDeterministicAndDoesNotLeakTestAnswer(t *testing.T) {
 	a, err := Generate(testCards(), "test", 42, 100, 0)
 	if err != nil {

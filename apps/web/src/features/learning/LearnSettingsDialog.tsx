@@ -6,6 +6,7 @@ export type LearnSettings = {
   questionTypes: ("written" | "multipleChoice" | "trueFalse")[];
   starredOnly: boolean;
   swapSides: boolean; // true = hỏi definition thay vì term
+  ignoreParentheses: boolean;
 };
 
 type Props = {
@@ -68,6 +69,15 @@ export function LearnSettingsDialog({ settings, onClose, onChange, hasStarred }:
         </div>
 
         <div className="ql-settings-section">
+          <label className="ql-settings-check">
+            <input
+              type="checkbox"
+              checked={local.ignoreParentheses}
+              disabled={!local.questionTypes.includes("written")}
+              onChange={(e) => setLocal((p) => ({ ...p, ignoreParentheses: e.target.checked }))}
+            />
+            <span>Tự luận: chỉ cần nhập phần ngoài dấu ngoặc</span>
+          </label>
           <label className="ql-settings-check">
             <input
               type="checkbox"

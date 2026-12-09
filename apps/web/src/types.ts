@@ -114,7 +114,15 @@ export type ServiceHealth = {
 export type ContentType = "flashcard" | "quiz" | "grammar";
 export type Visibility = "public" | "private";
 
+export type GrammarPoint = {
+  title: string;
+  meaning: string;
+  usage?: string;
+  examples?: { sentence: string; reading?: string; translation?: string }[];
+};
+
 export type StudySet = {
+  grammarPoints?: GrammarPoint[];
   id: number;
   title: string;
   description: string;

@@ -232,6 +232,10 @@ func (h *Handler) studySetRouter(w http.ResponseWriter, r *http.Request) {
 		h.relatedKanji(w, r, setID)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "question-vocabulary" {
+		h.questionVocabulary(w, r, setID)
+		return
+	}
 	if len(parts) >= 2 && parts[1] == "play" {
 		h.protectedQuizRouter(w, r, setID, parts[2:])
 		return

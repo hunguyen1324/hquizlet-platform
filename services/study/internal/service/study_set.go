@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"strings"
@@ -253,6 +254,26 @@ func (s *StudySetService) Create(ctx context.Context, userID int64, in model.Cre
 		in.Visibility = "public"
 	default:
 		return model.StudySet{}, errors.New("visibility must be public or private")
+	}
+	if in.ContentType == "grammar" && len(in.GrammarPoints) > 0 {
+		var points []struct {
+			Title    string
+			Meaning  string
+			Usage    string
+			Examples []struct {
+				Sentence    string
+				Reading     string
+				Translation string
+			}
+		}
+		if err := json.Unmarshal(in.GrammarPoints, &points); err != nil {
+			return model.StudySet{}, ErrValidation
+		}
+		for _, point := range points {
+			if strings.TrimSpace(point.Title) == "" || strings.TrimSpace(point.Meaning) == "" {
+				return model.StudySet{}, ErrValidation
+			}
+		}
 	}
 	return s.sets.Create(ctx, userID, in)
 }

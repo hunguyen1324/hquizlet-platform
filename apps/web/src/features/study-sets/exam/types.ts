@@ -20,6 +20,7 @@ export type QuizQuestionLike = {
 export type ExamItem = {
   key: string;
   groupKey: string;
+  referenceKey?: string;
   part: number;
   question: QuizQuestionLike;
   parent?: QuizQuestionLike;

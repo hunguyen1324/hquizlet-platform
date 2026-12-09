@@ -58,10 +58,11 @@ type QuizSnapshot struct {
 }
 
 type SessionItem struct {
-	Number   int          `json:"number"`
-	Part     int          `json:"part"`
-	Group    int          `json:"group"`
-	Question QuizQuestion `json:"question"`
+	ReferenceKey string       `json:"referenceKey,omitempty"`
+	Number       int          `json:"number"`
+	Part         int          `json:"part"`
+	Group        int          `json:"group"`
+	Question     QuizQuestion `json:"question"`
 }
 
 type StartQuizInput struct {
@@ -84,11 +85,12 @@ type QuizAudience struct {
 }
 
 type QuizPageItem struct {
-	Eliminated []int        `json:"eliminated,omitempty"`
-	Index      int          `json:"index"`
-	Question   QuizQuestion `json:"question"`
-	HasAudio   bool         `json:"hasAudio"`
-	Revealed   bool         `json:"revealed"`
+	ReferenceKey string       `json:"referenceKey,omitempty"`
+	Eliminated   []int        `json:"eliminated,omitempty"`
+	Index        int          `json:"index"`
+	Question     QuizQuestion `json:"question"`
+	HasAudio     bool         `json:"hasAudio"`
+	Revealed     bool         `json:"revealed"`
 }
 
 // QuizPeekView is the read-only payload used to pre-warm the next pages.

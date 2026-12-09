@@ -13,6 +13,7 @@ const EXAM_DURATION_SECONDS = 120 * 60;
 
 export function ExamGame({
   questions,
+  studySetId,
   timerEnabled = true,
   durationSeconds = EXAM_DURATION_SECONDS,
   selectedPart = "all",
@@ -21,6 +22,7 @@ export function ExamGame({
   onExit,
 }: {
   questions: QuizQuestionLike[];
+  studySetId?: number;
   timerEnabled?: boolean;
   durationSeconds?: number;
   selectedPart?: number | "all";
@@ -175,6 +177,7 @@ export function ExamGame({
       />
       <div className="min-h-0 flex-1 overflow-hidden">
         <ExamQuestionLayout
+          studySetId={studySetId}
           group={group}
           groupStart={groupStart}
           answers={answers}

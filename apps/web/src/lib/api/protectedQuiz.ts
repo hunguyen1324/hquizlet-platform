@@ -16,7 +16,7 @@ export type ProtectedQuizView = {
   serverTime: string; deadline?: string; submitted: boolean; currentIndex: number;
   total: number; answered: number;
   manifest?: { number: number; part: number; group: number }[];
-  page: { index: number; question: QuizQuestion; hasAudio: boolean; revealed: boolean; eliminated?: number[] }[];
+  page: { index: number; referenceKey?: string; question: QuizQuestion; hasAudio: boolean; revealed: boolean; eliminated?: number[] }[];
   answers: Record<number, string>; results: Record<number, boolean>; score?: number; timeUsed: number;
 };
 
