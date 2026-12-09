@@ -47,7 +47,7 @@ export function parseMokuro(value: unknown): {
     return { sourceUuid: d.volume_uuid, title: String(d.title || 'Truyện').slice(0, 200), volume: String(d.volume || '').slice(0, 200), pages };
 }
 export async function prepareMangaImport(files: File[], inspectHTML?: (source: string, name: string) => Promise<HTMLInspection>): Promise<MangaImport[]> {
-    const images = files.filter(f => /\.(?:jpe?g|png)$/i.test(f.name));
+    const images = files.filter(f => /\.(?:jpe?g|png|webp)$/i.test(f.name));
     const html = files.filter(f => /\.html?$/i.test(f.name));
     const metadata = (html.length ? html : files.filter(f => f.name.toLowerCase().endsWith('.mokuro'))).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     if (!metadata.length)

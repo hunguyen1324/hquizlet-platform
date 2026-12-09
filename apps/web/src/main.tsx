@@ -357,7 +357,7 @@ function RootApp() {
       {view === "quiz-sessions" && (
         <QuizSessionsPage
           studySetId={selectedSet?.id}
-          onBack={() => setView(selectedSet ? "study" : "dashboard")}
+          onBack={() => { if (selectedSet) void handleOpenSet(selectedSet.id); else handleNavigate("dashboard"); }}
           onResume={(setId, sessionId) => {
              void handleOpenSet(setId, true, sessionId);
           }}

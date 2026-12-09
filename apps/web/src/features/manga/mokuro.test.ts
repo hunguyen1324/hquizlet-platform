@@ -32,3 +32,11 @@ it('rejects ambiguous image folder matches', async () => {
     Object.defineProperty(b, 'webkitRelativePath', { value: 'folderB/manga_images2/1.jpg' });
     await expect(prepareMangaImport([html, a, b], async () => ({ sourceUuid: 'id', title: 'Manga', volume: '1', pages: [{ ...sample().pages[0], img_path: 'manga_images2/1.jpg' }] }))).rejects.toThrow('trùng đường dẫn');
 });
+
+it('resolves WebP pages from the selected image folder', async () => {
+    const html = new File(['html'], 'manga_images9_2.html');
+    const image = new File(['webp bytes'], '1.webp', { type: 'image/webp' });
+    Object.defineProperty(image, 'webkitRelativePath', { value: 'manga/manga_images9/1.webp' });
+    const result = await prepareMangaImport([html, image], async () => ({ sourceUuid: 'webp-id', title: 'Manga', volume: '9', pages: [{ ...sample().pages[0], img_path: 'manga_images9/1.webp' }] }));
+    expect(result[0].pages[0].file).toBe(image);
+});

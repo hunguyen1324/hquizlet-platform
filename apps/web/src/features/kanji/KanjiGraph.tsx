@@ -94,8 +94,8 @@ export function KanjiGraph({
               </button>
             </header>
             <p>
-              Các từ cùng chữ Hán trong học phần hiện tại và các học phần của
-              bạn. Chọn chữ để khám phá liên kết.
+              Các từ cùng chữ Hán trong bộ Flashcard hiện tại và các bộ
+              Flashcard của bạn. Chọn chữ để khám phá liên kết.
             </p>
             {query.isFetching && <p role="status">Đang tìm liên kết…</p>}
             {query.isError && (

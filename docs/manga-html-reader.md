@@ -34,3 +34,11 @@ go run ./services/class/cmd/manga-tool --html D:/manga/manga/manga_images2_2.htm
 ## Triển khai production 2026-11-15
 
 Đã triển khai `hquizlet-class:manga-html-20261115` và `hquizlet-gateway:manga-html-20261115`; cả hai healthy. Image overrides lưu tại `.image_tag.env` trên App. Backups image/config nằm tại `/opt/hquizlet/releases/manga-html-20261115`, tags `before-manga-20261115`. Worker frontend version `c0cc2abb-7f2c-43d1-a3d9-1170a56e7f7e`. Kiểm tra public `/manga` và `/api/healthz` trả 200, `/api/v1/manga` không token trả 401. Probe SFTP image write/read/delete thành công. Chưa nhập bộ truyện của người dùng vào production; người dùng chọn HTML và thư mục ảnh trong tài khoản của mình.
+
+## Chuyển kho ngày 08/12/2026
+
+Kho cũ `remote.io.vn:11065` đã được thay trong cấu hình production bằng VPS `v6-micro-37`, Tailscale `100.106.15.126:2022`. Máy còn khoảng 13 GiB trống khi kiểm tra; không thấy ứng dụng hoặc dữ liệu trong `/opt` và `/srv` trước khi thiết lập.
+
+Dịch vụ `hquizlet-storage.service` chạy OpenSSH SFTP riêng ở cổng 2022; tài khoản `hqmanga` chỉ có SFTP, không shell/forwarding, chroot `/srv/hquizlet-storage`, thư mục ghi `/private-videos`. Tailscale SSH cổng 22 dùng riêng cho quản trị. App dùng khóa `/opt/hquizlet/infra/docker/video-secrets/manga-storage-key`; không lưu khóa riêng trong repository. Host fingerprint: `SHA256:uLWZIA4/aSkFyHXRiA+ag1cmSnviGa28cdwqYw9sKss`.
+
+Cấu hình `.env` trên App đã sao lưu tại `/opt/hquizlet/releases/manga-storage-20261208T143254Z/env.before`. Chỉ recreate class service và reload Nginx. Kiểm tra SFTP ghi/đọc/xóa và `/app/manga-tool --check-storage` thành công; public `/api/healthz/services` tất cả OK. `VIDEO_SFTP_*` là cấu hình chung cho kho ảnh manga và nguồn/manifest video; HLS shard configuration được giữ nguyên. Không chuyển được file từ kho cũ đã bị gỡ. Metadata truyện cũ chưa xóa; người dùng sẽ nhập lại HTML và ảnh. Các metadata video còn tham chiếu file/manifest trên kho cũ cũng cần phục hồi riêng nếu có.

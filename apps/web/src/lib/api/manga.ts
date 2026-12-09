@@ -1,3 +1,4 @@
+import { mangaUploadImage } from "./mangaUploadImage";
 import { apiFetch } from "./client";
 import { gatewayUrl } from "./gateway";
 export type MangaBlock = {
@@ -99,7 +100,7 @@ export const mangaApi = {
     apiFetch<MangaPageResponse>(`${path(id)}/pages/${index}`, token, {
       signal,
     }),
-  upload: (
+  upload: async (
     token: string,
     id: number,
     index: number,
@@ -109,7 +110,7 @@ export const mangaApi = {
   ) => {
     const body = new FormData();
     body.append("page", JSON.stringify(page));
-    body.append("image", image);
+    body.append("image", await mangaUploadImage(image));
     return apiFetch<void>(`${path(id)}/pages/${index}`, token, {
       method: "POST",
       body,

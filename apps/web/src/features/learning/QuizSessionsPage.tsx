@@ -28,7 +28,7 @@ function modeLabel(m: QuizSessionMeta["mode"]) {
 }
 function statusBadge(s: QuizSessionMeta): { label: string; color: string } {
   if (s.submittedAt) return { label: "Đã nộp", color: "#10b981" };
-  if (Date.parse(s.activeUntil) <= Date.now()) return { label: "Hết hạn", color: "#94a3b8" };
+  if (Date.parse(s.activeUntil) <= Date.now()) return { label: "Hết hạn", color: "#64748b" };
   return { label: "Đang làm", color: "#6366f1" };
 }
 
@@ -81,12 +81,15 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
     setConfirmDelete(null);
     try {
       await protectedQuizApi.deleteSession(token, s.id);
-      setItems((prev) => prev.filter((x) => x.id !== s.id));
-      setTotal((n) => Math.max(0, n - 1));
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key?.startsWith("hquizlet:protected-quiz:") && localStorage.getItem(key) === s.id) localStorage.removeItem(key);
+      }
+      await load(items.length === 1 && page > 1 ? page - 1 : page, filterSetId);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
         // Already deleted – idempotent
-        setItems((prev) => prev.filter((x) => x.id !== s.id));
+        await load(items.length === 1 && page > 1 ? page - 1 : page, filterSetId);
       } else {
         setError(e instanceof Error ? e.message : "Xóa phiên thất bại.");
       }
@@ -103,26 +106,26 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg,#0f0c29,#302b63,#24243e)", padding: "24px 16px 64px", color: "#e2e8f0" }}>
+    <div style={{ minHeight: "auto", background: "var(--background, #f6f7fb)", padding: "24px 16px 64px", color: "var(--foreground, #172340)" }}>
       {/* Header */}
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 32 }}>
           {onBack && (
             <button
               onClick={onBack}
-              style={{ background: "rgba(255,255,255,.08)", border: "none", color: "#a5b4fc", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600, fontSize: "0.9rem", transition: "background .15s" }}
+              style={{ background: "var(--background, #eef0f8)", border: "none", color: "var(--primary, #4255ff)", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600, fontSize: "0.9rem", transition: "background .15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,.14)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,.08)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "var(--background, #eef0f8)")}
             >
               ← Quay lại
             </button>
           )}
           <div>
-            <h1 style={{ margin: 0, fontSize: "1.75rem", fontWeight: 800, background: "linear-gradient(90deg,#a5b4fc,#818cf8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              Phiên quiz của tôi
+            <h1 style={{ margin: 0, fontSize: "1.75rem", fontWeight: 800, color: "var(--foreground, #172340)" }}>
+              Phiên làm bài của tôi
             </h1>
-            <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "0.88rem" }}>
-              {total > 0 ? `${total} phiên` : "Quản lý tiến độ làm bài của bạn"}
+            <p style={{ margin: "4px 0 0", color: "var(--muted-foreground, #64748b)", fontSize: "0.88rem" }}>
+              {total > 0 ? `${total} phiên` : "Tiếp tục bài đang làm dở hoặc xóa phiên cũ"}
             </p>
           </div>
         </div>
@@ -134,8 +137,8 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
             value={filterInput}
             onChange={(e) => setFilterInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && applyFilter()}
-            placeholder="Lọc theo ID quiz (hoặc để trống)"
-            style={{ flex: 1, minWidth: 200, background: "rgba(255,255,255,.06)", border: "1.5px solid rgba(165,180,252,.25)", borderRadius: 10, padding: "10px 14px", color: "#e2e8f0", fontSize: "0.9rem", outline: "none" }}
+            aria-label="Mã quiz cần lọc" placeholder="Mã quiz — để trống để xem tất cả"
+            style={{ flex: 1, minWidth: 200, background: "var(--card, #fff)", border: "1.5px solid rgba(165,180,252,.25)", borderRadius: 10, padding: "10px 14px", color: "var(--foreground, #172340)", fontSize: "0.9rem", outline: "none" }}
           />
           <button
             onClick={applyFilter}
@@ -146,7 +149,7 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
           {filterSetId > 0 && (
             <button
               onClick={() => { setFilterInput(""); setFilterSetId(0); }}
-              style={{ background: "rgba(255,255,255,.08)", border: "none", color: "#94a3b8", borderRadius: 10, padding: "10px 18px", cursor: "pointer", fontWeight: 600 }}
+              style={{ background: "var(--background, #eef0f8)", border: "none", color: "var(--muted-foreground, #64748b)", borderRadius: 10, padding: "10px 18px", cursor: "pointer", fontWeight: 600 }}
             >
               ✕ Xóa lọc
             </button>
@@ -155,7 +158,7 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
 
         {/* Error */}
         {error && (
-          <div role="alert" style={{ background: "rgba(239,68,68,.12)", border: "1px solid rgba(239,68,68,.3)", borderRadius: 10, padding: "12px 16px", color: "#fca5a5", marginBottom: 20, fontSize: "0.9rem" }}>
+          <div role="alert" style={{ background: "rgba(239,68,68,.12)", border: "1px solid rgba(239,68,68,.3)", borderRadius: 10, padding: "12px 16px", color: "#b91c1c", marginBottom: 20, fontSize: "0.9rem" }}>
             {error}
           </div>
         )}
@@ -173,7 +176,7 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
         {state === "idle" && items.length === 0 && (
           <div style={{ textAlign: "center", padding: "80px 20px", color: "#64748b" }}>
             <div style={{ fontSize: "3rem", marginBottom: 16 }}>📋</div>
-            <h2 style={{ color: "#94a3b8", fontWeight: 700, margin: "0 0 8px" }}>Chưa có phiên nào</h2>
+            <h2 style={{ color: "var(--muted-foreground, #64748b)", fontWeight: 700, margin: "0 0 8px" }}>Chưa có phiên nào</h2>
             <p style={{ fontSize: "0.9rem" }}>
               {filterSetId > 0 ? `Quiz #${filterSetId} chưa có phiên nào đang hoạt động.` : "Bắt đầu một bài quiz để phiên của bạn xuất hiện ở đây."}
             </p>
@@ -182,7 +185,7 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
 
         {/* Session cards */}
         {state === "idle" && items.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 440px), 1fr))", gap: 16 }}>
             {items.map((s) => {
               const badge = statusBadge(s);
               const isDeleting = deletingId === s.id;
@@ -192,9 +195,9 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
               return (
                 <div
                   key={s.id}
-                  style={{ background: "rgba(255,255,255,.05)", backdropFilter: "blur(12px)", borderRadius: 16, border: "1px solid rgba(255,255,255,.09)", padding: "18px 22px", transition: "border-color .2s, transform .15s", cursor: "default" }}
+                  style={{ background: "var(--card, #fff)", backdropFilter: "blur(12px)", borderRadius: 16, border: "1px solid var(--border, #dde2ef)", padding: "18px 22px", transition: "border-color .2s, transform .15s", cursor: "default" }}
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = "rgba(165,180,252,.35)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "rgba(255,255,255,.09)"; e.currentTarget.style.transform = "translateY(0)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border, #dde2ef)"; e.currentTarget.style.transform = "translateY(0)"; }}
                 >
                   <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
                     {/* Left: info */}
@@ -203,10 +206,10 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
                         <span style={{ background: badge.color + "22", color: badge.color, borderRadius: 6, padding: "2px 10px", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.03em" }}>
                           {badge.label}
                         </span>
-                        <span style={{ background: "rgba(255,255,255,.07)", color: "#94a3b8", borderRadius: 6, padding: "2px 10px", fontSize: "0.78rem", fontWeight: 600 }}>
+                        <span style={{ background: "rgba(255,255,255,.07)", color: "var(--muted-foreground, #64748b)", borderRadius: 6, padding: "2px 10px", fontSize: "0.78rem", fontWeight: 600 }}>
                           {modeLabel(s.mode)}
                         </span>
-                        <span style={{ background: "rgba(255,255,255,.07)", color: "#94a3b8", borderRadius: 6, padding: "2px 10px", fontSize: "0.78rem", fontWeight: 600 }}>
+                        <span style={{ background: "rgba(255,255,255,.07)", color: "var(--muted-foreground, #64748b)", borderRadius: 6, padding: "2px 10px", fontSize: "0.78rem", fontWeight: 600 }}>
                           {s.layout === "toeic" ? "TOEIC" : "Mặc định"}
                         </span>
                       </div>
@@ -216,10 +219,10 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
                       {/* Progress bar */}
                       <div style={{ marginTop: 8 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                          <span style={{ fontSize: "0.8rem", color: "#94a3b8" }}>{s.answered}/{s.total} câu đã trả lời</span>
-                          <span style={{ fontSize: "0.8rem", color: "#a5b4fc", fontWeight: 700 }}>{progress}%</span>
+                          <span style={{ fontSize: "0.8rem", color: "var(--muted-foreground, #64748b)" }}>{s.answered}/{s.total} câu đã trả lời</span>
+                          <span style={{ fontSize: "0.8rem", color: "var(--primary, #4255ff)", fontWeight: 700 }}>{progress}%</span>
                         </div>
-                        <div style={{ height: 6, background: "rgba(255,255,255,.08)", borderRadius: 999 }}>
+                        <div style={{ height: 6, background: "var(--background, #eef0f8)", borderRadius: 999 }}>
                           <div style={{ height: "100%", width: `${progress}%`, background: "linear-gradient(90deg,#6366f1,#8b5cf6)", borderRadius: 999, transition: "width .4s ease" }} />
                         </div>
                       </div>
@@ -229,7 +232,7 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
                         </p>
                       )}
                       {!s.deadline && isActive && (
-                        <p style={{ margin: "8px 0 0", fontSize: "0.78rem", color: "#94a3b8" }}>
+                        <p style={{ margin: "8px 0 0", fontSize: "0.78rem", color: "var(--muted-foreground, #64748b)" }}>
                           Hạn: {timeUntil(s.expiresAt)}
                         </p>
                       )}
@@ -248,8 +251,8 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
                       {!s.submittedAt && (
                         <button
                           onClick={() => setConfirmDelete(s)}
-                          disabled={isDeleting}
-                          style={{ background: "rgba(239,68,68,.1)", border: "1px solid rgba(239,68,68,.25)", color: "#fca5a5", borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontSize: "0.88rem", transition: "background .15s" }}
+                          disabled={deletingId !== null}
+                          style={{ background: "rgba(239,68,68,.1)", border: "1px solid rgba(239,68,68,.25)", color: "#b91c1c", borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontSize: "0.88rem", transition: "background .15s" }}
                           onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(239,68,68,.2)")}
                           onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(239,68,68,.1)")}
                         >
@@ -270,17 +273,17 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
             <button
               disabled={page <= 1}
               onClick={() => void load(page - 1, filterSetId)}
-              style={{ background: "rgba(255,255,255,.08)", border: "none", color: "#a5b4fc", borderRadius: 8, padding: "8px 18px", cursor: page <= 1 ? "not-allowed" : "pointer", opacity: page <= 1 ? 0.4 : 1, fontWeight: 600 }}
+              style={{ background: "var(--background, #eef0f8)", border: "none", color: "var(--primary, #4255ff)", borderRadius: 8, padding: "8px 18px", cursor: page <= 1 ? "not-allowed" : "pointer", opacity: page <= 1 ? 0.4 : 1, fontWeight: 600 }}
             >
               ← Trước
             </button>
-            <span style={{ color: "#94a3b8", padding: "8px 12px", fontSize: "0.9rem" }}>
+            <span style={{ color: "var(--muted-foreground, #64748b)", padding: "8px 12px", fontSize: "0.9rem" }}>
               {page} / {totalPages}
             </span>
             <button
               disabled={page >= totalPages}
               onClick={() => void load(page + 1, filterSetId)}
-              style={{ background: "rgba(255,255,255,.08)", border: "none", color: "#a5b4fc", borderRadius: 8, padding: "8px 18px", cursor: page >= totalPages ? "not-allowed" : "pointer", opacity: page >= totalPages ? 0.4 : 1, fontWeight: 600 }}
+              style={{ background: "var(--background, #eef0f8)", border: "none", color: "var(--primary, #4255ff)", borderRadius: 8, padding: "8px 18px", cursor: page >= totalPages ? "not-allowed" : "pointer", opacity: page >= totalPages ? 0.4 : 1, fontWeight: 600 }}
             >
               Sau →
             </button>
@@ -296,15 +299,15 @@ export function QuizSessionsPage({ studySetId, onResume, onBack }: Props) {
           aria-label="Xác nhận xóa phiên"
           style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.65)", padding: 16 }}
         >
-          <div style={{ background: "#1e1b4b", border: "1px solid rgba(165,180,252,.2)", borderRadius: 18, padding: 32, maxWidth: 440, width: "100%", boxShadow: "0 25px 60px rgba(0,0,0,.5)" }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: "1.2rem", fontWeight: 800, color: "#e2e8f0" }}>Xóa phiên làm bài?</h3>
-            <p style={{ margin: "0 0 24px", color: "#94a3b8", lineHeight: 1.6, fontSize: "0.9rem" }}>
-              Tiến độ và đáp án chưa nộp của phiên này sẽ <strong style={{ color: "#fca5a5" }}>bị mất vĩnh viễn</strong>. Hành động này không thể hoàn tác.
+          <div style={{ background: "var(--card, #fff)", border: "1px solid rgba(165,180,252,.2)", borderRadius: 18, padding: 32, maxWidth: 440, width: "100%", boxShadow: "0 25px 60px rgba(0,0,0,.5)" }}>
+            <h3 style={{ margin: "0 0 12px", fontSize: "1.2rem", fontWeight: 800, color: "var(--foreground, #172340)" }}>Xóa phiên làm bài?</h3>
+            <p style={{ margin: "0 0 24px", color: "var(--muted-foreground, #64748b)", lineHeight: 1.6, fontSize: "0.9rem" }}>
+              Tiến độ và đáp án chưa nộp của phiên này sẽ <strong style={{ color: "#b91c1c" }}>bị mất vĩnh viễn</strong>. Hành động này không thể hoàn tác.
             </p>
             <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
               <button
                 onClick={() => setConfirmDelete(null)}
-                style={{ background: "rgba(255,255,255,.08)", border: "none", color: "#e2e8f0", borderRadius: 10, padding: "10px 20px", cursor: "pointer", fontWeight: 600 }}
+                style={{ background: "var(--background, #eef0f8)", border: "none", color: "var(--foreground, #172340)", borderRadius: 10, padding: "10px 20px", cursor: "pointer", fontWeight: 600 }}
               >
                 Hủy
               </button>

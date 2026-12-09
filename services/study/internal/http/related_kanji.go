@@ -38,7 +38,17 @@ func (h *Handler) relatedKanji(w http.ResponseWriter, r *http.Request, setID int
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
-	rows, err := h.db.QueryContext(ctx, `SELECT DISTINCT k.char,f.id,f.term,f.definition,f.study_set_id FROM kanji_word_index k JOIN flashcards f ON f.id=k.flashcard_id JOIN study_sets s ON s.id=f.study_set_id WHERE k.char=ANY($1::text[]) AND (f.study_set_id=$2 OR s.user_id=$3) AND NOT s.moderation_hidden ORDER BY k.char,f.id LIMIT 201`, "{"+strings.Join(chars, ",")+"}", setID, userIDFromHeader(r))
+	rows, err := h.db.QueryContext(ctx, `
+		SELECT DISTINCT k.char, f.id, f.term, f.definition, f.study_set_id
+		FROM kanji_word_index k
+		JOIN flashcards f ON f.id = k.flashcard_id
+		JOIN study_sets s ON s.id = f.study_set_id
+		WHERE k.char = ANY($1::text[])
+		  AND (f.study_set_id = $2 OR s.user_id = $3)
+		  AND s.content_type = 'flashcard'
+		  AND NOT s.moderation_hidden
+		ORDER BY k.char, f.id
+		LIMIT 201`, "{"+strings.Join(chars, ",")+"}", setID, userIDFromHeader(r))
 	if err != nil {
 		WriteError(w, 503, "Không tải được Kanji graph")
 		return

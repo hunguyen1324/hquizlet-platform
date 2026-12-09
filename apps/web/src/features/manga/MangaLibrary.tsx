@@ -172,7 +172,7 @@ export function MangaLibrary({
     setNotice("Đang kiểm tra HTML và ảnh…");
     try {
       const parsed = await prepareMangaImport(
-        [...sources, ...images.filter((f) => /\.(?:jpe?g|png)$/i.test(f.name))],
+        [...sources, ...images.filter((f) => /\.(?:jpe?g|png|webp)$/i.test(f.name))],
         (source, name) => mangaApi.inspect(token, source, name),
       );
       if (id !== prepareID.current) return;
@@ -192,7 +192,10 @@ export function MangaLibrary({
           : "Các tập này đã có trong thư viện.",
       );
     } catch (e) {
-      if (id === prepareID.current) setError(message(e));
+      if (id === prepareID.current) {
+        setNotice("");
+        setError(message(e));
+      }
     }
   }
   async function upload() {
@@ -406,7 +409,7 @@ export function MangaLibrary({
                   ? `${imageFiles.length} ảnh đã chọn`
                   : "Chọn thư mục ảnh"}
               </strong>
-              <small>Ảnh JPEG/PNG đi kèm các tập đã chọn</small>
+              <small>Ảnh JPEG/PNG/WebP đi kèm các tập đã chọn</small>
               <input
                 ref={folder}
                 type="file"

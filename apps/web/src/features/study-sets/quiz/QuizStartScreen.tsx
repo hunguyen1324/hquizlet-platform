@@ -24,8 +24,6 @@ export function QuizStartScreen({ summary, recent, savedId, settings, setSetting
   const now = Date.now();
   const resumable = recent.filter((s) => !s.submittedAt && Date.parse(s.activeUntil) > now).slice(0, 3);
   const finished = recent.filter((s) => s.submittedAt).slice(0, 1);
-  // If the detailed list could not be loaded, still offer the ids the summary knows about.
-  const fallbackIds = recent.length === 0 ? (summary?.sessions ?? []).filter((id) => id !== savedId).slice(0, 3) : [];
   const ready = !!(settings.layout === "toeic" && settings.part ? summary?.parts[settings.part] : summary?.total) && !busy;
 
   return <section className="quiz-player quiz-player-start" aria-busy={!summary}>
@@ -36,7 +34,15 @@ export function QuizStartScreen({ summary, recent, savedId, settings, setSetting
     {error && <p role="alert" className="quiz-player-error">{error}</p>}
     {sessionLimitError && <p role="alert" className="quiz-player-error">Bạn đang có {summary?.limit ?? 5} phiên chưa nộp cho bài này. Hãy nộp hoặc xoá bớt một phiên rồi thử lại.{onManageSessions && <button onClick={() => onManageSessions(studySetId)}>Quản lý phiên</button>}</p>}
 
-    {(resumable.length > 0 || fallbackIds.length > 0 || finished.length > 0) && <div className="quiz-player-resume-list" aria-label="Phiên gần đây">
+    <div className="quiz-player-start-main">
+    {onManageSessions && <div className="quiz-player-session-entry">
+      <div>
+        <strong>Phiên đang làm dở</strong>
+        <p className="quiz-player-muted">Tiếp tục tiến độ đã lưu hoặc xóa phiên cũ.</p>
+      </div>
+      <button type="button" className="quiz-player-btn" onClick={() => onManageSessions(studySetId)}>Xem các phiên →</button>
+    </div>}
+    {(resumable.length > 0 || finished.length > 0) && <div className="quiz-player-resume-list" aria-label="Phiên gần đây">
       {resumable.map((s) => {
         const left = s.deadline ? Math.max(0, Math.floor((Date.parse(s.deadline) - now) / 1000)) : null;
         return <button key={s.id} className="quiz-player-resume" disabled={busy} onClick={() => onOpen(s.id)}>
@@ -48,13 +54,16 @@ export function QuizStartScreen({ summary, recent, savedId, settings, setSetting
           <b>Tiếp tục</b>
         </button>;
       })}
-      {fallbackIds.map((id, i) => <button key={id} className="quiz-player-resume" disabled={busy} onClick={() => onOpen(id)}><span className="quiz-player-resume-main"><strong>Mở phiên trước #{i + 1}</strong></span><b>Mở</b></button>)}
       {finished.map((s) => <button key={s.id} className="quiz-player-resume" disabled={busy} onClick={() => onOpen(s.id)} style={{ background: "transparent", borderColor: "var(--border)" }}>
         <span className="quiz-player-resume-main"><strong>Xem kết quả lần trước</strong><small>{s.answered}/{s.total} câu đã trả lời · {timeAgo(s.updatedAt, now)}</small></span><b>Xem</b>
       </button>)}
-      {savedId && recent.length === 0 && <button className="quiz-player-resume" disabled={busy} onClick={() => onOpen(savedId)}><span className="quiz-player-resume-main"><strong>Mở phiên gần nhất</strong></span><b>Mở</b></button>}
     </div>}
 
+    {savedId && !recent.some((session) => session.id === savedId) && (
+      <button type="button" className="quiz-player-resume" disabled={busy} onClick={() => onOpen(savedId)}>
+        Làm tiếp phiên gần nhất
+      </button>
+    )}
     <div className="quiz-player-modes">
       <button className="quiz-player-mode" disabled={!ready} onClick={() => onStart("practice")}>
         <strong>Luyện tập</strong>
@@ -66,6 +75,8 @@ export function QuizStartScreen({ summary, recent, savedId, settings, setSetting
         <span>Tính giờ như thi thật, chỉ xem kết quả sau khi nộp bài. Hết giờ tự nộp.</span>
         <b>Vào phòng thi</b>
       </button>
+    </div>
+
     </div>
 
     <details className="quiz-player-options-box">
@@ -96,6 +107,6 @@ export function QuizStartScreen({ summary, recent, savedId, settings, setSetting
         <label className="quiz-player-check"><input type="checkbox" checked={settings.timedPractice} onChange={(e) => set("timedPractice", e.target.checked)} /> Cũng đếm ngược khi luyện tập</label>
       </div>
     </details>
-    <p className="quiz-player-muted">Tiến độ được lưu trong 24 giờ. Tối đa {summary?.limit ?? 5} phiên chưa nộp cho mỗi bài.{onManageSessions && <> <button style={{ padding: 0, background: "none", color: "var(--primary)", textDecoration: "underline", border: 0, cursor: "pointer", font: "inherit" }} onClick={() => onManageSessions(studySetId)}>Quản lý các phiên</button></>}</p>
+    <p className="quiz-player-muted">Tiến độ được lưu trong 24 giờ. Tối đa {summary?.limit ?? 5} phiên chưa nộp cho mỗi bài.</p>
   </section>;
 }
