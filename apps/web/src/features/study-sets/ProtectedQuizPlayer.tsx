@@ -1,156 +1,34 @@
+import { QuizStartScreen, type QuizSummary } from "./quiz/QuizStartScreen";
+import { QuizSessionDefault } from "./quiz/QuizSessionDefault";
+import { QuizResult } from "./quiz/QuizResult";
+import type { QuizSessionMeta } from "../../lib/api/protectedQuiz";
+import "./quiz/quiz-player.css";
 import React from "react";
 
 import { useAuth } from "../auth/AuthContext";
 import { mergeQuizView, protectedQuizApi, type ProtectedQuizPeek, type ProtectedQuizView, type QuizStart } from "../../lib/api/protectedQuiz";
 import { ApiError } from "../../lib/api/client";
-import { ExamQuestionLayout, CustomAudioPlayer } from "./exam/ExamQuestionLayout";
-import { RichTextContent } from "./exam/RichTextContent";
+import { ExamQuestionLayout } from "./exam/ExamQuestionLayout";
+import { contentProtection } from "./exam/contentProtection";
 import { ExamTimer } from "./exam/ExamTimer";
 import { PART_LABELS } from "./exam/toeic";
 import {
-  AnswerOption,
   QuestionGrid,
   QuizBottomBar,
   QuizPageSkeleton,
   QuizShell,
   QuizTopBar,
-  type OptionState,
   type SaveState,
 } from "./quiz-ui";
 import "./quiz-ui/quiz-ui.css";
 import type { ExamItem } from "./exam/types";
-import type { QuizQuestion } from "../../types";
 
 type PendingAnswer = { index: number; value: string };
-
-function letterFor(index: number): string {
-  return String.fromCharCode(65 + index);
-}
 
 /** Cache key for one delivered page: a single question, or a TOEIC group. */
 function pageKeyFor(view: ProtectedQuizView, index: number): string {
   if (view.layout !== "toeic") return `i${index}`;
   return `g${view.manifest?.[index]?.group ?? index}`;
-}
-
-function AnswerInput({
-  question,
-  selected,
-  pending,
-  correctText,
-  revealed,
-  disabled,
-  onAnswer,
-}: {
-  question: QuizQuestion;
-  selected?: string;
-  pending?: PendingAnswer;
-  correctText?: string;
-  revealed: boolean;
-  disabled: boolean;
-  onAnswer: (answer: string) => void;
-}) {
-  const [draft, setDraft] = React.useState(selected ?? "");
-  const [order, setOrder] = React.useState(() => (question.options ?? []).map((o) => o.text));
-
-  if (question.questionType === "sorting") {
-    const move = (from: number, to: number) =>
-      setOrder((old) => {
-        const next = [...old];
-        const [item] = next.splice(from, 1);
-        next.splice(to, 0, item!);
-        return next;
-      });
-    return (
-      <div className="qz-answers">
-        {order.map((text, i) => (
-          <div key={i} className="qz-answer qz-answer--idle">
-            <span className="qz-answer-letter" aria-hidden="true">
-              {i + 1}
-            </span>
-            <span className="qz-answer-text">{text}</span>
-            <span className="qz-answer-state">
-              <button type="button" className="qz-chip" disabled={disabled || i === 0} aria-label={`Đưa "${text}" lên`} onClick={() => move(i, i - 1)}>
-                ↑
-              </button>
-              <button
-                type="button"
-                className="qz-chip"
-                disabled={disabled || i === order.length - 1}
-                aria-label={`Đưa "${text}" xuống`}
-                onClick={() => move(i, i + 1)}
-              >
-                ↓
-              </button>
-            </span>
-          </div>
-        ))}
-        <button type="button" className="qz-btn qz-btn--primary" disabled={disabled || !!pending} onClick={() => onAnswer(order.join(" → "))}>
-          Lưu thứ tự
-        </button>
-      </div>
-    );
-  }
-
-  if (question.questionType === "written") {
-    return (
-      <form
-        className="qz-written"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (draft.trim()) onAnswer(draft);
-        }}
-      >
-        <input
-          aria-label="Câu trả lời"
-          value={draft}
-          placeholder="Nhập câu trả lời"
-          disabled={disabled || !!pending}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button type="submit" className="qz-btn qz-btn--primary" disabled={disabled || !!pending || !draft.trim()}>
-          {pending ? "Đang chấm…" : "Lưu đáp án"}
-        </button>
-      </form>
-    );
-  }
-
-  const options =
-    question.questionType === "true_false"
-      ? [
-          { text: "true", label: "Đúng", isCorrect: false },
-          { text: "false", label: "Sai", isCorrect: false },
-        ]
-      : (question.options ?? []).map((option) => ({ text: option.text, label: option.text, isCorrect: option.isCorrect === true }));
-  const shown = pending?.value ?? selected;
-
-  return (
-    <div className={`qz-answers qz-answers--columns${options.every((option) => option.label.length <= 12) ? " qz-answers--compact" : ""}`} role="group" aria-label="Các đáp án">
-      {options.map((option, i) => {
-        const isSelected = shown === option.text;
-        let state: OptionState = "idle";
-        if (pending?.value === option.text) {
-          state = "pending";
-        } else if (revealed) {
-          const isCorrectOption = option.isCorrect || (correctText !== undefined && option.text === correctText);
-          if (isCorrectOption) state = isSelected ? "correct" : "passed";
-          else if (isSelected) state = "wrong";
-        } else if (isSelected) {
-          state = "selected";
-        }
-        return (
-          <AnswerOption
-            key={i}
-            letter={letterFor(i)}
-            text={option.label}
-            state={state}
-            disabled={disabled || revealed || !!pending}
-            onSelect={() => onAnswer(option.text)}
-          />
-        );
-      })}
-    </div>
-  );
 }
 
 export function ProtectedQuizPlayer({
@@ -164,14 +42,9 @@ export function ProtectedQuizPlayer({
 }) {
   const { token, user } = useAuth();
   const storageKey = `hquizlet:protected-quiz:${user?.id}:${studySetId}`;
-  const [summary, setSummary] = React.useState<{
-    total: number;
-    parts: Record<number, number>;
-    sessions: string[];
-    activeCount: number;
-    limit: number;
-    studySetId: number;
-  } | null>(null);
+  const [summary, setSummary] = React.useState<QuizSummary | null>(null);
+  const [recent, setRecent] = React.useState<QuizSessionMeta[]>([]);
+  const [reviewing, setReviewing] = React.useState(false);
   const [sessionLimitError, setSessionLimitError] = React.useState(false);
   const [view, setView] = React.useState<ProtectedQuizView | null>(null);
   const [savedId, setSavedId] = React.useState<string | null>(() => localStorage.getItem(storageKey));
@@ -223,6 +96,16 @@ export function ProtectedQuizPlayer({
       active = false;
     };
   }, [token, studySetId]);
+
+  React.useEffect(() => {
+    if (view) return;
+    let active = true;
+    setRecent([]);
+    void protectedQuizApi.listSessions(token, { studySetId, perPage: 5 })
+      .then(({ items }) => { if (active) setRecent(items); })
+      .catch(() => { /* The summary and locally saved session remain available. */ });
+    return () => { active = false; };
+  }, [token, studySetId, view?.id]);
 
   const applyView = React.useCallback(
     (next: ProtectedQuizView) => {
@@ -448,131 +331,26 @@ export function ProtectedQuizPlayer({
   const audioUrl = audio?.key === audioKey ? audio.url : undefined;
 
   if (!view) {
-    const parts = Object.entries(summary?.parts ?? {});
-    return (
-      <section className="qz-shell qz-start">
-        <header className="qz-start-head">
-          <p className="qz-eyebrow">Quiz</p>
-          <h2>Chọn cách làm</h2>
-          <p className="qz-muted">{summary ? `${summary.total} câu hỏi` : "Đang tải thông tin bài…"}</p>
-          {error && (
-            <p role="alert" className="qz-error">
-              {error}
-            </p>
-          )}
-          {sessionLimitError && (
-            <p role="alert" className="qz-error">
-              Đã đạt giới hạn {summary?.limit ?? 5} phiên chưa nộp cho bài này. Hãy nộp hoặc xoá một phiên cũ.
-            </p>
-          )}
-        </header>
-
-        {savedId && (
-          <button type="button" className="qz-resume" disabled={busy} onClick={() => void run(() => protectedQuizApi.page(token, studySetId, savedId, -1, { manifest: true }))}>
-            <strong>Làm tiếp phiên gần nhất</strong>
-            <span>Tiến độ được lưu trong 24 giờ</span>
-          </button>
-        )}
-
-        <div className="qz-modes">
-          <button type="button" className="qz-mode" disabled={busy || !summary?.total} onClick={() => start("practice")}>
-            <strong>Luyện tập</strong>
-            <small>Xem đáp án ngay sau mỗi câu</small>
-          </button>
-          <button type="button" className="qz-mode" disabled={busy || !summary?.total} onClick={() => start("exam")}>
-            <strong>Thi thử</strong>
-            <small>Tính giờ như thật, nộp bài mới biết điểm</small>
-          </button>
-        </div>
-
-        <fieldset className="qz-options">
-          <legend>Tuỳ chọn</legend>
-          <div className="qz-field">
-            <span className="qz-label">Cách hiển thị</span>
-            <div className="qz-filters" role="group" aria-label="Cách hiển thị câu hỏi">
-              <button type="button" className={`qz-chip${layout === "default" ? " qz-chip--on" : ""}`} aria-pressed={layout === "default"} onClick={() => setLayout("default")}>
-                Từng câu
-              </button>
-              <button type="button" className={`qz-chip${layout === "toeic" ? " qz-chip--on" : ""}`} aria-pressed={layout === "toeic"} onClick={() => setLayout("toeic")}>
-                Theo nhóm (TOEIC)
-              </button>
-            </div>
-          </div>
-          {layout === "toeic" && parts.length > 0 && (
-            <div className="qz-field">
-              <span className="qz-label">Phạm vi</span>
-              <div className="qz-filters" role="group" aria-label="Chọn Part">
-                <button type="button" className={`qz-chip${part === 0 ? " qz-chip--on" : ""}`} aria-pressed={part === 0} onClick={() => setPart(0)}>
-                  Tất cả
-                </button>
-                {parts.map(([p, count]) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`qz-chip${part === Number(p) ? " qz-chip--on" : ""}`}
-                    aria-pressed={part === Number(p)}
-                    onClick={() => setPart(Number(p))}
-                  >
-                    {PART_LABELS[Number(p)] ?? `Part ${p}`} · {count}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="qz-field">
-            <span className="qz-label">Thời gian</span>
-            <div className="qz-filters" role="group" aria-label="Thời gian làm bài">
-              {[30, 60, 120].map((value) => (
-                <button key={value} type="button" className={`qz-chip${minutes === value ? " qz-chip--on" : ""}`} aria-pressed={minutes === value} onClick={() => setMinutes(value)}>
-                  {value}′
-                </button>
-              ))}
-              <input
-                type="number"
-                min={1}
-                max={600}
-                value={minutes}
-                aria-label="Số phút tuỳ chỉnh"
-                className="qz-input-sm"
-                onChange={(event) => setMinutes(Math.max(1, Math.min(600, Number(event.target.value) || 1)))}
-              />
-            </div>
-          </div>
-          <label className="qz-check">
-            <input type="checkbox" checked={instant} onChange={(event) => setInstant(event.target.checked)} /> Xem đáp án ngay khi luyện tập
-          </label>
-          <label className="qz-check">
-            <input type="checkbox" checked={timedPractice} onChange={(event) => setTimedPractice(event.target.checked)} /> Đếm ngược cả khi luyện tập
-          </label>
-          <p className="qz-muted">
-            Tiến độ được lưu 24 giờ, tối đa {summary?.limit ?? 5} phiên chưa nộp trên mỗi bài.
-            {onManageSessions && (
-              <>
-                {" "}
-                <button type="button" className="qz-link" onClick={() => onManageSessions(studySetId)}>
-                  Quản lý phiên
-                </button>
-              </>
-            )}
-          </p>
-        </fieldset>
-
-        {(summary?.sessions ?? []).filter((id) => id !== savedId).length > 0 && (
-          <div className="qz-field">
-            <span className="qz-label">Phiên trước</span>
-            <div className="qz-filters">
-              {(summary?.sessions ?? [])
-                .filter((id) => id !== savedId)
-                .map((id, i) => (
-                  <button key={id} type="button" className="qz-chip" disabled={busy} onClick={() => void run(() => protectedQuizApi.page(token, studySetId, id, -1, { manifest: true }))}>
-                    Mở phiên #{i + 1}
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
-      </section>
-    );
+    return <QuizStartScreen
+      summary={summary}
+      recent={recent}
+      savedId={savedId}
+      settings={{ layout, part, instant, minutes, timedPractice }}
+      setSettings={(settings) => {
+        setLayout(settings.layout);
+        setPart(settings.part);
+        setInstant(settings.instant);
+        setMinutes(settings.minutes);
+        setTimedPractice(settings.timedPractice);
+      }}
+      busy={busy}
+      error={error}
+      sessionLimitError={sessionLimitError}
+      onStart={start}
+      onOpen={(id) => void run(() => protectedQuizApi.page(token, studySetId, id, -1, { manifest: true }))}
+      onManageSessions={onManageSessions}
+      studySetId={studySetId}
+    />;
   }
 
   const manifest: ExamItem[] =
@@ -606,13 +384,96 @@ export function ProtectedQuizPlayer({
     </p>
   ) : null;
 
-  const pageItem = view.page[0];
-  const correctText =
-    (pageItem?.question.options?.find((option) => option.isCorrect)?.text ?? pageItem?.question.correctAnswer) || undefined;
   const timeWarning = !view.deadline || view.submitted ? "" : timeLeft <= 60 ? "Còn dưới 1 phút" : timeLeft <= 300 ? "Còn dưới 5 phút" : "";
 
+  const exit = () => {
+    setReviewing(false);
+    setView(null);
+  };
+  const toggleFlag = () => setFlags((old) => {
+    const next = [...old];
+    next[view.currentIndex] = !next[view.currentIndex];
+    return next;
+  });
+
+  const navigationDialogs = <>
+      <QuestionGrid
+        open={navigator}
+        items={view.manifest ?? []}
+        answers={view.answers}
+        flags={flags}
+        results={view.submitted ? view.results : undefined}
+        currentIndex={view.currentIndex}
+        onNavigate={navigate}
+        onClose={() => setNavigator(false)}
+      />
+
+      {confirmSubmit && (
+        <div className="qz-sheet-backdrop">
+          <section role="dialog" aria-modal="true" aria-label="Nộp bài" className="qz-sheet qz-sheet--confirm">
+            <h3>Nộp bài?</h3>
+            <p>Còn {manifest.length - answeredCount} câu chưa trả lời.</p>
+            <div className="qz-sheet-actions">
+              <button type="button" className="qz-btn qz-btn--ghost" onClick={() => setConfirmSubmit(false)}>
+                Tiếp tục
+              </button>
+              {manifest.length > answeredCount && (
+                <button
+                  type="button"
+                  className="qz-btn qz-btn--ghost"
+                  onClick={() => {
+                    setConfirmSubmit(false);
+                    const next = manifest.findIndex((_, i) => view.answers[i] === undefined);
+                    if (next >= 0) navigate(next);
+                  }}
+                >
+                  Đến câu chưa làm
+                </button>
+              )}
+              <button type="button" className="qz-btn qz-btn--primary" disabled={busy} onClick={submit}>
+                Xác nhận nộp bài
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+  </>;
+
+  if (view.layout === "default") {
+    if (view.submitted && !reviewing) {
+      return <div className="quiz-player" {...contentProtection}>
+        <QuizResult view={view} onReview={() => setReviewing(true)} onRestart={exit} />
+      </div>;
+    }
+    return <div className="quiz-player" {...contentProtection}>
+      <QuizSessionDefault
+        view={loadingPage ? { ...view, page: [] } : view}
+        answers={view.answers}
+        pending={pending ? { [pending.index]: pending.value } : {}}
+        flags={flags}
+        onToggleFlag={toggleFlag}
+        timeLeft={timeLeft}
+        busy={busy}
+        audio={{ url: audioUrl, error: audioError, retry: () => setAudioRetry((n) => n + 1) }}
+        status={error && <p role="alert" className="quiz-player-error">
+          {error}{" "}
+          {failedAnswer && <button type="button" onClick={() => void answer(failedAnswer.index, failedAnswer.value)}>Thử lưu lại</button>}
+          {!pageConfirmed && <button type="button" onClick={() => navigate(view.currentIndex)}>Tải lại câu</button>}
+          {timeLeft === 0 && view.deadline && !view.submitted && <button type="button" onClick={submit}>Thử nộp lại</button>}
+        </p>}
+        onNavigate={navigate}
+        onAnswer={answer}
+        onExit={exit}
+        onRequestSubmit={() => setConfirmSubmit(true)}
+        onOpenNavigator={() => setNavigator(true)}
+        onBackToResult={() => setReviewing(false)}
+      />
+      {navigationDialogs}
+    </div>;
+  }
+
   return (
-    <QuizShell wide pageFlow={view.mode === "practice" && view.layout === "default"}>
+    <QuizShell wide>
       <QuizTopBar
         title={view.submitted ? "Kết quả" : view.mode === "exam" ? "Thi thử" : "Luyện tập"}
         position={position}
@@ -642,7 +503,7 @@ export function ProtectedQuizPlayer({
       {error && (
         <p role="alert" className="qz-error">
           {failedAnswer ? `Chưa lưu được câu ${view.manifest?.[failedAnswer.index]?.number ?? failedAnswer.index + 1} — ` : ""}
-          {error}
+          {error}{" "}
           {failedAnswer && (
             <button type="button" className="qz-link" onClick={() => void answer(failedAnswer.index, failedAnswer.value)}>
               Thử lại
@@ -701,9 +562,7 @@ export function ProtectedQuizPlayer({
 
       <div className="qz-body">
         {audioNotice}
-        {audioUrl && view.layout === "default" && <CustomAudioPlayer key={audioUrl} src={audioUrl} srtText={audioItem?.question.srtText} muted={false} />}
-
-        {view.layout === "toeic" ? (
+        {loadingPage ? <QuizPageSkeleton /> : (
           <div className="qz-toeic">
             <ExamQuestionLayout
               group={group}
@@ -720,44 +579,6 @@ export function ProtectedQuizPlayer({
               {muted ? "Bật âm thanh" : "Tắt âm thanh"}
             </button>
           </div>
-        ) : loadingPage ? (
-          <QuizPageSkeleton />
-        ) : (
-          view.page.map((item) => (
-            <article key={item.index} className={`qz-question-layout${item.revealed ? " qz-question-layout--revealed" : ""}`}>
-              <div className="qz-question-main">
-              <p className="qz-eyebrow">
-                Câu {view.manifest?.[item.index]?.number} / {manifest.length}
-                {view.manifest?.[item.index]?.part ? ` · ${PART_LABELS[view.manifest[item.index]!.part] ?? `Part ${view.manifest[item.index]!.part}`}` : ""}
-              </p>
-              {item.question.paragraphText && <RichTextContent value={item.question.paragraphText} className="qz-passage" />}
-              <RichTextContent value={item.question.questionText} className="qz-question" />
-              {item.question.imageUrl && (
-                <img className="qz-image" src={item.question.imageUrl} alt="Hình minh hoạ câu hỏi" decoding="async" draggable={false} />
-              )}
-              <AnswerInput
-                key={`${view.id}:${item.index}`}
-                question={item.question}
-                selected={view.answers[item.index]}
-                pending={pending?.index === item.index ? pending : undefined}
-                correctText={correctText}
-                revealed={item.revealed}
-                disabled={busy || view.submitted || (view.instant && view.answers[item.index] !== undefined)}
-                onAnswer={(value) => void answer(item.index, value)}
-              />
-              {view.submitted && !item.revealed && <p className="qz-muted">Câu bỏ trống. Hãy luyện lại để xem giải thích sau khi trả lời.</p>}
-              </div>
-              {item.revealed && <aside className="qz-question-feedback" tabIndex={0} aria-label="Đáp án và giải thích — cuộn để xem thêm">
-                <div className={`qz-feedback ${view.results[item.index] ? "qz-feedback--ok" : "qz-feedback--bad"}`} aria-live="polite">
-                  <strong>{view.results[item.index] ? "✓ Chính xác" : "✗ Chưa đúng"}</strong>
-                  <p>Đáp án: {item.question.options?.find((o) => o.isCorrect)?.text ?? item.question.correctAnswer}</p>
-                  <h3>Giải thích</h3>
-                  <RichTextContent value={item.question.answerExplanation} />
-                  {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
-                </div>
-              </aside>}
-            </article>
-          ))
         )}
       </div>
 
@@ -771,46 +592,7 @@ export function ProtectedQuizPlayer({
         hint={saveState === "saving" ? "Đang lưu đáp án…" : undefined}
       />
 
-      <QuestionGrid
-        open={navigator}
-        items={view.manifest ?? []}
-        answers={view.answers}
-        flags={flags}
-        results={view.submitted ? view.results : undefined}
-        currentIndex={view.currentIndex}
-        onNavigate={navigate}
-        onClose={() => setNavigator(false)}
-      />
-
-      {confirmSubmit && (
-        <div className="qz-sheet-backdrop">
-          <section role="dialog" aria-modal="true" aria-label="Nộp bài" className="qz-sheet qz-sheet--confirm">
-            <h3>Nộp bài?</h3>
-            <p>Còn {manifest.length - answeredCount} câu chưa trả lời.</p>
-            <div className="qz-sheet-actions">
-              <button type="button" className="qz-btn qz-btn--ghost" onClick={() => setConfirmSubmit(false)}>
-                Tiếp tục
-              </button>
-              {manifest.length > answeredCount && (
-                <button
-                  type="button"
-                  className="qz-btn qz-btn--ghost"
-                  onClick={() => {
-                    setConfirmSubmit(false);
-                    const next = manifest.findIndex((_, i) => view.answers[i] === undefined);
-                    if (next >= 0) navigate(next);
-                  }}
-                >
-                  Đến câu chưa làm
-                </button>
-              )}
-              <button type="button" className="qz-btn qz-btn--primary" disabled={busy} onClick={submit}>
-                Xác nhận nộp bài
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      {navigationDialogs}
     </QuizShell>
   );
 }
