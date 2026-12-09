@@ -17,18 +17,22 @@ export function AnswerOption({
   state,
   disabled,
   onSelect,
+  percentage,
+  hideOption = false,
 }: {
   letter: string;
   text: string;
   state: OptionState;
   disabled: boolean;
   onSelect: () => void;
+  percentage?: number;
+  hideOption?: boolean;
 }) {
   const label = STATE_LABEL[state];
   return (
     <button
       type="button"
-      className={`qz-answer qz-answer--${state}`}
+      className={`qz-answer qz-answer--${state}${hideOption ? " qz-slot-hidden" : ""}`}
       aria-pressed={state === "selected" || state === "pending" || state === "correct"}
       aria-busy={state === "pending" || undefined}
       disabled={disabled}
@@ -38,6 +42,7 @@ export function AnswerOption({
         {letter}
       </span>
       <span className="qz-answer-text">{text}</span>
+      {percentage !== undefined && <span className="qz-answer-percent">{percentage}%</span>}
       {label ? (
         <span className="qz-answer-state qz-answer-state--hidden">
           <span aria-hidden="true">{state === "pending" ? "◌" : state === "wrong" ? "✗" : "✓"}</span>

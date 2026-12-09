@@ -1,6 +1,6 @@
-import { QuizStartScreen, type QuizSummary } from "./quiz/QuizStartScreen";
-import { QuizSessionDefault } from "./quiz/QuizSessionDefault";
 import { QuizResult } from "./quiz/QuizResult";
+import { contentProtection } from "./exam/contentProtection";
+import { QuizStartScreen, type QuizSummary } from "./quiz/QuizStartScreen";
 import type { QuizSessionMeta } from "../../lib/api/protectedQuiz";
 import "./quiz/quiz-player.css";
 import React from "react";
@@ -8,27 +8,175 @@ import React from "react";
 import { useAuth } from "../auth/AuthContext";
 import { mergeQuizView, protectedQuizApi, type ProtectedQuizPeek, type ProtectedQuizView, type QuizStart } from "../../lib/api/protectedQuiz";
 import { ApiError } from "../../lib/api/client";
-import { ExamQuestionLayout } from "./exam/ExamQuestionLayout";
-import { contentProtection } from "./exam/contentProtection";
+import { ExamQuestionLayout, CustomAudioPlayer } from "./exam/ExamQuestionLayout";
+import { RichTextContent } from "./exam/RichTextContent";
 import { ExamTimer } from "./exam/ExamTimer";
 import { PART_LABELS } from "./exam/toeic";
 import {
+  AnswerOption,
   QuestionGrid,
   QuizBottomBar,
   QuizPageSkeleton,
   QuizShell,
   QuizTopBar,
+  type OptionState,
   type SaveState,
 } from "./quiz-ui";
 import "./quiz-ui/quiz-ui.css";
+import "./quiz-ui/quiz-game.css";
 import type { ExamItem } from "./exam/types";
+import type { QuizQuestion } from "../../types";
 
 type PendingAnswer = { index: number; value: string };
+
+function letterFor(index: number): string {
+  return String.fromCharCode(65 + index);
+}
 
 /** Cache key for one delivered page: a single question, or a TOEIC group. */
 function pageKeyFor(view: ProtectedQuizView, index: number): string {
   if (view.layout !== "toeic") return `i${index}`;
   return `g${view.manifest?.[index]?.group ?? index}`;
+}
+
+function AnswerInput({
+  question,
+  selected,
+  pending,
+  correctText,
+  revealed,
+  disabled,
+  onAnswer,
+  eliminated,
+  audience,
+  game,
+}: {
+  question: QuizQuestion;
+  selected?: string;
+  pending?: PendingAnswer;
+  correctText?: string;
+  revealed: boolean;
+  disabled: boolean;
+  onAnswer: (answer: string) => void;
+  eliminated?: number[];
+  audience?: { total: number; counts: number[] };
+  game: boolean;
+}) {
+  const [draft, setDraft] = React.useState(selected ?? "");
+  const [order, setOrder] = React.useState(() => (question.options ?? []).map((o) => o.text));
+
+  if (question.questionType === "sorting") {
+    const move = (from: number, to: number) =>
+      setOrder((old) => {
+        const next = [...old];
+        const [item] = next.splice(from, 1);
+        next.splice(to, 0, item!);
+        return next;
+      });
+    return (
+      <div className="qz-answers">
+        {order.map((text, i) => (
+          <div key={i} className="qz-answer qz-answer--idle">
+            <span className="qz-answer-letter" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="qz-answer-text">{text}</span>
+            <span className="qz-answer-state">
+              <button type="button" className="qz-chip" disabled={disabled || i === 0} aria-label={`Đưa "${text}" lên`} onClick={() => move(i, i - 1)}>
+                ↑
+              </button>
+              <button
+                type="button"
+                className="qz-chip"
+                disabled={disabled || i === order.length - 1}
+                aria-label={`Đưa "${text}" xuống`}
+                onClick={() => move(i, i + 1)}
+              >
+                ↓
+              </button>
+            </span>
+          </div>
+        ))}
+        <button type="button" className="qz-btn qz-btn--primary" disabled={disabled || !!pending} onClick={() => onAnswer(order.join(" → "))}>
+          Lưu thứ tự
+        </button>
+      </div>
+    );
+  }
+
+  if (question.questionType === "written") {
+    return (
+      <form
+        className="qz-written"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (draft.trim()) onAnswer(draft);
+        }}
+      >
+        <input
+          aria-label="Câu trả lời"
+          value={draft}
+          placeholder="Nhập câu trả lời"
+          disabled={disabled || !!pending}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button type="submit" className="qz-btn qz-btn--primary" disabled={disabled || !!pending || !draft.trim()}>
+          {pending ? "Đang chấm…" : "Lưu đáp án"}
+        </button>
+      </form>
+    );
+  }
+
+  const options =
+    question.questionType === "true_false"
+      ? [
+          { text: "true", label: "Đúng", isCorrect: false },
+          { text: "false", label: "Sai", isCorrect: false },
+        ]
+      : (question.options ?? []).map((option) => ({ text: option.text, label: option.text, isCorrect: option.isCorrect === true }));
+  const shown = pending?.value ?? selected;
+  const showResultCards = game && revealed && selected !== undefined;
+
+  return (
+    <div className={`qz-answers qz-answers--columns${options.length === 4 && (game || options.every((option) => option.label.length <= 12)) ? " qz-answers--compact" : ""}`} role="group" aria-label="Các đáp án">
+      {options.map((option, i) => {
+        const percentage = game && audience?.total ? Math.round((audience.counts[i] ?? 0) * 100 / audience.total) : undefined;
+        if (eliminated?.includes(i) && (!revealed || showResultCards)) {
+          return (
+            <div key={i} className={`qz-answer qz-answer--eliminated${showResultCards ? " qz-slot-hidden" : ""}`}>
+              <span>Đã loại {letterFor(i)}</span>
+              {percentage !== undefined && <span className="qz-answer-percent">{percentage}%</span>}
+            </div>
+          );
+        }
+        const isSelected = shown === option.text;
+        const isCorrectOption = option.isCorrect || option.text === correctText;
+        const hideOption = showResultCards && !isSelected && !isCorrectOption;
+
+        let state: OptionState = "idle";
+        if (pending?.value === option.text) {
+          state = "pending";
+        } else if (revealed) {
+          if (isCorrectOption) state = isSelected ? "correct" : "passed";
+          else if (isSelected) state = "wrong";
+        } else if (isSelected) {
+          state = "selected";
+        }
+        return (
+          <AnswerOption
+            key={i}
+            letter={letterFor(i)}
+            text={option.label}
+            percentage={percentage}
+            state={state}
+            hideOption={hideOption}
+            disabled={disabled || revealed || !!pending}
+            onSelect={() => onAnswer(option.text)}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 export function ProtectedQuizPlayer({
@@ -43,9 +191,10 @@ export function ProtectedQuizPlayer({
   const { token, user } = useAuth();
   const storageKey = `hquizlet:protected-quiz:${user?.id}:${studySetId}`;
   const [summary, setSummary] = React.useState<QuizSummary | null>(null);
+  const [reviewingSession, setReviewingSession] = React.useState<string>();
   const [recent, setRecent] = React.useState<QuizSessionMeta[]>([]);
-  const [reviewing, setReviewing] = React.useState(false);
   const [sessionLimitError, setSessionLimitError] = React.useState(false);
+  const [audienceResults, setAudienceResults] = React.useState<Record<string, { total: number; counts: number[] }>>({});
   const [view, setView] = React.useState<ProtectedQuizView | null>(null);
   const [savedId, setSavedId] = React.useState<string | null>(() => localStorage.getItem(storageKey));
   const [layout, setLayout] = React.useState<QuizStart["layout"]>("default");
@@ -58,6 +207,30 @@ export function ProtectedQuizPlayer({
   const [error, setError] = React.useState("");
   const [timeLeft, setTimeLeft] = React.useState(0);
   const [navigator, setNavigator] = React.useState(false);
+  const shellRef = React.useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = React.useState(false);
+  const [fullscreenError, setFullscreenError] = React.useState("");
+
+  React.useEffect(() => {
+    const onChange = () => {
+      setFullscreen(shellRef.current !== null && document.fullscreenElement === shellRef.current);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  async function toggleFullscreen() {
+    const shell = shellRef.current;
+    if (!shell) return;
+    setFullscreenError("");
+    try {
+      if (document.fullscreenElement === shell) await document.exitFullscreen();
+      else if (shell.requestFullscreen) await shell.requestFullscreen();
+      else setFullscreenError("Trình duyệt không hỗ trợ mở quiz toàn màn hình.");
+    } catch {
+      setFullscreenError("Không thể đổi chế độ toàn màn hình trên trình duyệt này.");
+    }
+  }
   const [flags, setFlags] = React.useState<boolean[]>([]);
   const [confirmSubmit, setConfirmSubmit] = React.useState(false);
   const [audio, setAudio] = React.useState<{ key: string; url: string } | null>(null);
@@ -153,6 +326,7 @@ export function ProtectedQuizPlayer({
 
   function start(mode: QuizStart["mode"]) {
     setFlags([]);
+    setAudienceResults({});
     expirySubmitted.current = null;
     peekCache.current.clear();
     peekInFlight.current.clear();
@@ -186,6 +360,23 @@ export function ProtectedQuizPlayer({
       setLoadingPage(true);
     }
     void run(() => protectedQuizApi.page(token, studySetId, view.id, index)).finally(() => setLoadingPage(false));
+  }
+
+  async function checkAudience(index: number) {
+    if (!view || busyRef.current || !pageConfirmed) return;
+    const key = `${view.id}:${index}`;
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await protectedQuizApi.audience(token, studySetId, view.id, index);
+      setAudienceResults((current) => ({ ...current, [key]: result }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không tải được tỷ lệ lựa chọn.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
 
   function submit() {
@@ -386,94 +577,21 @@ export function ProtectedQuizPlayer({
 
   const timeWarning = !view.deadline || view.submitted ? "" : timeLeft <= 60 ? "Còn dưới 1 phút" : timeLeft <= 300 ? "Còn dưới 5 phút" : "";
 
-  const exit = () => {
-    setReviewing(false);
-    setView(null);
-  };
-  const toggleFlag = () => setFlags((old) => {
-    const next = [...old];
-    next[view.currentIndex] = !next[view.currentIndex];
-    return next;
-  });
-
-  const navigationDialogs = <>
-      <QuestionGrid
-        open={navigator}
-        items={view.manifest ?? []}
-        answers={view.answers}
-        flags={flags}
-        results={view.submitted ? view.results : undefined}
-        currentIndex={view.currentIndex}
-        onNavigate={navigate}
-        onClose={() => setNavigator(false)}
-      />
-
-      {confirmSubmit && (
-        <div className="qz-sheet-backdrop">
-          <section role="dialog" aria-modal="true" aria-label="Nộp bài" className="qz-sheet qz-sheet--confirm">
-            <h3>Nộp bài?</h3>
-            <p>Còn {manifest.length - answeredCount} câu chưa trả lời.</p>
-            <div className="qz-sheet-actions">
-              <button type="button" className="qz-btn qz-btn--ghost" onClick={() => setConfirmSubmit(false)}>
-                Tiếp tục
-              </button>
-              {manifest.length > answeredCount && (
-                <button
-                  type="button"
-                  className="qz-btn qz-btn--ghost"
-                  onClick={() => {
-                    setConfirmSubmit(false);
-                    const next = manifest.findIndex((_, i) => view.answers[i] === undefined);
-                    if (next >= 0) navigate(next);
-                  }}
-                >
-                  Đến câu chưa làm
-                </button>
-              )}
-              <button type="button" className="qz-btn qz-btn--primary" disabled={busy} onClick={submit}>
-                Xác nhận nộp bài
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-  </>;
-
-  if (view.layout === "default") {
-    if (view.submitted && !reviewing) {
-      return <div className="quiz-player" {...contentProtection}>
-        <QuizResult view={view} onReview={() => setReviewing(true)} onRestart={exit} />
-      </div>;
-    }
-    return <div className="quiz-player" {...contentProtection}>
-      <QuizSessionDefault
-        view={loadingPage ? { ...view, page: [] } : view}
-        answers={view.answers}
-        pending={pending ? { [pending.index]: pending.value } : {}}
-        flags={flags}
-        onToggleFlag={toggleFlag}
-        timeLeft={timeLeft}
-        busy={busy}
-        audio={{ url: audioUrl, error: audioError, retry: () => setAudioRetry((n) => n + 1) }}
-        status={error && <p role="alert" className="quiz-player-error">
-          {error}{" "}
-          {failedAnswer && <button type="button" onClick={() => void answer(failedAnswer.index, failedAnswer.value)}>Thử lưu lại</button>}
-          {!pageConfirmed && <button type="button" onClick={() => navigate(view.currentIndex)}>Tải lại câu</button>}
-          {timeLeft === 0 && view.deadline && !view.submitted && <button type="button" onClick={submit}>Thử nộp lại</button>}
-        </p>}
-        onNavigate={navigate}
-        onAnswer={answer}
-        onExit={exit}
-        onRequestSubmit={() => setConfirmSubmit(true)}
-        onOpenNavigator={() => setNavigator(true)}
-        onBackToResult={() => setReviewing(false)}
-      />
-      {navigationDialogs}
-    </div>;
+  if (view.layout === "default" && view.submitted && reviewingSession !== view.id) {
+    return (
+      <div className="quiz-player" {...contentProtection}>
+        <QuizResult
+          view={view}
+          onReview={() => setReviewingSession(view.id)}
+          onRestart={() => { setFullscreenError(""); setView(null); }}
+        />
+      </div>
+    );
   }
 
+  const game = view.mode === "practice" && view.layout === "default" && !view.submitted;
   return (
-    <QuizShell wide>
+    <QuizShell shellRef={shellRef} wide game={game} pageFlow={view.mode === "practice" && view.layout === "default"}>
       <QuizTopBar
         title={view.submitted ? "Kết quả" : view.mode === "exam" ? "Thi thử" : "Luyện tập"}
         position={position}
@@ -492,9 +610,13 @@ export function ProtectedQuizPlayer({
         canSubmit={!view.submitted && !busy}
         saveState={saveState}
         onRetrySave={failedAnswer ? () => void answer(failedAnswer.index, failedAnswer.value) : undefined}
-        onExit={() => setView(null)}
+        onOpenGrid={() => setNavigator(true)}
+        fullscreen={fullscreen}
+        onToggleFullscreen={() => void toggleFullscreen()}
+        onExit={() => { setFullscreenError(""); setView(null); }}
         onSubmit={() => setConfirmSubmit(true)}
       />
+      {fullscreenError && <p role="status" className="qz-hint">{fullscreenError}</p>}
       {timeWarning && (
         <p className="qz-hint" role="status" aria-live="polite">
           {timeWarning}
@@ -503,7 +625,7 @@ export function ProtectedQuizPlayer({
       {error && (
         <p role="alert" className="qz-error">
           {failedAnswer ? `Chưa lưu được câu ${view.manifest?.[failedAnswer.index]?.number ?? failedAnswer.index + 1} — ` : ""}
-          {error}{" "}
+          {error}
           {failedAnswer && (
             <button type="button" className="qz-link" onClick={() => void answer(failedAnswer.index, failedAnswer.value)}>
               Thử lại
@@ -562,7 +684,9 @@ export function ProtectedQuizPlayer({
 
       <div className="qz-body">
         {audioNotice}
-        {loadingPage ? <QuizPageSkeleton /> : (
+        {audioUrl && view.layout === "default" && <CustomAudioPlayer key={audioUrl} src={audioUrl} srtText={audioItem?.question.srtText} muted={false} />}
+
+        {view.layout === "toeic" ? (
           <div className="qz-toeic">
             <ExamQuestionLayout
               group={group}
@@ -579,6 +703,78 @@ export function ProtectedQuizPlayer({
               {muted ? "Bật âm thanh" : "Tắt âm thanh"}
             </button>
           </div>
+        ) : loadingPage ? (
+          <QuizPageSkeleton />
+        ) : (
+          view.page.map((item) => {
+            const key = `${view.id}:${item.index}`;
+            const audience = audienceResults[key];
+            const options = item.question.options ?? [];
+            const optionsCount = options.length;
+            const answerKey = item.question.correctAnswer?.trim().toUpperCase() ?? "";
+            const correctText = options.find(option => option.isCorrect)?.text ??
+              (/^[A-Z]$/.test(answerKey) ? options[answerKey.charCodeAt(0) - 65]?.text : undefined) ??
+              item.question.correctAnswer ?? undefined;
+            const choice = item.question.questionType === "multiple_choice";
+            const fiftyAvailable = choice && optionsCount === 4;
+            const audienceAvailable = (choice && optionsCount >= 2) || item.question.questionType === "true_false";
+            const hasHelp = game && view.instant && (fiftyAvailable || audienceAvailable);
+            return (
+              <article key={item.index} className={`qz-question-layout${item.revealed ? " qz-question-layout--revealed" : ""}`}>
+                <div className="qz-question-main">
+                  <p className="qz-eyebrow">
+                    Câu {view.manifest?.[item.index]?.number} / {manifest.length}
+                    {view.manifest?.[item.index]?.part ? ` · ${PART_LABELS[view.manifest[item.index]!.part] ?? `Part ${view.manifest[item.index]!.part}`}` : ""}
+                  </p>
+                  {item.question.paragraphText && <RichTextContent value={item.question.paragraphText} className="qz-passage" />}
+                  <RichTextContent value={item.question.questionText} className="qz-question" />
+                  {item.question.imageUrl && (
+                    <img className="qz-image" src={item.question.imageUrl} alt="Hình minh hoạ câu hỏi" decoding="async" draggable={false} />
+                  )}
+                  <AnswerInput
+                    key={key}
+                    game={game}
+                    eliminated={item.eliminated}
+                    audience={audience}
+                    question={item.question}
+                    selected={view.answers[item.index]}
+                    pending={pending?.index === item.index ? pending : undefined}
+                    correctText={correctText}
+                    revealed={item.revealed}
+                    disabled={busy || !pageConfirmed || view.submitted || (view.instant && view.answers[item.index] !== undefined)}
+                    onAnswer={(value) => void answer(item.index, value)}
+                  />
+                  {hasHelp && (
+                    <div className={`qz-powerups${item.revealed ? " qz-slot-hidden" : ""}`}>
+                      {fiftyAvailable && (
+                        <button type="button" disabled={busy || !pageConfirmed || !!item.eliminated?.length}
+                          onClick={() => void run(() => protectedQuizApi.fiftyFifty(token, studySetId, view.id, item.index))}>
+                          <strong>50/50</strong> {item.eliminated?.length ? "Đã loại 2 đáp án" : "Loại 2 đáp án"}
+                        </button>
+                      )}
+                      {audienceAvailable && (
+                        <button type="button" disabled={busy || !pageConfirmed || !!audience?.total}
+                          onClick={() => void checkAudience(item.index)}>
+                          <strong>%</strong> Tỷ lệ người chọn
+                        </button>
+                      )}
+                      {audience && <p role="status">{audience.total ? `Dựa trên ${audience.total} người đã nộp bài.` : "Chưa đủ lượt trả lời để hiển thị tỷ lệ."}</p>}
+                    </div>
+                  )}
+                  {view.submitted && !item.revealed && <p className="qz-muted">Câu bỏ trống. Hãy luyện lại để xem giải thích sau khi trả lời.</p>}
+                </div>
+                {item.revealed && <aside className="qz-question-feedback" tabIndex={0} aria-label="Đáp án và giải thích">
+                  <div className={`qz-feedback ${view.results[item.index] ? "qz-feedback--ok" : "qz-feedback--bad"}`} aria-live="polite">
+                    <strong>{view.results[item.index] ? "✓ Chính xác" : "✗ Chưa đúng"}</strong>
+                    <p>Đáp án: {correctText}</p>
+                    <h3>Giải thích</h3>
+                    <RichTextContent value={item.question.answerExplanation} />
+                    {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
+                  </div>
+                </aside>}
+              </article>
+            );
+          })
         )}
       </div>
 
@@ -587,12 +783,49 @@ export function ProtectedQuizPlayer({
         canNext={!busy && view.currentIndex < manifest.length - 1}
         onPrev={() => navigate(view.currentIndex - 1)}
         onNext={() => navigate(view.currentIndex + 1)}
-        onOpenGrid={() => setNavigator(true)}
-        nextLabel={view.submitted ? "Tiếp" : "Tiếp"}
         hint={saveState === "saving" ? "Đang lưu đáp án…" : undefined}
       />
 
-      {navigationDialogs}
+      <QuestionGrid
+        open={navigator}
+        items={view.manifest ?? []}
+        answers={view.answers}
+        flags={flags}
+        results={view.submitted ? view.results : undefined}
+        currentIndex={view.currentIndex}
+        onNavigate={navigate}
+        onClose={() => setNavigator(false)}
+      />
+
+      {confirmSubmit && (
+        <div className="qz-sheet-backdrop">
+          <section role="dialog" aria-modal="true" aria-label="Nộp bài" className="qz-sheet qz-sheet--confirm">
+            <h3>Nộp bài?</h3>
+            <p>Còn {manifest.length - answeredCount} câu chưa trả lời.</p>
+            <div className="qz-sheet-actions">
+              <button type="button" className="qz-btn qz-btn--ghost" onClick={() => setConfirmSubmit(false)}>
+                Tiếp tục
+              </button>
+              {manifest.length > answeredCount && (
+                <button
+                  type="button"
+                  className="qz-btn qz-btn--ghost"
+                  onClick={() => {
+                    setConfirmSubmit(false);
+                    const next = manifest.findIndex((_, i) => view.answers[i] === undefined);
+                    if (next >= 0) navigate(next);
+                  }}
+                >
+                  Đến câu chưa làm
+                </button>
+              )}
+              <button type="button" className="qz-btn qz-btn--primary" disabled={busy} onClick={submit}>
+                Xác nhận nộp bài
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </QuizShell>
   );
 }
