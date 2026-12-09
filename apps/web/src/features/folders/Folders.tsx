@@ -8,7 +8,7 @@ import type { StudySet } from "../../types";
 import { useAuth } from "../auth/AuthContext";
 import { CreateFolderDialog } from "./CreateFolderDialog";
 
-type Props = { onBack: () => void; onOpenSet: (id: number) => void };
+type Props = { onBack?: () => void; onOpenSet: (id: number) => void };
 type Mode = "list" | "detail";
 
 export function Folders({ onBack, onOpenSet }: Props) {
@@ -133,7 +133,7 @@ export function Folders({ onBack, onOpenSet }: Props) {
         <div className="page-heading">
           <div>
             <p className="eyebrow">Thư mục</p>
-            <h1>{folder.title}</h1>
+            {onBack ? <h1>{folder.title}</h1> : <h2>{folder.title}</h2>}
             <p>{folder.description || "Chưa có mô tả"}</p>
           </div>
           <div className="folder-actions">
@@ -243,9 +243,7 @@ export function Folders({ onBack, onOpenSet }: Props) {
     <section className="folder-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Thư viện</p>
-          <h1>Thư mục</h1>
-          <p>Sắp xếp học phần theo chủ đề mà không thay đổi dữ liệu gốc.</p>
+          {onBack ? <h1>Thư mục</h1> : <h2>Thư mục</h2>}
         </div>
         <button
           className="primary-button"
@@ -255,9 +253,11 @@ export function Folders({ onBack, onOpenSet }: Props) {
         </button>
       </div>
 
-      <button className="ghost-button" onClick={onBack}>
-        ← Học phần
-      </button>
+      {onBack && (
+        <button className="ghost-button" onClick={onBack}>
+          ← Học phần
+        </button>
+      )}
 
       {error && (
         <p className="message message--error" role="alert">

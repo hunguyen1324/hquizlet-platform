@@ -113,6 +113,10 @@ func (r *StudySetRepository) ListWithFilter(ctx context.Context, userID int64, f
 		args = append(args, "%"+f.Search+"%")
 		whereExtra = " AND title ILIKE $" + itoa(len(args))
 	}
+	if f.ContentType != "" {
+		args = append(args, f.ContentType)
+		whereExtra += " AND content_type = $" + itoa(len(args))
+	}
 
 	var total int
 	countQ := "SELECT COUNT(*) FROM study_sets WHERE user_id = $1" + whereExtra

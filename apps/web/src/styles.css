@@ -141,6 +141,9 @@ textarea { min-height: 92px; resize: vertical; }
 .global-message { margin-top: 20px; }
 .folder-page { display: grid; gap: 18px; }
 .folder-grid { margin-top: 4px; }
+
+.library-study-sets { margin-top: 32px; }
+.library-content-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .folder-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .folder-dialog { background: var(--card, #fff); color: var(--card-foreground, #0f172a); border: 1px solid var(--border, #cbd5e1); border-radius: 8px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12); max-width: 560px; padding: 20px; width: calc(100% - 32px); }
 .folder-dialog::backdrop { background: rgba(15, 23, 42, 0.42); }

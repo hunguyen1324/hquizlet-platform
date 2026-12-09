@@ -160,7 +160,8 @@ func (h *Handler) listStudySets(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	filter := model.StudySetFilter{
 		Search: strings.TrimSpace(q.Get("search")), SortBy: q.Get("sort"),
-		Page: intQueryParam(q.Get("page"), 1), PerPage: intQueryParam(q.Get("per_page"), 20),
+		ContentType: strings.TrimSpace(q.Get("content_type")),
+		Page:        intQueryParam(q.Get("page"), 1), PerPage: intQueryParam(q.Get("per_page"), 20),
 	}
 
 	if userID == 0 && h.cache != nil {

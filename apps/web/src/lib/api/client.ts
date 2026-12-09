@@ -10,6 +10,7 @@ import type {
   ClassMember,
   ClassStudySet,
   ClassSummary,
+  ContentType,
   DepositOrderStatus,
   DraftCard,
   Flashcard,
@@ -86,7 +87,7 @@ export type CreateStudySetPayload = {
   visibility?: "public" | "private" | string;
 };
 export type UpdateStudySetPayload = Partial<CreateStudySetPayload>;
-export type StudySetListParams = { search?: string; sort?: "updated" | "created" | "title"; page?: number; per_page?: number };
+export type StudySetListParams = { search?: string; content_type?: ContentType; sort?: "updated" | "created" | "title"; page?: number; per_page?: number };
 export type StudySetListResult = { items: StudySet[]; total: number; page: number; perPage: number; totalPages: number };
 export const studySetApi = {
   list: (token: string, params?: StudySetListParams, signal?: AbortSignal): Promise<StudySetListResult> => apiFetch("/v1/study-sets", token, { signal }, params),

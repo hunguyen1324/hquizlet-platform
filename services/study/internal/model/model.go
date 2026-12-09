@@ -375,10 +375,11 @@ type UpdateImportJobInput struct {
 
 // StudySetFilter holds optional search/filter/sort params for listing.
 type StudySetFilter struct {
-	Search  string // title substring search
-	SortBy  string // "updated" | "created" | "title" (default: updated)
-	Page    int    // 1-based
-	PerPage int    // default 20, max 100
+	ContentType string // optional study set content type
+	Search      string // title substring search
+	SortBy      string // "updated" | "created" | "title" (default: updated)
+	Page        int    // 1-based
+	PerPage     int    // default 20, max 100
 }
 
 // StudySetListResult is a paginated list of study sets.

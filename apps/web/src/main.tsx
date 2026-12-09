@@ -287,7 +287,7 @@ function RootApp() {
           onNavigate={handleNavigate}
         />
       )}
-      {view === "dashboard" && !loadingSet && <Dashboard healthStatus={healthStatus} onOpen={(id) => void handleOpenSet(id)} onCreate={() => handleNavigate("create-type")} />}
+      {view === "dashboard" && !loadingSet && <Dashboard onOpen={(id) => void handleOpenSet(id)} onCreate={() => handleNavigate("create-type")} />}
 
       {view === "create-type" && (
         <CreateTypeSelector
