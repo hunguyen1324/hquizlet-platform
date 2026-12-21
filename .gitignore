@@ -16,3 +16,8 @@ tmp/
 .tmp/go-build/
 .tmp/npm-cache/
 infra/docker/video-secrets/
+
+# Local Git worktrees
+/.worktrees/
+/.agent-a/
+/.modules-worktree/
