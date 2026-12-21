@@ -1,0 +1,19 @@
+.cs-panel{display:grid;gap:12px;min-width:0;padding:16px;border:1px solid #94a3b855;border-radius:14px;overflow-wrap:anywhere}
+.cs-panel header,.cs-panel form{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.cs-panel :is(h3,h4,p){margin:0}
+.cs-panel :is(p,blockquote){white-space:pre-wrap}
+.cs-panel blockquote{margin:0;border-left:3px solid #0d9488;padding:10px;background:#14b8a612}
+.cs-panel details{border-top:1px solid #94a3b855;padding-block:10px}
+.cs-panel summary{cursor:pointer;margin-bottom:10px}
+.cs-panel :is(input,textarea,select,button){font:inherit;max-width:100%;border:1px solid #94a3b877;border-radius:8px;padding:8px;color:inherit;background:transparent}
+.cs-panel textarea{width:100%;min-height:80px;resize:vertical}
+.cs-panel button{cursor:pointer;background:#4338ca;color:white}
+.cs-panel button:disabled{opacity:.6;cursor:wait}
+.cs-panel [role=alert]{color:#dc2626}
+.cs-scroll{overflow:auto}
+.cs-panel table{width:100%;border-collapse:collapse}
+.cs-panel :is(td,th){padding:12px;text-align:left;border-bottom:1px solid #94a3b855;white-space:nowrap}
+.cs-panel [data-grade]{display:inline-block;padding:4px 9px;border-radius:16px;background:#dbeafe;color:#1e40af;font-size:.875rem}
+.cs-panel [data-grade=missing]{background:#f1f5f9;color:#475569}
+.cs-panel [data-grade=late]{background:#fef3c7;color:#92400e}
+.cs-panel [data-grade=graded],.cs-panel [data-grade=returned]{background:#ccfbf1;color:#115e59}
