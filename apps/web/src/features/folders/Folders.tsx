@@ -16,6 +16,8 @@ export function Folders({ onBack, onOpenSet }: Props) {
   const [mode, setMode] = useState<Mode>("list");
   const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [folder, setFolder] = useState<FolderDetail | null>(null);
+  const [linkedSets, setLinkedSets] = useState<StudySet[]>([]);
+  const [linkSearch, setLinkSearch] = useState("");
   const [sets, setSets] = useState<StudySet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,12 +59,51 @@ export function Folders({ onBack, onOpenSet }: Props) {
     setLoading(true);
     setError("");
     try {
-      setFolder(await folderApi.getFolder(token, id));
+      const [detail, linked] = await Promise.all([
+        folderApi.getFolder(token, id),
+        folderApi.getLinkedSets(token, id).catch(() => [] as StudySet[]),
+      ]);
+      setFolder(detail);
+      setLinkedSets(linked);
       setMode("detail");
     } catch (value) {
       handleError(value);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function openLinkDialog() {
+    setError("");
+    setLinkSearch("");
+    try {
+      const result = await studySetApi.list(token, { per_page: 100 });
+      setSets(result.items ?? []);
+    } catch (value) {
+      handleError(value);
+      return;
+    }
+    const dialog = document.getElementById("link-external-set-dialog") as HTMLDialogElement | null;
+    dialog?.showModal();
+  }
+
+  async function linkExternalSet(studySetId: number) {
+    if (!folder) return;
+    try {
+      await folderApi.linkExternalSet(token, folder.id, studySetId);
+      setLinkedSets(await folderApi.getLinkedSets(token, folder.id));
+    } catch (value) {
+      handleError(value);
+    }
+  }
+
+  async function unlinkExternalSet(studySetId: number) {
+    if (!folder) return;
+    try {
+      await folderApi.unlinkExternalSet(token, folder.id, studySetId);
+      setLinkedSets((prev) => prev.filter((s) => s.id !== studySetId));
+    } catch (value) {
+      handleError(value);
     }
   }
 
@@ -125,6 +166,19 @@ export function Folders({ onBack, onOpenSet }: Props) {
     () => new Set((folder?.studySets ?? []).map((set) => set.id)),
     [folder],
   );
+  const linkedIds = useMemo(
+    () => new Set(linkedSets.map((set) => set.id)),
+    [linkedSets],
+  );
+  const linkableSets = useMemo(() => {
+    const q = linkSearch.trim().toLowerCase();
+    return sets.filter(
+      (s) =>
+        (s.contentType === "flashcard" || s.contentType === "grammar") &&
+        !included.has(s.id) &&
+        (!q || s.title.toLowerCase().includes(q)),
+    );
+  }, [sets, included, linkSearch]);
 
   // --- Detail view ---
   if (mode === "detail" && folder) {
@@ -155,6 +209,9 @@ export function Folders({ onBack, onOpenSet }: Props) {
           </button>
           <button className="primary-button" onClick={() => void openAddDialog()}>
             Thêm học phần
+          </button>
+          <button className="secondary-button" onClick={() => void openLinkDialog()}>
+            Liên kết bộ học{linkedSets.length > 0 ? ` (${linkedSets.length})` : ""}
           </button>
         </div>
 
@@ -195,6 +252,79 @@ export function Folders({ onBack, onOpenSet }: Props) {
             ))
           )}
         </section>
+
+        {linkedSets.length > 0 && (
+          <section className="stack" style={{ marginTop: "1.5rem" }}>
+            <div className="page-heading">
+              <div>
+                <h3>Bộ học liên kết ngoài thư mục ({linkedSets.length})</h3>
+                <p>Các bộ từ vựng / ngữ pháp này sẽ được dùng khi liên kết và phân tích tự động trong Quiz.</p>
+              </div>
+            </div>
+            <div className="set-grid folder-grid">
+              {linkedSets.map((set) => (
+                <article className="set-card" key={set.id}>
+                  <span>
+                    {set.contentType === "grammar" ? "Ngữ pháp · Liên kết" : `${set.flashcardCount ?? 0} thẻ · Liên kết`}
+                  </span>
+                  <strong>{set.title}</strong>
+                  <small>{set.description || "Chưa có mô tả"}</small>
+                  <div className="folder-actions">
+                    <button className="secondary-button" onClick={() => onOpenSet(set.id)}>
+                      Mở
+                    </button>
+                    <button className="ghost-button" onClick={() => void unlinkExternalSet(set.id)}>
+                      Hủy liên kết
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Dialog liên kết bộ từ vựng / ngữ pháp ngoài thư mục */}
+        <dialog id="link-external-set-dialog" className="folder-dialog">
+          <form method="dialog">
+            <div className="page-heading">
+              <div>
+                <h2>Liên kết bộ từ vựng / ngữ pháp</h2>
+                <p>Các bộ được liên kết sẽ dùng khi phân tích từ vựng và ngữ pháp trong Quiz của thư mục này.</p>
+              </div>
+              <button className="ghost-button" aria-label="Đóng">
+                ×
+              </button>
+            </div>
+          </form>
+          <input
+            type="search"
+            placeholder="Tìm bộ từ vựng hoặc ngữ pháp..."
+            value={linkSearch}
+            onChange={(e) => setLinkSearch(e.target.value)}
+            style={{ width: "100%", marginBottom: "0.75rem", padding: "0.5rem 0.75rem" }}
+          />
+          <div className="stack">
+            {linkableSets.length === 0 ? (
+              <p>Không có bộ từ vựng hoặc ngữ pháp nào khác để liên kết.</p>
+            ) : (
+              linkableSets.map((set) => {
+                const isLinked = linkedIds.has(set.id);
+                return (
+                  <button
+                    className="mini-card"
+                    key={set.id}
+                    onClick={() => void (isLinked ? unlinkExternalSet(set.id) : linkExternalSet(set.id))}
+                  >
+                    <span>
+                      {set.title} ({set.contentType === "grammar" ? "Ngữ pháp" : "Từ vựng"})
+                    </span>
+                    <strong>{isLinked ? "✓ Đã liên kết" : "+ Liên kết"}</strong>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </dialog>
 
         {/* Dialog thêm học phần vào thư mục */}
         <dialog id="add-study-set-dialog" className="folder-dialog">

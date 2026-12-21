@@ -278,4 +278,24 @@ var migrations = []string{
 	`CREATE INDEX IF NOT EXISTS learning_sessions_user_created_idx ON learning_sessions(user_id,created_at DESC)`,
 	`CREATE INDEX IF NOT EXISTS learning_sessions_created_idx ON learning_sessions(created_at)`,
 	`CREATE INDEX IF NOT EXISTS study_event_outbox_pending_idx ON study_event_outbox(created_at) WHERE published_at IS NULL`,
+
+	// 024 – folder external linked sets & quiz grammar links
+	`CREATE TABLE IF NOT EXISTS folder_linked_sets (
+		folder_id    BIGINT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+		study_set_id BIGINT NOT NULL REFERENCES study_sets(id) ON DELETE CASCADE,
+		added_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+		PRIMARY KEY (folder_id, study_set_id)
+	)`,
+	`CREATE INDEX IF NOT EXISTS folder_linked_sets_study_set_id_idx ON folder_linked_sets(study_set_id)`,
+	`CREATE TABLE IF NOT EXISTS quiz_grammar_links (
+		user_id        BIGINT NOT NULL,
+		quiz_set_id    BIGINT NOT NULL REFERENCES study_sets(id) ON DELETE CASCADE,
+		question_key   TEXT   NOT NULL,
+		grammar_set_id BIGINT NOT NULL REFERENCES study_sets(id) ON DELETE CASCADE,
+		point_index    INT    NOT NULL CHECK (point_index >= 0),
+		created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+		PRIMARY KEY (user_id, quiz_set_id, question_key, grammar_set_id, point_index)
+	)`,
+	`CREATE INDEX IF NOT EXISTS quiz_grammar_links_set_idx ON quiz_grammar_links(quiz_set_id)`,
+	`CREATE INDEX IF NOT EXISTS quiz_grammar_links_grammar_set_idx ON quiz_grammar_links(grammar_set_id)`,
 }

@@ -239,7 +239,8 @@ export function QuizPlayer({ studySetId, questions }: { studySetId: number; ques
     {instantFeedback && revealed ? <aside className="quiz-detail-panel">
       <div className="quiz-detail-content">
         <QuestionExplanation key={current.key} studySetId={studySetId} questionKey={current.referenceKey ?? current.key}
-          questionText={current.questionText} correctAnswer={correctOptionText(current)}>
+          questionText={current.questionText} correctAnswer={correctOptionText(current)}
+          answerExplanation={current.answerExplanation}>
           <h3>{currentCorrect ? "✓ Chính xác" : "✕ Chưa đúng"}</h3>
           <p><b>Bạn chọn:</b> {answer || "Bỏ trống"}</p>
           <p><b>Đáp án:</b> {correctOptionText(current)}</p>

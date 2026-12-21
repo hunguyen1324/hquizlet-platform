@@ -136,6 +136,71 @@ export const folderApi = {
   deleteFolder: (token: string, id: number): Promise<void> => apiFetch(`/v1/folders/${id}`, token, { method: "DELETE" }),
   addStudySetToFolder: (token: string, folderId: number, studySetId: number): Promise<void> => apiFetch(`/v1/folders/${folderId}/study-sets`, token, { method: "POST", body: JSON.stringify({ studySetId }) }),
   removeStudySetFromFolder: (token: string, folderId: number, studySetId: number): Promise<void> => apiFetch(`/v1/folders/${folderId}/study-sets/${studySetId}`, token, { method: "DELETE" }),
+  getLinkedSets: (token: string, folderId: number): Promise<StudySet[]> => apiFetch(`/v1/folders/${folderId}/linked-sets`, token),
+  linkExternalSet: (token: string, folderId: number, studySetId: number): Promise<void> => apiFetch(`/v1/folders/${folderId}/linked-sets`, token, { method: "POST", body: JSON.stringify({ studySetId }) }),
+  unlinkExternalSet: (token: string, folderId: number, studySetId: number): Promise<void> => apiFetch(`/v1/folders/${folderId}/linked-sets/${studySetId}`, token, { method: "DELETE" }),
+};
+
+export type FolderRelatedSet = { id: number; title: string; contentType: ContentType; isLinked?: boolean };
+export type FolderSetsResponse = { sets: FolderRelatedSet[]; folderIds: number[] };
+export type AutoAnalyzeVocabResult = {
+  found: Array<{ flashcardId: number; term: string; definition: string; studySetId: number; alreadyLinked: boolean }>;
+  created: Array<{ flashcardId: number; term: string; definition?: string; studySetId: number }>;
+  tempSetId?: number;
+};
+export type LinkedGrammarPoint = {
+  grammarSetId: number;
+  grammarSetTitle: string;
+  pointIndex: number;
+  title: string;
+  meaning: string;
+  usage?: string;
+  examples?: Array<{ sentence: string; reading?: string; translation?: string }>;
+};
+export type AutoAnalyzeGrammarResult = {
+  found: Array<{ grammarSetId: number; grammarSetTitle: string; pointIndex: number; title: string; meaning: string; alreadyLinked: boolean }>;
+};
+export const questionLinkApi = {
+  folderSets: (token: string, studySetId: number): Promise<FolderSetsResponse> =>
+    apiFetch(`/v1/study-sets/${studySetId}/folder-sets`, token),
+  getLinkedVocab: (token: string, studySetId: number, questionKey: string): Promise<Flashcard[]> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-vocabulary`, token, {}, { question: questionKey, detail: 1 }),
+  updateVocabLinks: (token: string, studySetId: number, questionKey: string, cardIds: number[], remove: boolean): Promise<void> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-vocabulary`, token, {
+      method: "POST",
+      body: JSON.stringify({ cardIds, remove }),
+    }, { question: questionKey }),
+  autoAnalyzeVocab: (
+    token: string,
+    studySetId: number,
+    payload: { questionKey: string; questionText: string; correctAnswer?: string | null; audioLanguage?: string | null; createTemp?: boolean },
+  ): Promise<AutoAnalyzeVocabResult> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-vocabulary/auto-analyze`, token, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getLinkedGrammar: (token: string, studySetId: number, questionKey: string): Promise<LinkedGrammarPoint[]> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-grammar`, token, {}, { question: questionKey }),
+  updateGrammarLinks: (
+    token: string,
+    studySetId: number,
+    questionKey: string,
+    links: Array<{ grammarSetId: number; pointIndex: number }>,
+    remove: boolean,
+  ): Promise<void> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-grammar`, token, {
+      method: "POST",
+      body: JSON.stringify({ links, remove }),
+    }, { question: questionKey }),
+  autoAnalyzeGrammar: (
+    token: string,
+    studySetId: number,
+    payload: { questionKey: string; questionText: string; correctAnswer?: string | null; answerExplanation?: string | null },
+  ): Promise<AutoAnalyzeGrammarResult> =>
+    apiFetch(`/v1/study-sets/${studySetId}/question-grammar/auto-analyze`, token, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export type LearningMode = "flashcards" | "learn" | "test" | "match";

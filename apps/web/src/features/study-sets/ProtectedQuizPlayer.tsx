@@ -772,7 +772,8 @@ export function ProtectedQuizPlayer({
                     <p>Đáp án: {correctText}</p>
                     <QuestionExplanation key={item.index} studySetId={studySetId}
                       questionKey={item.referenceKey ?? (item.question.id ? `q-${item.question.id}` : `index-${item.index}`)}
-                      questionText={item.question.questionText} correctAnswer={correctText}>
+                      questionText={item.question.questionText} correctAnswer={correctText}
+                      answerExplanation={item.question.answerExplanation}>
                       <RichTextContent value={item.question.answerExplanation} />
                       {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
                     </QuestionExplanation>

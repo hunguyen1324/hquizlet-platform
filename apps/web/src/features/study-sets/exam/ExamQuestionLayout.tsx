@@ -403,7 +403,8 @@ export function ExamQuestionLayout({
                 <strong>{(resultByIndex?.[flatIdx] ?? isAnswerCorrect(selected, q)) ? "✓ Chính xác" : "✕ Chưa đúng"}</strong>
                 <p>Đáp án: {q.options?.find((option) => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}</p>
                 <QuestionExplanation studySetId={studySetId} questionKey={item.referenceKey ?? (q.id ? `q-${q.id}` : item.key)}
-                  questionText={q.questionText} correctAnswer={q.options?.find(option => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}>
+                  questionText={q.questionText} correctAnswer={q.options?.find(option => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}
+                  answerExplanation={q.answerExplanation}>
                   {q.answerExplanation ? <RichTextContent value={q.answerExplanation} /> : <p>Câu hỏi này chưa có giải thích.</p>}
                 </QuestionExplanation>
               </div>}

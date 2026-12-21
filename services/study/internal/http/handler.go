@@ -232,8 +232,24 @@ func (h *Handler) studySetRouter(w http.ResponseWriter, r *http.Request) {
 		h.relatedKanji(w, r, setID)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "folder-sets" {
+		h.studySetFolderSets(w, r, setID)
+		return
+	}
 	if len(parts) == 2 && parts[1] == "question-vocabulary" {
 		h.questionVocabulary(w, r, setID)
+		return
+	}
+	if len(parts) == 3 && parts[1] == "question-vocabulary" && parts[2] == "auto-analyze" {
+		h.autoAnalyzeVocabulary(w, r, setID)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "question-grammar" {
+		h.questionGrammar(w, r, setID)
+		return
+	}
+	if len(parts) == 3 && parts[1] == "question-grammar" && parts[2] == "auto-analyze" {
+		h.autoAnalyzeGrammar(w, r, setID)
 		return
 	}
 	if len(parts) >= 2 && parts[1] == "play" {
@@ -544,6 +560,10 @@ func (h *Handler) folderRouter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID := userIDFromHeader(r)
+	if len(parts) >= 2 && parts[1] == "linked-sets" {
+		h.folderLinkedSetsRouter(w, r, folderID, userID, parts[2:])
+		return
+	}
 	if len(parts) == 2 && parts[1] == "study-sets" && r.Method == http.MethodPost {
 		var body struct {
 			StudySetID int64 `json:"studySetId"`
