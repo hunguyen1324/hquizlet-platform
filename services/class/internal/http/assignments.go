@@ -297,6 +297,9 @@ func (h *Handler) assignmentRouter(w http.ResponseWriter, r *http.Request, class
 		writeServiceError(w, r, e)
 		return
 	}
+	if in.Status == "published" && (id == 0 || oldStatus != "published") {
+		_ = h.recordSystemAnnouncement(r.Context(), classID, uid, "assignment_created", a.Title, "assignment", a.ID)
+	}
 	status := 200
 	if id == 0 {
 		status = 201

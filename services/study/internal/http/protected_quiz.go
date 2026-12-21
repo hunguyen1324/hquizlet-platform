@@ -188,6 +188,9 @@ func (h *Handler) protectedQuizRouter(w http.ResponseWriter, r *http.Request, se
 		h.playError(w, r, err)
 		return
 	}
+	if action == "answer" || action == "submit" {
+		h.recordQuizAttempts(uid, setID, view)
+	}
 	writeTiming(w, action, start)
 	WriteJSON(w, 200, view)
 }

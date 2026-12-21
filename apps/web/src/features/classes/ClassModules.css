@@ -1,0 +1,61 @@
+.class-modules {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+  --cm-line: color-mix(in srgb, currentColor 18%, transparent);
+}
+.class-modules legend { font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; }
+.class-modules details {
+  margin-block: 1rem;
+  border: 1px solid var(--cm-line);
+  border-radius: 1rem;
+  padding: 0 1rem 1rem;
+}
+.class-modules details:not([open]) { padding-bottom: 0; }
+.class-modules summary { cursor: pointer; font-weight: 700; padding: 1rem 0; }
+.class-modules summary small { margin-inline-start: .75rem; font-weight: 500; }
+.class-modules p { white-space: pre-wrap; margin: .35rem 0 1rem; }
+.class-modules ol { padding-inline-start: 1.5rem; }
+.class-modules li { padding: .65rem 0; border-top: 1px solid var(--cm-line); }
+.class-modules .cm-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.class-modules button {
+  border: 1px solid var(--cm-line);
+  border-radius: .6rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  min-height: 2.5rem;
+  padding: .45rem .85rem;
+  font: inherit;
+  font-weight: 600;
+}
+.class-modules button:disabled { cursor: default; opacity: .45; }
+.class-modules button:enabled:hover { border-color: #7165ef; }
+.class-modules button.cm-primary, .class-modules button[aria-pressed="true"] {
+  background: #5145cd;
+  color: white;
+}
+.class-modules button.cm-link { flex: 1 1 12rem; text-align: left; border-color: transparent; min-width: 0; }
+.class-modules .cm-link small { display: block; font-weight: 400; margin-bottom: .2rem; }
+.class-modules form {
+  display: grid;
+  gap: .85rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: color-mix(in srgb, #7165ef 7%, transparent);
+  border-radius: .8rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.class-modules :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: .7rem;
+  margin-top: .25rem;
+  border: 1px solid var(--cm-line);
+  border-radius: .5rem;
+}
+.class-modules :focus-visible { outline: 3px solid #8579ff; outline-offset: 2px; }

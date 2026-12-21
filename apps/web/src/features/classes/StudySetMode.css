@@ -1,0 +1,41 @@
+.set-mode-badge {
+  display: inline-flex;
+  padding: .3rem .65rem;
+  border-radius: 99px;
+  font-size: .85rem; font-weight: 600; line-height: 1.4;
+}
+.set-mode-practice { color: #1746aa; background: #e6f0ff; }
+.set-mode-exam { color: #a13409; background: #ffebde; }
+.set-mode-live { color: #7024ad; background: #f3e6ff; }
+.set-mode-dialog {
+  width: min(29rem, 94vw);
+  box-sizing: border-box;
+  border: none;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin: auto;
+  color: #18213b;
+  background: white;
+}
+.set-mode-dialog::backdrop { background: #101b3a80; }
+.set-mode-dialog h2 { margin: 0 0 1rem; }
+.set-mode-dialog fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 1rem; min-width: 0; }
+.set-mode-dialog legend { padding: 0 0 .4rem; }
+.set-mode-options, .set-mode-dialog footer { display: flex; flex-wrap: wrap; gap: .55rem; }
+.set-mode-dialog label { cursor: pointer; }
+.set-mode-dialog :is(input[type=number], input[type=datetime-local], select) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: .6rem;
+  margin-top: .35rem;
+  border: 1px solid #abb6ce;
+  border-radius: .5rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+}
+.set-mode-dialog footer { justify-content: flex-end; }
+.set-mode-dialog button { padding: .65rem 1rem; border: none; border-radius: .55rem; cursor: pointer; }
+.set-mode-dialog button[type=submit] { background: #304ac9; color: white; }
+.set-mode-dialog [role=alert] { color: #b42318; }

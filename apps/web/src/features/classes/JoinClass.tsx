@@ -1,5 +1,4 @@
-// JoinClass — Phase 7 [P7-FE-JOIN-01]
-// Page to join a class by invite code.
+// JoinClass — Join a classroom by invite code
 
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
@@ -23,7 +22,7 @@ export function JoinClass({ initialCode = "", onJoined, onCancel }: Props) {
     if (!token) return;
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
-      setError("Mã mời không được để trống");
+      setError("Mã lớp học không được để trống");
       return;
     }
     setSubmitting(true);
@@ -40,14 +39,21 @@ export function JoinClass({ initialCode = "", onJoined, onCancel }: Props) {
 
   return (
     <div className="group-join-page">
-      <button className="ghost-button group-back" onClick={onCancel}>← Quay lại</button>
+      <button type="button" className="ghost-button group-back" onClick={onCancel}>
+        ← Tất cả lớp học
+      </button>
       <form onSubmit={handleSubmit} className="group-join-card">
-        <div className="group-join-icon" aria-hidden="true">⌁</div>
-        <p className="group-eyebrow">Tham gia nhanh</p>
-        <h1>Nhập mã nhóm hoặc mã game</h1>
-        <p>Nhập mã được giáo viên hoặc trưởng nhóm chia sẻ để vào đúng không gian học.</p>
+        <div className="group-join-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <p className="group-eyebrow">Tham gia lớp học</p>
+        <h1>Nhập mã lớp học</h1>
+        <p>Nhập mã mời do giáo viên hoặc chủ lớp chia sẻ để vào đúng lớp học của bạn.</p>
         <label>
-          Mã tham gia
+          Mã lớp học
           <input
             type="text"
             value={code}
@@ -61,7 +67,7 @@ export function JoinClass({ initialCode = "", onJoined, onCancel }: Props) {
         {error && <div className="error-message">{error}</div>}
         <div className="form-actions group-join-actions">
           <button type="submit" className="primary-button" disabled={submitting || !code.trim()}>
-            {submitting ? "Đang tham gia..." : "Tham gia"}
+            {submitting ? "Đang tham gia..." : "Tham gia lớp học"}
           </button>
         </div>
       </form>

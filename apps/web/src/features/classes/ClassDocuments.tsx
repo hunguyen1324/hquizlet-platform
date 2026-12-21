@@ -32,7 +32,7 @@ export function ClassDocuments({ classId, canManage, canDelete = false, canUpdat
         return () => { active = false; };
     }, [token, classId]);
     return <div className="tab-content">
-    <div className="class-section-heading"><div><h2>Tài liệu của nhóm</h2><p>Giáo trình, bài tập và tài liệu để cả nhóm cùng học.</p></div></div>
+    <div className="class-section-heading"><div><h2>Tài liệu của lớp</h2><p>Giáo trình, bài tập và tài liệu để cả lớp cùng học.</p></div></div>
     {error && <p role="alert" className="error-message">{error}</p>}
     {canManage && <form className="class-compose document-upload" onSubmit={async (e) => {
                 e.preventDefault();
@@ -54,10 +54,10 @@ export function ClassDocuments({ classId, canManage, canDelete = false, canUpdat
                 }
             }}>
       <label className="class-upload-field"><span className="class-upload-symbol" aria-hidden="true">↑</span><strong>{file?.name || "Chọn tài liệu để tải lên"}</strong><span>PDF, Word, PowerPoint, Excel · Tối đa 20 MiB / file</span><input key={inputKey} type="file" required disabled={busy} accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" onChange={e => setFile(e.target.files?.[0])}/></label>
-      <p>Tất cả thành viên trong nhóm có thể tải tài liệu. Quyền thêm, sửa, xóa file được quản lý trong Cài đặt lớp.</p>
+      <p>Tất cả thành viên trong lớp có thể tải tài liệu. Quyền thêm, sửa, xóa file được quản lý trong Cài đặt lớp.</p>
       <button className="primary-button" disabled={busy || !file}>{busy ? "Đang tải lên…" : "Tải tài liệu lên"}</button>
     </form>}
-    {loading ? <p role="status">Đang tải tài liệu…</p> : !documents.length && !error ? <div className="empty-state"><h3>Chưa có tài liệu</h3><p>Các file được chia sẻ trong nhóm sẽ xuất hiện tại đây.</p></div> : null}
+    {loading ? <p role="status">Đang tải tài liệu…</p> : !documents.length && !error ? <div className="empty-state"><h3>Chưa có tài liệu</h3><p>Các file được chia sẻ trong lớp sẽ xuất hiện tại đây.</p></div> : null}
     <ul className="group-resource-list">{documents.map(d => <li className="group-resource-item" key={d.id}>
       <span className="document-type">{d.name.split(".").pop()?.toUpperCase()}</span>
       <div className="class-member-copy"><strong>{d.name}</strong><small>{(d.sizeBytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} MiB · {new Date(d.createdAt).toLocaleDateString("vi-VN")}</small></div>

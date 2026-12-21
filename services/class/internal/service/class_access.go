@@ -25,6 +25,10 @@ var ClassActions = []ClassAction{
 	{"class-content:ViewVideo", "Xem video", "Video"}, {"class-content:UploadVideo", "Thêm / tải video", "Video"}, {"class-video:Update", "Sửa video và chủ đề", "Video"}, {"class-video:Delete", "Xóa video", "Video"}, {"class-video:ManageAudience", "Quản lý quyền xem video", "Video"},
 	{"class-document:Read", "Xem và tải tài liệu", "Tài liệu"}, {"class-document:Create", "Tải tài liệu lên", "Tài liệu"}, {"class-document:Update", "Đổi tên tài liệu", "Tài liệu"}, {"class-document:Delete", "Xóa tài liệu", "Tài liệu"},
 	{"class-assignment:Read", "Xem bài tập đã giao", "Bài tập"}, {"class-assignment:Create", "Tạo bài tập", "Bài tập"}, {"class-assignment:Update", "Sửa bài tập và file", "Bài tập"}, {"class-assignment:Delete", "Xóa bài tập", "Bài tập"}, {"class-assignment:Publish", "Giao bài / thu hồi bài", "Bài tập"},
+	{"class-assignment:Submit", "Nộp bài tập", "Bài tập"}, {"class-assignment:Grade", "Chấm điểm & xem bảng điểm", "Bài tập"},
+	{"class-stream:Read", "Xem bảng tin lớp", "Bảng tin"}, {"class-stream:Post", "Đăng thông báo", "Bảng tin"}, {"class-stream:Comment", "Bình luận bài đăng", "Bảng tin"}, {"class-stream:Moderate", "Ghim / xóa bài & bình luận", "Bảng tin"},
+	{"class-module:Read", "Xem chương học", "Chương học"}, {"class-module:Manage", "Tạo / sửa / sắp xếp chương học", "Chương học"},
+	{"class-goal:Read", "Xem mục tiêu tuần & chuỗi học", "Động lực"}, {"class-goal:Manage", "Đặt mục tiêu tuần của lớp", "Động lực"},
 }
 
 type ClassRole struct {
@@ -52,15 +56,27 @@ func KnownClassAction(key string) bool {
 	return false
 }
 func ManagedClassRoles() []ClassRole {
-	read := []string{"class:Read", "class:ViewDashboard", "class-member:List", "class-content:ReadStudySet", "class-manga:Read", "class-content:ViewVideo", "class-document:Read", "class-assignment:Read"}
+	read := []string{
+		"class:Read", "class:ViewDashboard", "class-member:List",
+		"class-content:ReadStudySet", "class-manga:Read", "class-content:ViewVideo",
+		"class-document:Read", "class-assignment:Read",
+		"class-stream:Read", "class-module:Read", "class-goal:Read",
+	}
+	student := append(append([]string{}, read...), "class-stream:Comment", "class-assignment:Submit")
 	teacher := []string{}
 	for _, a := range ClassActions {
 		if a.Key != "class:Delete" && a.Key != "class-access:Manage" {
 			teacher = append(teacher, a.Key)
 		}
 	}
-	assistant := append(append([]string{}, read...), "class-member:Add", "class-content:AssignStudySet", "class-content:UploadVideo", "class-document:Create", "class-assignment:Create", "class-assignment:Update", "class-assignment:Publish")
-	content := append([]string{}, read...)
+	assistant := append(
+		append([]string{}, student...),
+		"class-member:Add", "class-content:AssignStudySet", "class-content:UploadVideo",
+		"class-document:Create", "class-assignment:Create", "class-assignment:Update",
+		"class-assignment:Publish", "class-assignment:Grade",
+		"class-stream:Post", "class-module:Manage",
+	)
+	content := append(append([]string{}, read...), "class-module:Manage")
 	for _, a := range ClassActions {
 		if a.Group == "Truyện" || a.Group == "Video" || a.Group == "Tài liệu" || a.Group == "Học phần" {
 			content = append(content, a.Key)
@@ -73,8 +89,8 @@ func ManagedClassRoles() []ClassRole {
 		{"content-manager", "Quản lý nội dung", "Quản lý video, tài liệu và học phần.", true, content, []string{}},
 		{"manga-editor", "Chỉnh sửa truyện", "Đọc và chỉnh sửa truyện, chữ OCR trong lớp.", true, []string{"class:Read", "class-manga:Read", "class-manga:Update"}, []string{}},
 		{"manga-deleter", "Xóa truyện", "Đọc và xóa truyện trong lớp.", true, []string{"class:Read", "class-manga:Read", "class-manga:Delete"}, []string{}},
-		{"student", "Học viên", "Xem nội dung, tải tài liệu và xem bài tập.", true, read, []string{}},
-		{"viewer", "Người xem", "Chỉ xem nội dung học tập, không xem danh sách thành viên.", true, []string{"class:Read", "class-content:ReadStudySet", "class-manga:Read", "class-content:ViewVideo", "class-document:Read", "class-assignment:Read"}, []string{}},
+		{"student", "Học viên", "Xem nội dung, tải tài liệu, nộp bài tập và bình luận.", true, student, []string{}},
+		{"viewer", "Người xem", "Chỉ xem nội dung học tập, không xem danh sách thành viên.", true, []string{"class:Read", "class-content:ReadStudySet", "class-manga:Read", "class-content:ViewVideo", "class-document:Read", "class-assignment:Read", "class-stream:Read", "class-module:Read", "class-goal:Read"}, []string{}},
 	}
 }
 

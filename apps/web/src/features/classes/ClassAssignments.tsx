@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { classAssignmentApi, type ClassAssignment, type AssignmentInput } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
+import { ClassSubmissionPanel } from './ClassSubmissionPanel';
+import { ClassGradebook } from './ClassGradebook';
 const empty = (): AssignmentInput => ({ title: '', instructions: '', dueAt: null, status: 'draft', deleteFileIds: [] });
 const localDate = (date: string | null) => {
     if (!date)
@@ -24,6 +26,7 @@ export function ClassAssignments({ classId, actions }: {
     const [input, setInput] = useState<AssignmentInput>(empty);
     const [files, setFiles] = useState<File[]>([]);
     const [fileKey, setFileKey] = useState(0);
+    const [viewMode, setViewMode] = useState<'list' | 'gradebook'>('list');
     const can = (verb: string) => actions.includes(`class-assignment:${verb}`);
     useEffect(() => {
         let active = true;
@@ -63,7 +66,19 @@ export function ClassAssignments({ classId, actions }: {
     }
     const filtered = items.filter(a => (a.title + ' ' + a.instructions).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')) && (filter === 'all' || filter === a.status || (filter === 'overdue' && a.status === 'published' && !!a.dueAt && new Date(a.dueAt) < new Date())));
     return <section className="tab-content assignments-panel">
-  <div className="settings-section-title"><div><p className="group-eyebrow">HỌC TẬP CÓ KẾ HOẠCH</p><h2>Bài tập về nhà</h2><p>Đọc hướng dẫn, tải tài liệu và theo dõi hạn làm bài tại một nơi.</p></div>{can('Create') && editing === undefined && <button className="primary-button" onClick={() => open(null)}>+ Tạo bài tập</button>}</div>
+  <div className="settings-section-title">
+    <div><p className="group-eyebrow">HỌC TẬP CÓ KẾ HOẠCH</p><h2>Bài tập về nhà</h2><p>Đọc hướng dẫn, tải tài liệu và theo dõi hạn làm bài tại một nơi.</p></div>
+    <div className="settings-row-actions">
+      {can('Grade') && (
+        <div className="cls-pill-filters" role="group" aria-label="Chế độ xem bài tập">
+          <button type="button" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'is-active' : ''} onClick={() => setViewMode('list')}>Danh sách bài tập</button>
+          <button type="button" aria-pressed={viewMode === 'gradebook'} className={viewMode === 'gradebook' ? 'is-active' : ''} onClick={() => setViewMode('gradebook')}>Bảng điểm lớp</button>
+        </div>
+      )}
+      {can('Create') && editing === undefined && viewMode === 'list' && <button className="primary-button" onClick={() => open(null)}>+ Tạo bài tập</button>}
+    </div>
+  </div>
+  {viewMode === 'gradebook' && can('Grade') ? <ClassGradebook classId={classId} /> : <>
   {error && <p className="error-message" role="alert">{error}</p>}{success && <p className="settings-success" role="status">{success}</p>}
   {editing !== undefined && <form className="settings-card assignment-editor" onSubmit={e => { e.preventDefault(); void save(input.status); }}>
    <div className="settings-section-title"><div><h3>{editing ? 'Chỉnh sửa bài tập' : 'Bài tập mới'}</h3><p>Bài nháp chỉ hiển thị với người có quyền quản lý bài tập.</p></div><span className="settings-chip">{input.status === 'draft' ? 'Bản nháp' : 'Đã giao'}</span></div>
@@ -126,6 +141,16 @@ export function ClassAssignments({ classId, actions }: {
                             setBusy(false);
                         }
                     }}>Xóa bài tập</button>}</div>}
+   {a.status === 'published' && (can('Submit') || can('Grade')) && (
+     <ClassSubmissionPanel
+       classId={classId}
+       assignmentId={a.id}
+       dueAt={a.dueAt}
+       canSubmit={can('Submit')}
+       canGrade={can('Grade')}
+     />
+   )}
   </article>)}</div>
+  </>}
  </section>;
 }

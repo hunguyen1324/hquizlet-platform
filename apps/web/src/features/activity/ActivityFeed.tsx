@@ -85,13 +85,13 @@ export function ActivityFeed({ onBack }: Props) {
 
   return (
     <div className="activity-feed-page">
-      <WorkspaceHeading eyebrow="CẬP NHẬT CỦA BẠN" title="Thông báo & hoạt động" description="Theo dõi hành trình học tập và những cập nhật trong nhóm." action={<button className="ghost-button" onClick={onBack}>← Thư viện học phần</button>} />
+      <WorkspaceHeading eyebrow="CẬP NHẬT CỦA BẠN" title="Thông báo & hoạt động" description="Theo dõi hành trình học tập và những cập nhật trong lớp học." action={<button className="ghost-button" onClick={onBack}>← Thư viện học phần</button>} />
 
       {loading && <div className="loading-overlay"><span>Đang tải...</span></div>}
 
       {error && <div className="error-alert" role="alert"><p>{error}</p><button className="ghost-button" onClick={() => void loadFeed()}>Thử lại</button></div>}
 
-      {!loading && !error && items.length === 0 && <div className="panel"><WorkspaceEmpty icon="activity" title="Bạn đã xem hết mọi cập nhật" description="Hoạt động học tập và thông báo từ các nhóm sẽ xuất hiện tại đây." action={<button className="secondary-button" onClick={onBack}>Khám phá học phần →</button>} /></div>}
+      {!loading && !error && items.length === 0 && <div className="panel"><WorkspaceEmpty icon="activity" title="Bạn đã xem hết mọi cập nhật" description="Hoạt động học tập và thông báo từ các lớp học sẽ xuất hiện tại đây." action={<button className="secondary-button" onClick={onBack}>Khám phá học phần →</button>} /></div>}
 
       <ul className="activity-list">
         {items.map((item) => {

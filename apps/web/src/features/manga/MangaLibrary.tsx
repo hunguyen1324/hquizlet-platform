@@ -266,10 +266,10 @@ export function MangaLibrary({
       <header className="manga-heading">
         <div>
           <span>TỦ SÁCH TIẾNG NHẬT</span>
-          <h1>{classId ? "Truyện của nhóm" : "Thư viện truyện"}</h1>
+          <h1>{classId ? "Truyện của lớp" : "Thư viện truyện"}</h1>
           <p>
             {classId
-              ? "Một góc đọc chung dành cho thành viên nhóm."
+              ? "Một góc đọc chung dành cho thành viên lớp."
               : "Đọc, khám phá và học tiếng Nhật qua từng câu chuyện."}
           </p>
         </div>
@@ -461,7 +461,7 @@ export function MangaLibrary({
           <footer>
             <p>
               {classId
-                ? "Mặc định chia sẻ với thành viên nhóm."
+                ? "Mặc định chia sẻ với thành viên lớp."
                 : "Mặc định chia sẻ với mọi tài khoản HQuizlet."}{" "}
               File gốc trên máy được giữ nguyên.
             </p>
@@ -485,7 +485,7 @@ export function MangaLibrary({
       )}
       {classId && canCreate && legacy.length > 0 && (
         <details className="manga-legacy">
-          <summary>Đưa tập từ thư viện chung vào nhóm</summary>
+          <summary>Đưa tập từ thư viện chung vào lớp</summary>
           <select
             aria-label="Đưa truyện cũ vào lớp"
             value=""
@@ -579,7 +579,7 @@ export function MangaLibrary({
                       : v.visibility === "private"
                         ? "Riêng tư"
                         : classId
-                          ? "Thành viên nhóm"
+                          ? "Thành viên lớp"
                           : "Công khai"}
                   </small>
                 </div>
@@ -625,7 +625,7 @@ export function MangaLibrary({
                 {s.volumes.some((v) => v.status === "importing")
                   ? "Có tập đang nhập"
                   : classId
-                    ? "Trong nhóm"
+                    ? "Trong lớp"
                     : "Thư viện chung"}
               </p>
               <footer>
@@ -739,7 +739,7 @@ export function MangaLibrary({
             >
               <option value="private">Riêng tư · chỉ chủ tập</option>
               <option value="shared">
-                {classId ? "Thành viên nhóm" : "Mọi người trên HQuizlet"}
+                {classId ? "Thành viên lớp" : "Mọi người trên HQuizlet"}
               </option>
             </select>
           </label>

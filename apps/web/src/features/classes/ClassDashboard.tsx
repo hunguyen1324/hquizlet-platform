@@ -15,6 +15,8 @@ import { useAuth } from "../auth/AuthContext";
 import { useCan } from "../auth/permissions";
 import { classDashboardApi } from "../../lib/api";
 import type { ClassDashboardResponse, ClassDashboardSetStat, ClassDashboardStudentRow } from "../../types";
+import { ClassWrongInsights } from "./ClassWrongInsights";
+import { ClassGoalsWidget } from "./ClassGoalsWidget";
 
 export function ClassDashboard({
   classId,
@@ -34,6 +36,8 @@ export function ClassDashboard({
     staleTime: 30_000,
   });
   const canEditClass = useCan("class-content:AssignStudySet", { classId });
+  const canReadGoals = useCan("class-goal:Read", { classId });
+  const canManageGoals = useCan("class-goal:Manage", { classId });
 
   const [studentSort, setStudentSort] = useState("lastActivityAt");
   const [toggleError, setToggleError] = useState("");
@@ -123,6 +127,23 @@ export function ClassDashboard({
           />
         )}
       </div>
+
+      {canReadGoals && (
+        <ClassGoalsWidget classId={classId} canManage={canManageGoals} />
+      )}
+
+      {data.canViewAll && (
+        <SectionCard
+          title="Phân tích lỗi sai & tạo bộ ôn tập"
+          description="Top câu hỏi quiz và từ vựng học viên hay làm sai nhất trong lớp"
+        >
+          <ClassWrongInsights
+            classId={classId}
+            canCreateReviewSet={canEditClass}
+            onCreatedSet={onOpenSet}
+          />
+        </SectionCard>
+      )}
 
       <SectionCard
         title="Tiến độ từng học phần được giao"

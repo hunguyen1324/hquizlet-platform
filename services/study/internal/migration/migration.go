@@ -298,4 +298,20 @@ var migrations = []string{
 	)`,
 	`CREATE INDEX IF NOT EXISTS quiz_grammar_links_set_idx ON quiz_grammar_links(quiz_set_id)`,
 	`CREATE INDEX IF NOT EXISTS quiz_grammar_links_grammar_set_idx ON quiz_grammar_links(grammar_set_id)`,
+
+	// 025 – Class mistake insights
+	`CREATE TABLE IF NOT EXISTS quiz_question_attempts (
+		id             BIGSERIAL PRIMARY KEY,
+		study_set_id   BIGINT NOT NULL REFERENCES study_sets(id) ON DELETE CASCADE,
+		user_id        BIGINT NOT NULL,
+		session_id     TEXT,
+		question_key   TEXT NOT NULL,
+		question_text  TEXT NOT NULL DEFAULT '',
+		correct        BOOLEAN NOT NULL,
+		selected_text  TEXT NOT NULL DEFAULT '',
+		answered_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		UNIQUE(session_id, question_key)
+	)`,
+	`CREATE INDEX IF NOT EXISTS quiz_question_attempts_set_user_idx ON quiz_question_attempts(study_set_id, user_id, correct)`,
+	`CREATE INDEX IF NOT EXISTS quiz_question_attempts_set_q_idx ON quiz_question_attempts(study_set_id, question_key)`,
 }

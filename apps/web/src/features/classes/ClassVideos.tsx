@@ -138,7 +138,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
         }
     }
     return <div className="tab-content class-videos">
-    <div className="class-section-heading"><div><h2>{mode === "upload" ? "Tải video lên nhóm" : mode === "permissions" ? "Phân quyền video" : "Thư viện video"}</h2><p>Chia sẻ bài giảng, lưu lại kiến thức, học theo cách của bạn.</p></div><span className="class-section-icon" aria-hidden="true">▷</span></div>
+    <div className="class-section-heading"><div><h2>{mode === "upload" ? "Tải video lên lớp" : mode === "permissions" ? "Phân quyền video" : "Thư viện video"}</h2><p>Chia sẻ bài giảng, lưu lại kiến thức, học theo cách của bạn.</p></div><span className="class-section-icon" aria-hidden="true">▷</span></div>
     <div className="class-video-notice"><span aria-hidden="true">ⓘ</span><p>Video tải lên chỉ dành cho thành viên được cấp quyền. Quyền riêng tư của video YouTube do YouTube quản lý.</p></div>
     {success && <p role="status">{success}</p>}
     {error && <p role="alert" className="error-message">{error}</p>}
@@ -194,7 +194,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
                     setBusy(false);
                 }
             }}>
-      <div className="class-compose-title"><h3>{editing ? "Chỉnh sửa video" : "Chia sẻ video mới"}</h3><p>{editing ? "Cập nhật thông tin và quyền xem của video." : "Một bài giảng hay có thể truyền cảm hứng cho cả nhóm."}</p></div>
+      <div className="class-compose-title"><h3>{editing ? "Chỉnh sửa video" : "Chia sẻ video mới"}</h3><p>{editing ? "Cập nhật thông tin và quyền xem của video." : "Một bài giảng hay có thể truyền cảm hứng cho cả lớp."}</p></div>
       <label className="class-field-wide">Tiêu đề video<input disabled={mode === "permissions" && !canManage} required placeholder="Ví dụ: Ôn tập chương 1 — Những kiến thức cần nhớ" maxLength={200} value={input.title} onChange={e => setInput({ ...input, title: e.target.value })}/></label>
       <label>Chủ đề<input disabled={!canSetCategory} maxLength={100} placeholder="Ví dụ: Giao tiếp hàng ngày" list="class-video-categories" value={category} onChange={e => setCategory(e.target.value)}/><datalist id="class-video-categories">{[...new Set(videos.map(v => v.category).filter(Boolean))].map(c => <option key={c} value={c}/>)}</datalist></label>
       {!editing && <label>Nguồn video<select value={source} onChange={e => setSource(e.target.value as "sftp" | "youtube")} disabled={busy}>
@@ -203,14 +203,14 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
       {source === "youtube" ? <label>Liên kết YouTube<input disabled={mode === "permissions" && !canManage} required type="url" placeholder="https://www.youtube.com/watch?v=..." value={input.url} onChange={e => setInput({ ...input, url: e.target.value })}/></label>
                 : !editing && <label className="class-upload-field class-field-wide"><span className="class-upload-symbol" aria-hidden="true">↑</span><strong>{file ? file.name : "Chọn video để tải lên"}</strong><span>MP4 hoặc WebM · Tối đa 1 GiB</span><input aria-label="Chọn file video MP4 hoặc WebM" key={fileInputKey} required type="file" accept="video/mp4,video/webm,.mp4,.webm" disabled={busy} onChange={e => setFile(e.target.files?.[0])}/></label>}
       <label>Ai được xem?<select disabled={!canManageAudience} value={input.audience} onChange={e => setInput({ ...input, audience: e.target.value as ClassVideoInput["audience"] })}>
-        <option value="all">Tất cả thành viên nhóm</option><option value="selected">Chọn thành viên</option>
+        <option value="all">Tất cả thành viên lớp</option><option value="selected">Chọn thành viên</option>
       </select></label>
       {input.audience === "selected" && <fieldset className="class-field-wide"><legend>Thành viên được xem (chủ lớp và người quản lý quyền xem luôn có quyền)</legend>
         {members.filter(m => m.role !== "owner").map(m => <label key={m.userId} style={{ display: "block" }}>
           <input disabled={!canManageAudience} type="checkbox" checked={input.viewerIds.includes(m.userId)} onChange={e => setInput({ ...input, viewerIds: e.target.checked ? [...input.viewerIds, m.userId] : input.viewerIds.filter(id => id !== m.userId) })}/> {m.name || `Thành viên #${m.userId}`}
         </label>)}
       </fieldset>}
-      {source === "sftp" && !editing && <small className="class-field-wide">Video sẽ được xử lý sau khi tải lên để sẵn sàng phát cho nhóm.</small>}
+      {source === "sftp" && !editing && <small className="class-field-wide">Video sẽ được xử lý sau khi tải lên để sẵn sàng phát cho lớp.</small>}
       {busy && source === "sftp" && !editing && <progress className="class-field-wide" value={uploadProgress} max={100} aria-label="Tiến độ tải video"/>}
       <div className="class-form-actions class-field-wide"><button className="primary-button" disabled={busy}>{busy ? source === "sftp" && !editing ? uploadProgress === 100 ? "Đang hoàn tất tải lên..." : `Đang tải video... ${uploadProgress}%` : "Đang lưu..." : editing ? "Lưu thay đổi" : "+ Thêm video"}</button>
         {editing && <button type="button" className="ghost-button" disabled={busy} onClick={() => { setEditing(undefined); setInput(emptyInput); setSource("sftp"); setCategory(""); }}>Hủy</button>}
@@ -233,15 +233,15 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
             <span className="video-card-source">{video.source === "sftp" ? "Bài giảng" : "YouTube"}</span>
             <span className="video-thumbnail-play" aria-hidden="true">{openingId === video.id ? <span className="video-opening-spinner"/> : <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7V5Z"/></svg>}</span>
           </span>
-          <span className="video-card-copy"><strong>{video.title}</strong><small>{openingId === video.id ? "Đang mở video…" : video.source === "sftp" ? "Video của nhóm" : "Video từ YouTube"}</small><span className="video-card-watch">Xem video <span aria-hidden="true">→</span></span></span>
+          <span className="video-card-copy"><strong>{video.title}</strong><small>{openingId === video.id ? "Đang mở video…" : video.source === "sftp" ? "Video của lớp" : "Video từ YouTube"}</small><span className="video-card-watch">Xem video <span aria-hidden="true">→</span></span></span>
         </button>
         {video.processingState === "processing" && <VideoProcessingProgress video={video}/>}
         {video.processingState === "failed" && <span role="status">Xử lý thất bại. Hãy xóa và tải lại video.</span>}
         {(canManage || canDelete || canManageAudience) && mode === "permissions" && <>
-          <span className="class-audience-badge">{video.audience === "all" ? "Cả nhóm" : `${video.viewerIds.length} người được chọn`}</span>
+          <span className="class-audience-badge">{video.audience === "all" ? "Cả lớp" : `${video.viewerIds.length} người được chọn`}</span>
           {(canManage || canManageAudience) && <button className="ghost-button" disabled={busy} onClick={() => { setEditing(video.id); setCategory(video.category || ""); setSource(video.source === "sftp" ? "sftp" : "youtube"); setInput({ title: video.title, url: video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "", audience: video.audience, viewerIds: video.viewerIds }); }}>Sửa / Quyền xem</button>}
           {canDelete && <button className="danger-button" disabled={busy} onClick={async () => {
-                                if (!token || !confirm("Xóa video khỏi nhóm?"))
+                                if (!token || !confirm("Xóa video khỏi lớp?"))
                                     return;
                                 setBusy(true);
                                 setError("");

@@ -87,6 +87,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/internal/study-sets/", h.internalRouter)
 	// Phase 3 internal API: class dashboard reads batch progress summaries.
 	mux.HandleFunc("GET /internal/progress/summary", h.internalProgressSummary)
+	// F4 internal API: class mistake insights and review-set creation.
+	mux.HandleFunc("/internal/insights/", h.internalInsightsRouter)
 
 	// Async import job polling
 	mux.HandleFunc("GET /v1/import/jobs", h.listImportJobs)

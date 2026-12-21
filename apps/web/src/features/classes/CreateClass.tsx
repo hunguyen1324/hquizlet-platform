@@ -1,5 +1,4 @@
-// CreateClass — Phase 7 [P7-FE-CLASS-02]
-// Form to create a new class.
+// CreateClass — Create a new classroom
 
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
@@ -23,7 +22,7 @@ export function CreateClass({ onCreated, onCancel }: Props) {
     e.preventDefault();
     if (!token) return;
     if (!name.trim()) {
-      setError("Tên lớp không được để trống");
+      setError("Tên lớp học không được để trống");
       return;
     }
     setSubmitting(true);
@@ -44,32 +43,37 @@ export function CreateClass({ onCreated, onCancel }: Props) {
 
   return (
     <div className="form-page group-form-page">
-      <p className="group-eyebrow">Nhóm học mới</p>
-      <h1>Tạo không gian học tập</h1>
-      <p className="group-form-intro">Dùng một nhóm cho flashcard, quiz và các phiên thi trực tiếp.</p>
+      <button type="button" className="ghost-button group-back" onClick={onCancel}>
+        ← Tất cả lớp học
+      </button>
+      <p className="group-eyebrow">Lớp học mới</p>
+      <h1>Tạo lớp học</h1>
+      <p className="group-form-intro">
+        Quản lý học phần, bài tập, video bài giảng và các phiên Live Quiz trong cùng một lớp học.
+      </p>
       <form onSubmit={handleSubmit} className="class-form group-form">
         <label>
-          Tên nhóm *
+          Tên lớp học *
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="VD: TOEIC 900 — Buổi tối"
+            placeholder="VD: Tiếng Nhật N3 — Khóa tối T2-T4-T6"
             maxLength={120}
             required
           />
         </label>
         <label>
-          Mô tả
+          Mô tả lớp học
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Mục tiêu và nội dung học chính của nhóm..."
+            placeholder="Mục tiêu, lịch học và nội dung trọng tâm của lớp..."
             rows={3}
           />
         </label>
         <label>
-          Số thành viên tối đa
+          Sĩ số tối đa
           <input
             type="number"
             value={maxMembers}
@@ -80,9 +84,11 @@ export function CreateClass({ onCreated, onCancel }: Props) {
         </label>
         {error && <div className="error-message">{error}</div>}
         <div className="form-actions">
-          <button type="button" className="ghost-button" onClick={onCancel} disabled={submitting}>Hủy</button>
+          <button type="button" className="ghost-button" onClick={onCancel} disabled={submitting}>
+            Hủy
+          </button>
           <button type="submit" className="primary-button" disabled={submitting}>
-            {submitting ? "Đang tạo..." : "Tạo nhóm"}
+            {submitting ? "Đang tạo..." : "Tạo lớp học"}
           </button>
         </div>
       </form>

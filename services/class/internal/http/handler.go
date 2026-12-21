@@ -210,8 +210,41 @@ func (h *Handler) classRouter(w http.ResponseWriter, r *http.Request) {
 		h.accessRouter(w, r, classID, parts[2:])
 		return
 	}
+	if len(parts) >= 2 && parts[1] == "stream" {
+		h.streamRouter(w, r, classID, parts)
+		return
+	}
+	if len(parts) >= 2 && parts[1] == "modules" {
+		h.moduleRouter(w, r, classID, parts[2:])
+		return
+	}
+	if len(parts) == 2 && parts[1] == "gradebook" {
+		h.gradebookHandler(w, r, classID)
+		return
+	}
+	if len(parts) >= 4 && parts[1] == "assignments" &&
+		(parts[3] == "submission" || parts[3] == "submissions" || parts[3] == "submission-files") {
+		h.submissionRouter(w, r, classID, parts[2:])
+		return
+	}
 	if len(parts) >= 2 && parts[1] == "assignments" {
 		h.assignmentRouter(w, r, classID, parts[2:])
+		return
+	}
+	if len(parts) >= 2 && parts[1] == "insights" {
+		h.insightsRouter(w, r, classID, parts[2:])
+		return
+	}
+	if len(parts) == 2 && parts[1] == "study-set-modes" {
+		h.studySetModesRouter(w, r, classID, parts[1:])
+		return
+	}
+	if len(parts) == 4 && parts[1] == "study-sets" && parts[3] == "mode" {
+		h.studySetModesRouter(w, r, classID, parts[1:])
+		return
+	}
+	if len(parts) >= 2 && parts[1] == "goals" {
+		h.goalsRouter(w, r, classID, parts[2:])
 		return
 	}
 
@@ -646,6 +679,9 @@ func (h *Handler) addStudySetToClass(w http.ResponseWriter, r *http.Request, cla
 		EntityID:   &in.StudySetID,
 		ClassID:    &classID,
 	})
+	if h.db != nil {
+		_ = h.recordSystemAnnouncement(r.Context(), classID, userID, "study_set_added", "Học phần mới #"+strconv.FormatInt(in.StudySetID, 10), "study_set", in.StudySetID)
+	}
 
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

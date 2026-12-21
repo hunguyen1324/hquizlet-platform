@@ -63,6 +63,19 @@ func RunCompletionConsumer(ctx context.Context, db *sql.DB, url string) {
 					log.Printf("[class] completion persistence failed: %v", err)
 					msg.Nak()
 				} else {
+					if e.EventType == "study.session_completed" || e.EventType == "quiz.completed" {
+						_, _ = db.ExecContext(ctx, `INSERT INTO class_member_xp_ledger(class_id,user_id,source_type,source_ref,xp_amount,earned_date)
+     SELECT c.class_id,$1,
+      CASE $2 WHEN 'quiz.completed' THEN 'quiz_completed' ELSE 'study_session' END,
+      $6,
+      20+round(0.3*greatest(0,least(100,coalesce(
+        ($4::jsonb->>'accuracyPct')::numeric,
+        100*($4::jsonb->>'score')::numeric/nullif(($4::jsonb->>'total')::numeric,0),0))))::int,
+      ($5 AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+     FROM class_study_sets c JOIN class_members m ON m.class_id=c.class_id AND m.user_id=$1
+     WHERE c.study_set_id=$3
+     ON CONFLICT DO NOTHING`, e.UserID, e.EventType, e.StudySetID, msg.Data, e.OccurredAt, e.EventID)
+					}
 					msg.Ack()
 				}
 			}

@@ -27,6 +27,22 @@ import "./quiz-ui/quiz-ui.css";
 import "./quiz-ui/quiz-game.css";
 import type { ExamItem } from "./exam/types";
 import type { QuizQuestion } from "../../types";
+import type { DeliveryConfig } from "../../lib/api/classStudySetModes";
+
+function readClassDeliveryConfig(studySetId: number): DeliveryConfig | undefined {
+  try {
+    const raw = sessionStorage.getItem(`hquizlet:class-delivery:${studySetId}`);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as DeliveryConfig & { savedAt?: number };
+    if (parsed.savedAt && Date.now() - parsed.savedAt > 30 * 60 * 1000) {
+      sessionStorage.removeItem(`hquizlet:class-delivery:${studySetId}`);
+      return undefined;
+    }
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
 
 type PendingAnswer = { index: number; value: string };
 
@@ -184,13 +200,19 @@ export function ProtectedQuizPlayer({
   studySetId,
   onManageSessions,
   resumeSessionId,
+  deliveryConfig,
 }: {
   studySetId: number;
   resumeSessionId?: string;
   onManageSessions?: (studySetId: number) => void;
+  deliveryConfig?: DeliveryConfig;
 }) {
   const { token, user } = useAuth();
   const storageKey = `hquizlet:protected-quiz:${user?.id}:${studySetId}`;
+  const classDelivery = React.useMemo(
+    () => deliveryConfig ?? readClassDeliveryConfig(studySetId),
+    [deliveryConfig, studySetId],
+  );
   const [summary, setSummary] = React.useState<QuizSummary | null>(null);
   const [reviewingSession, setReviewingSession] = React.useState<string>();
   const [recent, setRecent] = React.useState<QuizSessionMeta[]>([]);
@@ -200,9 +222,13 @@ export function ProtectedQuizPlayer({
   const [savedId, setSavedId] = React.useState<string | null>(() => localStorage.getItem(storageKey));
   const [layout, setLayout] = React.useState<QuizStart["layout"]>("default");
   const [part, setPart] = React.useState(0);
-  const [instant, setInstant] = React.useState(true);
-  const [minutes, setMinutes] = React.useState(120);
-  const [timedPractice, setTimedPractice] = React.useState(false);
+  const [instant, setInstant] = React.useState(
+    () => (classDelivery?.showExplanation ? classDelivery.showExplanation === "instant" : true),
+  );
+  const [minutes, setMinutes] = React.useState(() => classDelivery?.timeLimitMinutes ?? 120);
+  const [timedPractice, setTimedPractice] = React.useState(
+    () => Boolean(classDelivery?.deliveryMode === "practice" && classDelivery?.timeLimitMinutes),
+  );
   const [busy, setBusy] = React.useState(false);
   const busyRef = React.useRef(false);
   const [error, setError] = React.useState("");
@@ -333,13 +359,21 @@ export function ProtectedQuizPlayer({
     peekInFlight.current.clear();
     setSaveState("idle");
     setPending(null);
+    const effectiveMode = classDelivery?.deliveryMode === "exam" ? "exam" : mode;
+    const effectiveInstant =
+      effectiveMode === "practice"
+        ? classDelivery?.showExplanation
+          ? classDelivery.showExplanation === "instant"
+          : instant
+        : false;
+    const durationMinutes = classDelivery?.timeLimitMinutes ?? minutes;
     void run(() =>
       protectedQuizApi.start(token, studySetId, {
-        mode,
+        mode: effectiveMode,
         layout,
         part: layout === "toeic" ? part : 0,
-        instant: mode === "practice" ? instant : false,
-        durationSeconds: mode === "exam" || timedPractice ? minutes * 60 : 0,
+        instant: effectiveInstant,
+        durationSeconds: effectiveMode === "exam" || timedPractice || Boolean(classDelivery?.timeLimitMinutes) ? durationMinutes * 60 : 0,
       }),
     );
   }
@@ -523,26 +557,36 @@ export function ProtectedQuizPlayer({
   const audioUrl = audio?.key === audioKey ? audio.url : undefined;
 
   if (!view) {
-    return <QuizStartScreen
-      summary={summary}
-      recent={recent}
-      savedId={savedId}
-      settings={{ layout, part, instant, minutes, timedPractice }}
-      setSettings={(settings) => {
-        setLayout(settings.layout);
-        setPart(settings.part);
-        setInstant(settings.instant);
-        setMinutes(settings.minutes);
-        setTimedPractice(settings.timedPractice);
-      }}
-      busy={busy}
-      error={error}
-      sessionLimitError={sessionLimitError}
-      onStart={start}
-      onOpen={(id) => void run(() => protectedQuizApi.page(token, studySetId, id, -1, { manifest: true }))}
-      onManageSessions={onManageSessions}
-      studySetId={studySetId}
-    />;
+    return <>
+      {classDelivery && (
+        <div className="qz-hint" role="status" style={{ marginBottom: 10 }}>
+          Cấu hình lớp học: <strong>{classDelivery.deliveryMode === "exam" ? "Thi thật" : classDelivery.deliveryMode === "live" ? "Live Game" : "Luyện tập"}</strong>
+          {classDelivery.timeLimitMinutes ? ` · ${classDelivery.timeLimitMinutes} phút` : ""}
+          {classDelivery.maxAttempts ? ` · Tối đa ${classDelivery.maxAttempts} lượt` : ""}
+          {classDelivery.showExplanation === "never" ? " · Ẩn giải thích" : classDelivery.showExplanation === "after_submit" ? " · Xem giải thích sau khi nộp" : ""}
+        </div>
+      )}
+      <QuizStartScreen
+        summary={summary}
+        recent={recent}
+        savedId={savedId}
+        settings={{ layout, part, instant, minutes, timedPractice }}
+        setSettings={(settings) => {
+          setLayout(settings.layout);
+          setPart(settings.part);
+          setInstant(settings.instant);
+          setMinutes(settings.minutes);
+          setTimedPractice(settings.timedPractice);
+        }}
+        busy={busy}
+        error={error}
+        sessionLimitError={sessionLimitError}
+        onStart={start}
+        onOpen={(id) => void run(() => protectedQuizApi.page(token, studySetId, id, -1, { manifest: true }))}
+        onManageSessions={onManageSessions}
+        studySetId={studySetId}
+      />
+    </>;
   }
 
   const manifest: ExamItem[] =
@@ -770,13 +814,15 @@ export function ProtectedQuizPlayer({
                   <div className={`qz-feedback ${view.results[item.index] ? "qz-feedback--ok" : "qz-feedback--bad"}`} aria-live="polite">
                     <strong>{view.results[item.index] ? "✓ Chính xác" : "✗ Chưa đúng"}</strong>
                     <p>Đáp án: {correctText}</p>
-                    <QuestionExplanation key={item.index} studySetId={studySetId}
-                      questionKey={item.referenceKey ?? (item.question.id ? `q-${item.question.id}` : `index-${item.index}`)}
-                      questionText={item.question.questionText} correctAnswer={correctText}
-                      answerExplanation={item.question.answerExplanation}>
-                      <RichTextContent value={item.question.answerExplanation} />
-                      {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
-                    </QuestionExplanation>
+                    {classDelivery?.showExplanation !== "never" && (
+                      <QuestionExplanation key={item.index} studySetId={studySetId}
+                        questionKey={item.referenceKey ?? (item.question.id ? `q-${item.question.id}` : `index-${item.index}`)}
+                        questionText={item.question.questionText} correctAnswer={correctText}
+                        answerExplanation={item.question.answerExplanation}>
+                        <RichTextContent value={item.question.answerExplanation} />
+                        {!item.question.answerExplanation && <p className="qz-muted">Câu hỏi này chưa có giải thích.</p>}
+                      </QuestionExplanation>
+                    )}
                   </div>
                 </aside>}
               </article>

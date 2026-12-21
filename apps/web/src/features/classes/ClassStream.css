@@ -1,0 +1,54 @@
+.class-stream, .class-stream > form, .class-stream article {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.class-stream > form, .class-stream article {
+  padding: clamp(.9rem, 3vw, 1.5rem);
+  border-radius: 16px;
+  border: 1px solid #8892aa55;
+  background: var(--surface, transparent);
+}
+.class-stream article[data-pinned=true] { border-top: 3px solid #e7a127; }
+.class-stream header, .class-stream footer {
+  display: flex;
+  gap: .65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.class-stream header span, .class-stream strong {
+  background: #6877ff20;
+  border-radius: 8px;
+  padding: .3rem .6rem;
+  font-size: .85rem;
+}
+.class-stream strong { background: #efa72438; }
+.class-stream time, .class-stream small { opacity: .75; font-size: .82rem; }
+.class-stream p, .class-stream h3 { margin: 0; white-space: pre-wrap; }
+.class-stream textarea, .class-stream input[name=title] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: .7rem;
+  border: 1px solid #8892aa88;
+  color: inherit;
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.class-stream button {
+  justify-self: start;
+  cursor: pointer;
+  color: inherit;
+  font-weight: 600;
+  border: none;
+  padding: .45rem .7rem;
+  border-radius: 9px;
+  background: #7482bd1c;
+}
+.class-stream footer button { background: #414dce; color: white; margin-left: auto; }
+.class-stream button:hover { text-decoration: underline; }
+.class-stream button:disabled { opacity: .55; cursor: default; }
+.class-stream .stream-reply { background: #7482bd10; padding: .7rem; border-radius: 10px; }
+.class-stream .stream-reply button { margin-left: .6rem; font-size: .8rem; }

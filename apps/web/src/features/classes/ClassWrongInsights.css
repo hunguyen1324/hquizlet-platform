@@ -1,0 +1,46 @@
+.wrong-insights {
+  padding: 1rem;
+  border: 1px solid #8884;
+  border-radius: 1rem;
+  position: relative;
+}
+.wrong-insights .wi-actions, .wrong-insights li, .wrong-insights .wi-rate {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.wrong-insights .wi-actions, .wrong-insights .wi-rate { flex-wrap: wrap; }
+.wrong-insights ol { list-style: none; padding: 0; max-height: 32rem; overflow: auto; }
+.wrong-insights li { padding: .9rem .25rem; border-bottom: 1px solid #8884; }
+.wrong-insights .wi-detail { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wrong-insights strong { display: block; }
+.wrong-insights button, .wrong-insights .wi-chip {
+  background: #7771;
+  color: inherit;
+  padding: .55rem .8rem;
+  border: 0;
+  border-radius: .65rem;
+  cursor: pointer;
+}
+.wrong-insights .wi-chip {
+  display: inline-block;
+  padding: .2rem .55rem;
+  margin: .35rem .3rem 0 0;
+  font-size: .85rem;
+  cursor: default;
+}
+.wrong-insights button[aria-pressed=true], .wrong-insights .wi-create { background: #3644bb; color: white; }
+.wrong-insights button:disabled { opacity: .55; cursor: default; }
+.wrong-insights .wi-rate { margin-top: .55rem; font-size: .88rem; }
+.wrong-insights progress { flex: 1 1 7rem; min-width: 0; height: .75rem; accent-color: #de3548; }
+.wrong-insights .wi-toast {
+  position: sticky;
+  bottom: 1rem;
+  padding: .75rem;
+  margin-top: .75rem;
+  background: #124939;
+  color: white;
+  border-radius: .6rem;
+}
+.wrong-insights .wi-toast a { color: inherit; text-decoration: underline; }
+.wrong-insights .wi-toast button { margin-left: .5rem; }
