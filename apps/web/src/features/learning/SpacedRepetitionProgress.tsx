@@ -18,8 +18,10 @@ export function SpacedRepetitionProgress({ studySetId }: { studySetId: number })
   {stats.data && <p className="sr-due" role="status">{stats.data.due} thẻ đến hạn ôn tập · Lật thẻ và tự đánh giá để cập nhật tiến độ.</p>}
   {confirmReset && <div className="sr-reset-confirm" role="alertdialog" aria-label="Học lại từ đầu">
    <p>Đặt lại tiến độ ôn tập của bạn trong học phần này?</p>
-   <button disabled={reset.isPending} onClick={() => reset.mutate()}> {reset.isPending ? "Đang đặt lại…" : "Đặt lại tiến độ"}</button>
-   <button disabled={reset.isPending} onClick={() => setConfirmReset(false)}>Hủy</button>
+   <div className="sr-reset-confirm__actions">
+    <button type="button" className="secondary-button" disabled={reset.isPending} onClick={() => setConfirmReset(false)}>Hủy</button>
+    <button type="button" className="danger-button" disabled={reset.isPending} onClick={() => reset.mutate()}>{reset.isPending ? "Đang đặt lại…" : "Đặt lại tiến độ"}</button>
+   </div>
    {reset.isError && <p role="alert">Không đặt lại được tiến độ. Vui lòng thử lại.</p>}
   </div>}
  </div>;

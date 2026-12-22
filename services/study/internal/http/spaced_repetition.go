@@ -66,6 +66,10 @@ func (h *Handler) spacedRepetition(w http.ResponseWriter, r *http.Request, setID
 				return
 			}
 		}
+		h.syncFlashcardProgressAsync(uid, setID, []struct {
+			FlashcardID int64
+			Correct     bool
+		}{{FlashcardID: in.FlashcardID, Correct: in.Rating == "good" || in.Rating == "easy"}})
 		w.WriteHeader(http.StatusNoContent)
 	case http.MethodDelete:
 		_, err := h.db.ExecContext(r.Context(), `DELETE FROM spaced_repetition s USING flashcards f WHERE s.flashcard_id=f.id AND s.user_id=$1 AND f.study_set_id=$2`, uid, setID)
@@ -73,6 +77,7 @@ func (h *Handler) spacedRepetition(w http.ResponseWriter, r *http.Request, setID
 			WriteServiceError(w, err)
 			return
 		}
+		_, _ = h.db.ExecContext(r.Context(), `DELETE FROM student_item_progress WHERE user_id=$1 AND study_set_id=$2 AND item_type='flashcard'`, uid, setID)
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.Header().Set("Allow", "GET, POST, DELETE")

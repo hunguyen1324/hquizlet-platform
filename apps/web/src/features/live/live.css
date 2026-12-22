@@ -258,6 +258,91 @@
   color: var(--muted-foreground, #525252);
 }
 
+.live-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.live-picker-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+.live-picker-tab {
+  border: 1px solid var(--border, #dce2ec);
+  background: var(--background, #f7f8fc);
+  color: var(--muted-foreground, #64748b);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-picker-tab--active {
+  background: var(--primary, #4255ff);
+  border-color: var(--primary, #4255ff);
+  color: #ffffff;
+}
+.live-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.live-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, #e2e6f0);
+  background: var(--card, #ffffff);
+  color: var(--foreground, #1a1f36);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.live-picker-item:hover {
+  border-color: #8c9dff;
+  background: var(--accent, #eef0ff);
+}
+.live-picker-item--active {
+  border-color: #4255ff;
+  background: var(--accent, #eef0ff);
+  box-shadow: 0 0 0 1px #4255ff;
+}
+.live-picker-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef0ff;
+  color: #4255ff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.live-picker-badge--quiz {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+.live-picker-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-picker-meta {
+  font-size: 0.76rem;
+  color: var(--muted-foreground, #64748b);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-join-submit,
   .live-host-submit { transition: none; }

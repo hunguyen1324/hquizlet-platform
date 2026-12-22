@@ -113,9 +113,11 @@ function QuizPreviewDialog({ questions, onClose }: { questions: QuizQuestion[]; 
   </dialog>;
 }
 
-export function QuizDetailOverview({ set, onEdit, onSave, resumeSessionId, onManageSessions }: {
+export function QuizDetailOverview({ set, onEdit, onSave, resumeSessionId, onManageSessions, onConvertToFlashcards, onHostLive }: {
   set: StudySet; onEdit: (questionId?: number) => void; onSave: () => void; resumeSessionId?: string;
   onManageSessions?: (setId: number) => void;
+  onConvertToFlashcards?: () => void;
+  onHostLive?: () => void;
 }) {
   const { token } = useAuth();
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
@@ -143,7 +145,12 @@ export function QuizDetailOverview({ set, onEdit, onSave, resumeSessionId, onMan
   </div>;
   return <>
     <div className="qd-toolbar">
-      <div><button type="button" className="qd-edit-link" onClick={() => onEdit()}><StudyActionIcon name="edit" /> Chỉnh sửa</button><button type="button" className="secondary-button" onClick={onSave}>Lưu vào thư mục</button></div>
+      <div>
+        <button type="button" className="qd-edit-link" onClick={() => onEdit()}><StudyActionIcon name="edit" /> Chỉnh sửa</button>
+        <button type="button" className="secondary-button" onClick={onSave}>Lưu vào thư mục</button>
+        {onConvertToFlashcards && <button type="button" className="secondary-button" onClick={onConvertToFlashcards}>⇄ Tạo Flashcard</button>}
+        {onHostLive && <button type="button" className="secondary-button" onClick={onHostLive}>⚡ Tổ chức Live</button>}
+      </div>
       <div><button type="button" className="secondary-button" disabled={loading || restricted || !!error || !questions.length} onClick={() => setPreviewOpen(true)}>Xem trước</button><button type="button" className="primary-button qd-start" onClick={() => setPlaying(true)}>▶ Bắt đầu ngay</button></div>
     </div>
     <div className="qd-layout">

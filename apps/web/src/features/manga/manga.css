@@ -366,6 +366,54 @@
 .manga-region:focus-visible > span {
   display: block;
 }
+.manga-reader .manga-vocab-btn--on {
+  background: #4255ff;
+  border-color: #4255ff;
+  color: #ffffff;
+  font-weight: 700;
+}
+.manga-vocab-banner {
+  margin: 0;
+  padding: 9px 16px;
+  background: #eef0ff;
+  color: #2e3ab8;
+  border-bottom: 1px solid #c7d2fe;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.manga-reader .manga-region--vocab {
+  background: rgba(66, 85, 255, 0.08);
+  border: 1px dashed rgba(66, 85, 255, 0.45);
+  cursor: text;
+}
+.manga-reader .manga-region--vocab:hover {
+  background: rgba(66, 85, 255, 0.14);
+  border-color: #4255ff;
+  z-index: 3;
+}
+.manga-reader .manga-region--vocab > .manga-region-selectable {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  border: 1.5px solid #4255ff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
+.manga-reader .manga-save-vocab-btn {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #4255ff;
+  background: #eef0ff;
+  color: #3446e5;
+  font-weight: 700;
+}
+.manga-reader .manga-save-vocab-btn:hover:not(:disabled) {
+  background: #4255ff;
+  color: #ffffff;
+}
 .manga-image-loading {
   text-align: center;
   padding: 90px 20px;

@@ -18,7 +18,7 @@ import "./live.css";
 
 type Flow = "home" | "creating" | "host-lobby" | "host-game" | "player-lobby" | "player-game";
 
-export function LiveGame({classId}: {classId?: number}) {
+export function LiveGame({ classId, initialStudySetId }: { classId?: number; initialStudySetId?: number }) {
  const canHost=useCan("live:Host", classId ? {classId} : undefined);
   const { user, token } = useAuth();
   const [flow, setFlow] = useState<Flow>("home");
@@ -157,9 +157,12 @@ export function LiveGame({classId}: {classId?: number}) {
             onJoin={(code, name) => void handleJoin(code, name)}
           />
           {canHost && (
-            <details className="live-host-panel" open={false}>
+            <details className="live-host-panel" open={Boolean(initialStudySetId)}>
               <summary>Tôi là giáo viên — tạo phòng mới</summary>
-              <LiveHome onHost={(scId, qc, qd) => void handleHostCreate(scId, qc, qd)} />
+              <LiveHome
+                initialStudySetId={initialStudySetId}
+                onHost={(scId, qc, qd) => void handleHostCreate(scId, qc, qd)}
+              />
             </details>
           )}
         </div>

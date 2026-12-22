@@ -8,6 +8,12 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { prepareMangaImport, type MangaImport } from "./mokuro";
 import { groupMangaSeries, volumeLabel } from "./mangaSeries";
+import {
+  extractSentenceContext,
+  isQuickSaveHotkey,
+  normalizeSelectedTerm,
+  openQuickVocabSave,
+} from "../vocab/quickVocab";
 import "./manga.css";
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Không thực hiện được thao tác.";
@@ -813,12 +819,14 @@ function MangaImage({
   volume,
   index,
   onSelect,
+  vocabMode,
   version,
 }: {
   token: string;
   volume: MangaVolume;
   index: number;
   onSelect: (index: number, data: MangaPageResponse, block: number) => void;
+  vocabMode: boolean;
   version: number;
 }) {
   const [data, setData] = useState<MangaPageResponse>(),
@@ -866,22 +874,42 @@ function MangaImage({
       }
     >
       <img src={url} alt={`Trang ${index + 1}`} draggable={false} />
-      {data.page.blocks.map((b, i) => (
-        <button
-          key={i}
-          className="manga-region"
-          aria-label={`Xem chữ OCR trang ${index + 1}, khối ${i + 1}`}
-          onClick={() => onSelect(index, data, i)}
-          style={{
-            left: `${(b.box[0] / data.page.img_width) * 100}%`,
-            top: `${(b.box[1] / data.page.img_height) * 100}%`,
-            width: `${((b.box[2] - b.box[0]) / data.page.img_width) * 100}%`,
-            height: `${((b.box[3] - b.box[1]) / data.page.img_height) * 100}%`,
-          }}
-        >
-          <span lang="ja">{b.lines.join("\n")}</span>
-        </button>
-      ))}
+      {data.page.blocks.map((b, i) => {
+        const boxStyle = {
+          left: `${(b.box[0] / data.page.img_width) * 100}%`,
+          top: `${(b.box[1] / data.page.img_height) * 100}%`,
+          width: `${((b.box[2] - b.box[0]) / data.page.img_width) * 100}%`,
+          height: `${((b.box[3] - b.box[1]) / data.page.img_height) * 100}%`,
+        };
+        const joined = b.lines.join("\n");
+        if (vocabMode) {
+          return (
+            <div
+              key={i}
+              className="manga-region manga-region--vocab"
+              data-manga-page={index + 1}
+              data-manga-block-text={joined}
+              style={boxStyle}
+              onDoubleClick={() => onSelect(index, data, i)}
+            >
+              <span lang="ja" className="manga-region-selectable">
+                {joined}
+              </span>
+            </div>
+          );
+        }
+        return (
+          <button
+            key={i}
+            className="manga-region"
+            aria-label={`Xem chữ OCR trang ${index + 1}, khối ${i + 1}`}
+            onClick={() => onSelect(index, data, i)}
+            style={boxStyle}
+          >
+            <span lang="ja">{joined}</span>
+          </button>
+        );
+      })}
       <figcaption>Trang {index + 1}</figcaption>
     </figure>
   );
@@ -901,6 +929,7 @@ export function MangaReader({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  const ocrTextarea = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
@@ -931,7 +960,61 @@ export function MangaReader({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
-    [version, setVersion] = useState(0);
+    [version, setVersion] = useState(0),
+    [vocabMode, setVocabMode] = useState(false),
+    [vocabBanner, setVocabBanner] = useState("");
+  useEffect(() => {
+    function onSaved(e: Event) {
+      const detail = (e as CustomEvent<{ term: string; setTitle: string }>).detail;
+      if (!detail) return;
+      setVocabBanner(`Đã lưu "${detail.term}" vào bộ "${detail.setTitle}"`);
+      window.setTimeout(() => setVocabBanner(""), 3200);
+    }
+    window.addEventListener("hquizlet:quick-vocab-saved", onSaved);
+    return () => window.removeEventListener("hquizlet:quick-vocab-saved", onSaved);
+  }, []);
+  function triggerSaveMangaVocab(explicitTerm?: string, explicitExample?: string, pageNum?: number) {
+    let chosenTerm = normalizeSelectedTerm(explicitTerm ?? "");
+    let example = explicitExample ?? "";
+    let page = pageNum ?? (selection ? selection.index + 1 : index + 1);
+
+    if (!chosenTerm) {
+      const ta = ocrTextarea.current;
+      if (ta && ta.selectionEnd > ta.selectionStart) {
+        chosenTerm = normalizeSelectedTerm(ta.value.slice(ta.selectionStart, ta.selectionEnd));
+        example = extractSentenceContext(ta.value, chosenTerm) || ta.value.replace(/\s+/g, " ").trim();
+      }
+    }
+    if (!chosenTerm) {
+      const domSel = window.getSelection();
+      if (domSel && !domSel.isCollapsed) {
+        chosenTerm = normalizeSelectedTerm(domSel.toString());
+        const node = domSel.anchorNode instanceof Element ? domSel.anchorNode : domSel.anchorNode?.parentElement;
+        const region = node?.closest<HTMLElement>("[data-manga-block-text]");
+        if (region) {
+          const blockText = region.dataset.mangaBlockText ?? "";
+          example = extractSentenceContext(blockText, chosenTerm) || blockText.replace(/\s+/g, " ").trim();
+          const p = Number(region.dataset.mangaPage);
+          if (Number.isInteger(p) && p > 0) page = p;
+        }
+      }
+    }
+    if (!chosenTerm && selection && text.trim()) {
+      chosenTerm = normalizeSelectedTerm(text);
+      example = "";
+    }
+    if (!chosenTerm) {
+      setVocabBanner("Bôi đen một từ trong khung chữ OCR (hoặc bật Chế độ học từ), rồi nhấn Alt+S.");
+      window.setTimeout(() => setVocabBanner(""), 3200);
+      return;
+    }
+    openQuickVocabSave({
+      term: chosenTerm,
+      exampleSentence: example || undefined,
+      hintExplanation: `Truyện: ${volume.title}${volume.volume ? ` · ${volume.volume}` : ""} · Trang ${page}`,
+      suggestedSetTitle: `Từ vựng: ${volume.title}`,
+    });
+  }
   const safeLeave = () =>
     !dirty || confirm("Chữ OCR chưa lưu. Bỏ thay đổi để tiếp tục?");
   function close() {
@@ -1011,6 +1094,12 @@ export function MangaReader({
         close();
       }}
       onKeyDown={(e) => {
+        if (isQuickSaveHotkey(e.nativeEvent)) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSaveMangaVocab();
+          return;
+        }
         if ((e.target as HTMLElement).closest("button,input,select,textarea"))
           return;
         if (e.key === "ArrowRight") {
@@ -1111,6 +1200,15 @@ export function MangaReader({
           {rtl ? "Phải → trái" : "Trái → phải"}
         </button>
         <button
+          type="button"
+          className={vocabMode ? "manga-vocab-btn manga-vocab-btn--on" : "manga-vocab-btn"}
+          aria-pressed={vocabMode}
+          title="Bật để bôi đen trực tiếp chữ trên trang truyện rồi nhấn Alt+S để lưu vào thẻ Flashcard"
+          onClick={() => setVocabMode((v) => !v)}
+        >
+          {vocabMode ? "✓ Đang chọn chữ (Alt+S)" : "＋ Học từ (Alt+S)"}
+        </button>
+        <button
           disabled={busy}
           onClick={async () => {
             if (
@@ -1155,6 +1253,11 @@ export function MangaReader({
           </select>
         </label>
       </header>
+      {vocabBanner && (
+        <p role="status" className="manga-vocab-banner">
+          {vocabBanner}
+        </p>
+      )}
       {error && !selection && (
         <p role="alert" className="manga-error">
           {error}
@@ -1179,6 +1282,7 @@ export function MangaReader({
                   token={token}
                   volume={volume}
                   index={index + i}
+                  vocabMode={vocabMode}
                   version={version}
                   onSelect={(n, data, block) => {
                     if (busy || !safeLeave()) return;
@@ -1232,6 +1336,7 @@ export function MangaReader({
             <label>
               Nội dung tiếng Nhật
               <textarea
+                ref={ocrTextarea}
                 lang="ja"
                 value={text}
                 rows={10}
@@ -1245,6 +1350,15 @@ export function MangaReader({
                 }}
               />
             </label>
+            <button
+              type="button"
+              className="manga-save-vocab-btn"
+              disabled={busy || !text.trim()}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => triggerSaveMangaVocab()}
+            >
+              ＋ Lưu từ bôi đen vào Flashcard (Alt+S)
+            </button>
             <p>
               {volume.canEdit
                 ? "Chỉ sửa chữ OCR; ảnh gốc và vị trí khung thoại được giữ nguyên. Mỗi dòng là một dòng OCR."

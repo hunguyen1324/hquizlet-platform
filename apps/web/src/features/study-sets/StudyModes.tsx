@@ -97,7 +97,7 @@ export function StudyModes({ activeMode, onSelectMode, progress, onContinue }: P
             <button
               key={mode}
               type="button"
-              className={`sd-mode-card${isActive ? " sd-mode-card--active" : ""}`}
+              className={`sd-mode-card sd-mode-card--${mode}${isActive ? " sd-mode-card--active" : ""}`}
               aria-current={isActive ? "page" : undefined}
               aria-label={percent !== null ? `${label}, lần trước đúng ${percent}%` : `${label}, chưa học lần nào`}
               onClick={() => onSelectMode(mode)}

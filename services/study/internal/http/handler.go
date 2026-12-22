@@ -70,8 +70,10 @@ func (h *Handler) WithAdmin(a *service.AdminService) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/quiz-audio", h.streamQuizAudio)
 	mux.HandleFunc("GET /healthz", h.health)
-	// Dashboard (Phase 2): personal study statistics.
+	// Dashboard (Phase 2): personal study statistics & smart review queue.
 	mux.HandleFunc("GET /v1/me/study-stats", h.studyStats)
+	mux.HandleFunc("GET /v1/me/review-queue", h.personalReviewQueue)
+	mux.HandleFunc("POST /v1/me/review-queue/create-set", h.createPersonalReviewSet)
 	mux.HandleFunc("GET /v1/study-sets", h.listStudySets)
 	mux.HandleFunc("POST /v1/study-sets", h.createStudySet)
 	mux.HandleFunc("GET /v1/study-sets/viewer-mark", h.viewerMark)
@@ -252,6 +254,14 @@ func (h *Handler) studySetRouter(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 3 && parts[1] == "question-grammar" && parts[2] == "auto-analyze" {
 		h.autoAnalyzeGrammar(w, r, setID)
+		return
+	}
+	if len(parts) == 3 && parts[1] == "convert" && parts[2] == "to-quiz" {
+		h.convertFlashcardsToQuiz(w, r, setID)
+		return
+	}
+	if len(parts) == 3 && parts[1] == "convert" && parts[2] == "to-flashcards" {
+		h.convertQuizToFlashcards(w, r, setID)
 		return
 	}
 	if len(parts) >= 2 && parts[1] == "play" {
@@ -661,6 +671,19 @@ func (h *Handler) saveProgress(w http.ResponseWriter, r *http.Request, studySetI
 		}
 		return
 	}
+	if len(in.CardResults) > 0 {
+		items := make([]struct {
+			FlashcardID int64
+			Correct     bool
+		}, 0, len(in.CardResults))
+		for _, cr := range in.CardResults {
+			items = append(items, struct {
+				FlashcardID int64
+				Correct     bool
+			}{FlashcardID: cr.FlashcardID, Correct: cr.Correct})
+		}
+		h.syncFlashcardProgressAsync(userIDFromHeader(r), studySetID, items)
+	}
 	WriteJSON(w, http.StatusCreated, session)
 }
 
@@ -903,6 +926,10 @@ func (h *Handler) internalRouter(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 2 && parts[1] == "flashcards" && r.Method == http.MethodGet {
 		h.getFlashcardsInternal(w, r, setID)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "live-questions" && r.Method == http.MethodGet {
+		h.getLiveQuestionsInternal(w, r, setID)
 		return
 	}
 	if len(parts) == 2 && parts[1] == "charge" && r.Method == http.MethodPost {

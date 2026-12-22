@@ -23,6 +23,7 @@ type Props = {
   cards: Flashcard[];
   /** Tổng thẻ thật từ server (để progress bar tính đúng) */
   totalCount: number;
+  onToggleStar?: (card: Flashcard) => void;
   onExit?: () => void;
 };
 

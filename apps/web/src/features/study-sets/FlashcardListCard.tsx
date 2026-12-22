@@ -8,6 +8,16 @@ type Props = {
   onDelete?: (card: Flashcard) => void;
 };
 
+function speakTerm(text: string) {
+  if (!window.speechSynthesis || !text.trim()) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  // Detect Japanese characters for cleaner TTS pronunciation on Kanji/Kana sets
+  utt.lang = /[\u3040-\u30ff\u4e00-\u9faf]/.test(text) ? "ja-JP" : "vi-VN";
+  utt.rate = 0.92;
+  window.speechSynthesis.speak(utt);
+}
+
 export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Props) {
   const [expanded, setExpanded] = React.useState(false);
   const hasExtra = Boolean(
@@ -22,12 +32,25 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
           <div className="sd-fc-row-sep" aria-hidden />
           <div className="sd-fc-row-def">{card.definition}</div>
           <div className="sd-fc-row-actions">
+            <button
+              type="button"
+              className="sd-audio-btn"
+              onClick={() => speakTerm(card.term)}
+              title="Phát âm"
+              aria-label={`Phát âm "${card.term}"`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
             {onToggleStar && (
               <button
                 type="button"
                 className={`sd-star-btn ${card.starred ? "starred" : ""}`}
                 onClick={() => onToggleStar(card)}
-                title={card.starred ? "Bỏ đánh dấu" : "Đánh dấu"}
+                title={card.starred ? "Bỏ đánh dấu sao" : "Đánh dấu sao"}
+                aria-label={card.starred ? "Bỏ đánh dấu sao" : "Đánh dấu sao"}
               >
                 {card.starred ? "★" : "☆"}
               </button>

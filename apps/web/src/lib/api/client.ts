@@ -97,7 +97,14 @@ export const studySetApi = {
   delete: (token: string, id: number): Promise<void> => apiFetch(`/v1/study-sets/${id}`, token, { method: "DELETE" }),
 };
 
-export type CreateFlashcardPayload = { term: string; definition: string; imageUrl?: string | null };
+export type CreateFlashcardPayload = {
+  term: string;
+  definition: string;
+  exampleSentence?: string;
+  hintExplanation?: string;
+  synonyms?: string;
+  imageUrl?: string | null;
+};
 export type UpdateFlashcardPayload = { term?: string; definition?: string; imageUrl?: string | null };
 export type BulkFlashcardItem = {
   id?: number;
@@ -253,29 +260,86 @@ export const quizApi = {
     const set = await studySetApi.create(token, payload);
     if (payload.questions?.length) {
       await quizQuestionApi.bulkSave(token, set.id, payload.questions);
-      await flashcardApi.bulkSave(token, set.id, payload.questions.map(quizQuestionToFlashcard));
     }
     return studySetApi.get(token, set.id);
   },
 };
 
-function quizQuestionToFlashcard(question: QuizQuestionPayload): BulkFlashcardItem {
-  return {
-    term: question.questionText,
-    definition: quizQuestionDefinition(question),
-    position: question.position,
-  };
-}
+export type ConvertToQuizPayload = {
+  title?: string;
+  direction?: "term_to_def" | "def_to_term" | "mixed" | "cloze";
+  questionCount?: number;
+  timeInSeconds?: number;
+  visibility?: "private" | "public";
+};
 
-function quizQuestionDefinition(question: QuizQuestionPayload): string {
-  const correct = question.correctAnswer?.trim() ?? "";
-  const matchingOption = question.options?.find((option, index) =>
-    option.isCorrect ||
-    option.text.trim().toLowerCase() === correct.toLowerCase() ||
-    String.fromCharCode(65 + index).toLowerCase() === correct.toLowerCase()
-  );
-  return matchingOption?.text.trim() || correct;
-}
+export type ConvertToFlashcardsPayload = {
+  title?: string;
+  strategy?: "qa" | "vocab";
+  visibility?: "private" | "public";
+};
+
+export type ConvertSetResult = {
+  studySetId: number;
+  title: string;
+  itemCount: number;
+  sourceSetId: number;
+  contentType: "quiz" | "flashcard";
+};
+
+export const convertApi = {
+  toQuiz: (token: string, studySetId: number, payload: ConvertToQuizPayload = {}): Promise<ConvertSetResult> =>
+    apiFetch(`/v1/study-sets/${studySetId}/convert/to-quiz`, token, { method: "POST", body: JSON.stringify(payload) }),
+  toFlashcards: (token: string, studySetId: number, payload: ConvertToFlashcardsPayload = {}): Promise<ConvertSetResult> =>
+    apiFetch(`/v1/study-sets/${studySetId}/convert/to-flashcards`, token, { method: "POST", body: JSON.stringify(payload) }),
+};
+
+export type ReviewCardItem = {
+  flashcardId: number;
+  studySetId: number;
+  studySetTitle: string;
+  term: string;
+  definition: string;
+  wrongCount: number;
+  masteryLevel: number;
+  reason: "due" | "weak";
+};
+
+export type MissedQuestionItem = {
+  studySetId: number;
+  studySetTitle: string;
+  questionKey: string;
+  questionText: string;
+  wrongCount: number;
+  totalAttempts: number;
+  linkedVocabTerms: string[];
+};
+
+export type PersonalReviewQueue = {
+  summary: {
+    dueCardsCount: number;
+    weakCardsCount: number;
+    missedQuestionsCount: number;
+    totalToReview: number;
+  };
+  dueCards: ReviewCardItem[];
+  weakCards: ReviewCardItem[];
+  missedQuestions: MissedQuestionItem[];
+};
+
+export const reviewQueueApi = {
+  get: (token: string): Promise<PersonalReviewQueue> => apiFetch("/v1/me/review-queue", token),
+  createSet: (
+    token: string,
+    payload: {
+      title?: string;
+      mode: "flashcard" | "quiz";
+      flashcardIds?: number[];
+      questions?: Array<{ studySetId: number; questionKey: string }>;
+    },
+  ): Promise<{ studySetId: number; title: string; itemCount: number; contentType: "flashcard" | "quiz" }> =>
+    apiFetch("/v1/me/review-queue/create-set", token, { method: "POST", body: JSON.stringify(payload) }),
+};
 
 export type ServiceHealth = { name: string; url: string; status: string };
 export async function fetchHealth(signal?: AbortSignal): Promise<ServiceHealth[]> { const data = await apiFetch<{ services: ServiceHealth[] }>("/healthz/services", "", { signal }); return data.services ?? []; }

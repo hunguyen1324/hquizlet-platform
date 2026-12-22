@@ -20,6 +20,7 @@ const QuizSetEditor = React.lazy(() => import("./features/study-sets/QuizSetEdit
 const GrammarSetEditor = React.lazy(() => import("./features/study-sets/GrammarSetEditor").then(module => ({ default: module.GrammarSetEditor })));
 const Folders = React.lazy(() => import("./features/folders/Folders").then(module => ({ default: module.Folders })));
 const LiveGame = React.lazy(() => import("./features/live/LiveGame").then(module => ({ default: module.LiveGame })));
+const ReviewCenter = React.lazy(() => import("./features/review/ReviewCenter").then(module => ({ default: module.ReviewCenter })));
 const ClassList = React.lazy(() => import("./features/classes/ClassList").then(module => ({ default: module.ClassList })));
 const PostsFeed = React.lazy(() => import("./features/posts/PostsFeed").then(module => ({ default: module.PostsFeed })));
 const MediaLibrary = React.lazy(() => import("./features/media/MediaLibrary").then(module => ({ default: module.MediaLibrary })));
@@ -97,7 +98,7 @@ document.documentElement.classList.toggle("dark", initialDark);
 document.documentElement.classList.toggle("light", !initialDark);
 
 const VIEW_PATHS: Partial<Record<AppView, string>> = {
-  home: "/", dashboard: "/library", folders: "/folders", live: "/live-quiz",
+  home: "/", dashboard: "/library", folders: "/folders", live: "/live-quiz", review: "/review",
   posts: "/posts", videos: "/videos", classes: "/classes", manga: "/manga", activity: "/notifications", wallet: "/wallet",
   "personal-settings": "/settings", "class-join": "/classes/join", deposit: "/wallet/deposit", "create-type": "/create", editor: "/create/flashcards",
   "quiz-editor": "/create/quiz", "grammar-editor": "/create/grammar", "quiz-sessions": "/my/quiz-sessions",
@@ -344,6 +345,12 @@ function RootApp() {
           onToggleStar={(card) => void handleToggleStar(card)}
           resumeSessionId={resumeSessionId}
           onManageSessions={() => handleNavigate("quiz-sessions")}
+          onOpenSet={(id) => void handleOpenSet(id)}
+          onHostLive={(setId) => {
+            setSelectedSet(null);
+            setView("live");
+            navigate(`/live-quiz?setId=${setId}`);
+          }}
         />
       )}
 
@@ -365,7 +372,17 @@ function RootApp() {
       )}
 
       {!loadingSet && view === "live" && (
-        <LiveGame classId={Number(new URLSearchParams(location.search).get("classId")) || undefined} />
+        <LiveGame
+          classId={Number(new URLSearchParams(location.search).get("classId")) || undefined}
+          initialStudySetId={Number(new URLSearchParams(location.search).get("setId")) || undefined}
+        />
+      )}
+
+      {!loadingSet && view === "review" && (
+        <ReviewCenter
+          onOpenSet={(id) => void handleOpenSet(id)}
+          onNavigate={handleNavigate}
+        />
       )}
 
       {view === "personal-settings" && <PersonalSettings key={user.id} userId={user.id} token={token} />}

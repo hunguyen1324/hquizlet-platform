@@ -46,6 +46,22 @@ func (h *Handler) recordQuizAttempts(uid, setID int64, view model.QuizSessionVie
  SELECT id,$2,$3,COALESCE(NULLIF(item->>'referenceKey',''),'q-'||(item#>>'{question,id}')),
  COALESCE(item#>>'{question,questionText}',''),answer,correct FROM graded WHERE item IS NOT NULL
  ON CONFLICT(session_id,question_key) DO NOTHING`, view.ID, uid, setID, indexes, selected, correct)
+		// Propagate wrong quiz answers back to linked flashcards in unified student_item_progress
+		rows, err := h.db.QueryContext(ctx, `
+			SELECT DISTINCT question_key FROM quiz_question_attempts
+			WHERE session_id = $1 AND user_id = $2 AND study_set_id = $3 AND NOT correct
+		`, view.ID, uid, setID)
+		if err == nil {
+			var wrongKeys []string
+			for rows.Next() {
+				var k string
+				if rows.Scan(&k) == nil && k != "" {
+					wrongKeys = append(wrongKeys, k)
+				}
+			}
+			rows.Close()
+			h.propagateQuizMistakeToFlashcards(ctx, uid, setID, wrongKeys)
+		}
 	}()
 }
 
@@ -53,7 +69,7 @@ const mistakeQuery = `
 WITH questions AS (
  SELECT a.study_set_id, a.question_key, (array_agg(a.question_text ORDER BY a.id DESC))[1] question_text,
  count(*) FILTER(WHERE NOT a.correct) wrong,count(*) total
- FROM quiz_question_attempts a JOIN study_sets src ON src.id=a.study_set_id AND src.visibility='public'
+ FROM quiz_question_attempts a JOIN study_sets src ON src.id=a.study_set_id AND NOT src.moderation_hidden
  WHERE a.study_set_id=ANY($1::bigint[]) AND a.user_id=ANY($2::bigint[])
  GROUP BY a.study_set_id,a.question_key
  HAVING bool_or(NOT a.correct)
@@ -62,7 +78,7 @@ WITH questions AS (
  SELECT r.flashcard_id,sum(r.attempts-r.correct::int) wrong,sum(r.attempts) total
  FROM learning_sessions l JOIN learning_card_results r ON l.id=r.session_id
  JOIN flashcards f ON f.id=r.flashcard_id AND f.study_set_id=l.study_set_id
- JOIN study_sets src ON src.id=l.study_set_id AND src.visibility='public'
+ JOIN study_sets src ON src.id=l.study_set_id AND NOT src.moderation_hidden
  WHERE l.study_set_id=ANY($1) AND l.user_id=ANY($2)
  GROUP BY r.flashcard_id HAVING sum(r.attempts-r.correct::int)>0
  ORDER BY sum(r.attempts-r.correct::int)::numeric/sum(r.attempts) DESC,wrong DESC,1 LIMIT $3
@@ -70,9 +86,17 @@ WITH questions AS (
 SELECT json_build_object('hardQuestions',ARRAY(
  SELECT json_build_object('studySetId',s.id,'studySetTitle',s.title,'questionKey',q.question_key,
  'questionText',q.question_text,'wrongCount',wrong,'totalAttempts',total,'wrongRatePct',round(100.0*wrong/total,1),
- 'linkedVocabTerms',ARRAY(SELECT DISTINCT f.term FROM quiz_vocabulary_links v JOIN flashcards f ON f.id=v.flashcard_id
- JOIN study_sets vocab ON vocab.id=f.study_set_id AND vocab.visibility='public'
- WHERE v.quiz_set_id=s.id AND v.question_key=q.question_key AND v.user_id=s.user_id ORDER BY f.term))
+ 'linkedVocabTerms',ARRAY(
+  SELECT DISTINCT f.term FROM (
+   SELECT v.flashcard_id FROM quiz_vocabulary_links v WHERE v.quiz_set_id=s.id AND v.question_key=q.question_key AND v.user_id=s.user_id
+   UNION
+   SELECT l.flashcard_id FROM question_flashcard_links l WHERE l.quiz_set_id=s.id AND (l.question_key=q.question_key OR 'q-'||l.question_id=split_part(q.question_key,'-sub-',1))
+   UNION
+   SELECT qq.source_flashcard_id FROM quiz_question qq WHERE qq.study_set_id=s.id AND 'q-'||qq.id=split_part(q.question_key,'-sub-',1) AND qq.source_flashcard_id IS NOT NULL
+  ) links
+  JOIN flashcards f ON f.id=links.flashcard_id
+  JOIN study_sets vocab ON vocab.id=f.study_set_id AND NOT vocab.moderation_hidden
+  ORDER BY f.term))
  FROM questions q JOIN study_sets s ON s.id=q.study_set_id ORDER BY wrong::numeric/total DESC,wrong DESC,s.id,q.question_key
 ),'hardCards',ARRAY(
  SELECT json_build_object('flashcardId',f.id,'studySetId',f.study_set_id,'term',f.term,'definition',f.definition,
@@ -142,9 +166,10 @@ func (h *Handler) internalInsightsRouter(w http.ResponseWriter, r *http.Request)
 var errEmptyReview = errors.New("no matching mistakes")
 
 // Never trust browser-provided ids. Match errors in the class scope before copying.
+// Class-scoped study sets are already authorized by the class service; allow private & public non-hidden sets.
 const reviewQuestions = `WITH mistakes AS (
 SELECT DISTINCT study_set_id,question_key FROM quiz_question_attempts a
- JOIN study_sets src ON src.id=a.study_set_id AND src.visibility='public'
+ JOIN study_sets src ON src.id=a.study_set_id AND NOT src.moderation_hidden
 WHERE study_set_id=ANY($1::bigint[]) AND a.user_id=ANY($2::bigint[]) AND question_key=ANY($3::text[]) AND NOT correct
 )`
 
@@ -177,12 +202,18 @@ func (h *Handler) createReview(ctx context.Context, in reviewRequest, sets, user
 		err = tx.QueryRowContext(ctx, reviewQuestions+`, chosen AS (
  SELECT r.flashcard_id FROM learning_sessions l JOIN learning_card_results r ON l.id=r.session_id
  JOIN flashcards f ON f.id=r.flashcard_id AND f.study_set_id=l.study_set_id
- JOIN study_sets src ON src.id=l.study_set_id AND src.visibility='public'
+ JOIN study_sets src ON src.id=l.study_set_id AND NOT src.moderation_hidden
  WHERE l.study_set_id=ANY($1) AND l.user_id=ANY($2) AND r.flashcard_id=ANY($4::bigint[]) AND r.attempts>r.correct::int
  UNION
  SELECT v.flashcard_id FROM mistakes m JOIN study_sets s ON s.id=m.study_set_id
  JOIN quiz_vocabulary_links v ON v.quiz_set_id=s.id AND v.user_id=s.user_id AND v.question_key=m.question_key
- JOIN flashcards linked ON linked.id=v.flashcard_id JOIN study_sets vocab ON vocab.id=linked.study_set_id AND vocab.visibility='public'
+ JOIN flashcards linked ON linked.id=v.flashcard_id JOIN study_sets vocab ON vocab.id=linked.study_set_id AND NOT vocab.moderation_hidden
+ UNION
+ SELECT l.flashcard_id FROM mistakes m JOIN question_flashcard_links l ON l.quiz_set_id=m.study_set_id AND (l.question_key=m.question_key OR 'q-'||l.question_id=split_part(m.question_key,'-sub-',1))
+ JOIN flashcards linked ON linked.id=l.flashcard_id JOIN study_sets vocab ON vocab.id=linked.study_set_id AND NOT vocab.moderation_hidden
+ UNION
+ SELECT qq.source_flashcard_id FROM mistakes m JOIN quiz_question qq ON qq.study_set_id=m.study_set_id AND 'q-'||qq.id=split_part(m.question_key,'-sub-',1) AND qq.source_flashcard_id IS NOT NULL
+ JOIN flashcards linked ON linked.id=qq.source_flashcard_id JOIN study_sets vocab ON vocab.id=linked.study_set_id AND NOT vocab.moderation_hidden
 ), copied AS (
  INSERT INTO flashcards(study_set_id,term,definition,image_url,example_sentence,hint_explanation,synonyms)
  SELECT $5,term,definition,image_url,example_sentence,hint_explanation,synonyms FROM flashcards JOIN chosen ON id=flashcard_id ORDER BY id RETURNING id

@@ -102,8 +102,10 @@ func main() {
 	fileURL := env("FILE_SERVICE_URL", "http://localhost:8086")
 	mux.HandleFunc("/v1/auth/", authProxy(authURL))
 	mux.HandleFunc("/v1/me/", authenticatedProxy(authURL, authURL))
-	// Phase 2: personal dashboard statistics are owned by the study service.
+	// Phase 2: personal dashboard statistics & smart review queue are owned by the study service.
 	mux.HandleFunc("GET /v1/me/study-stats", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("GET /v1/me/review-queue", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("POST /v1/me/review-queue/create-set", authenticatedProxy(authURL, studyURL))
 	// Study verifies a scoped, expiring audio ticket for native media Range requests.
 	mux.HandleFunc("GET /v1/quiz-audio", reverseProxy(studyURL))
 	// Class validates a scoped video ticket and current permissions for every Range request.

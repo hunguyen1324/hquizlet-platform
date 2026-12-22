@@ -50,53 +50,82 @@ type CreateSessionRequest struct {
 	RequestID          string `json:"requestId"`
 }
 
-// CreateSession creates a new live session lobby.
+// CreateSession creates a new live session lobby from either a Flashcard set or a Quiz set.
 func (s *Service) CreateSession(ctx context.Context, req CreateSessionRequest) (*model.Session, error) {
-	// Verify host owns the study set
-	set, err := s.study.GetFlashcards(ctx, req.StudySetID, req.HostUserID)
-	if err != nil {
-		return nil, fmt.Errorf("verify ownership: %w", err)
+	seed := req.Seed
+	if seed == 0 {
+		seed = time.Now().UnixNano()
 	}
-	if len(set.Flashcards) < 1 {
-		return nil, fmt.Errorf("%w: study set has no flashcards", model.ErrValidation)
-	}
-	if req.QuestionCount < 1 || req.QuestionCount > len(set.Flashcards) {
-		return nil, fmt.Errorf("%w: question count exceeds available flashcards", model.ErrValidation)
+
+	var questions []model.Question
+	bundle, err := s.study.GetLiveQuestions(ctx, req.StudySetID, req.HostUserID)
+	if err == nil && bundle != nil && bundle.ContentType == "quiz" {
+		if len(bundle.Questions) < 1 {
+			return nil, fmt.Errorf("%w: bộ Quiz chưa có câu hỏi trắc nghiệm hoặc đúng/sai hợp lệ cho Live Game", model.ErrValidation)
+		}
+		limit := req.QuestionCount
+		if limit < 1 || limit > len(bundle.Questions) {
+			limit = len(bundle.Questions)
+		}
+		questions = make([]model.Question, 0, limit)
+		for i := 0; i < limit; i++ {
+			q := bundle.Questions[i]
+			questions = append(questions, model.Question{
+				Index:        i,
+				FlashcardID:  q.FlashcardID,
+				Term:         q.Term,
+				Definition:   q.Definition,
+				Choices:      q.Choices,
+				CorrectIndex: q.CorrectIndex,
+			})
+		}
+		req.QuestionCount = len(questions)
+	} else {
+		// Flashcard set (or fallback if study service only exposes legacy /flashcards)
+		var cards []studyclient.Flashcard
+		if err == nil && bundle != nil && len(bundle.Flashcards) > 0 {
+			cards = bundle.Flashcards
+		} else {
+			set, fcErr := s.study.GetFlashcards(ctx, req.StudySetID, req.HostUserID)
+			if fcErr != nil {
+				return nil, fmt.Errorf("verify ownership: %w", fcErr)
+			}
+			cards = set.Flashcards
+		}
+		if len(cards) < 1 {
+			return nil, fmt.Errorf("%w: study set has no flashcards", model.ErrValidation)
+		}
+		if req.QuestionCount < 1 || req.QuestionCount > len(cards) {
+			req.QuestionCount = len(cards)
+		}
+
+		items, genErr := engine.Generate(cards, "test", uint64(seed), req.QuestionCount, 0)
+		if genErr != nil {
+			return nil, fmt.Errorf("generate questions: %w", genErr)
+		}
+
+		questions = make([]model.Question, 0, len(items))
+		for i, item := range items {
+			q := model.Question{
+				Index:       i,
+				FlashcardID: item.FlashcardID,
+				Term:        item.Term,
+				Definition:  item.Definition,
+				Choices:     item.Choices,
+			}
+			for ci, c := range item.Choices {
+				if c == item.Definition {
+					q.CorrectIndex = ci
+					break
+				}
+			}
+			questions = append(questions, q)
+		}
 	}
 
 	code, err := model.GenerateJoinCode()
 	if err != nil {
 		return nil, err
-	}
-
-	// Freeze question snapshot using deterministic engine
-	seed := req.Seed
-	if seed == 0 {
-		seed = time.Now().UnixNano()
-	}
-	items, err := engine.Generate(set.Flashcards, "test", uint64(seed), req.QuestionCount, 0)
-	if err != nil {
-		return nil, fmt.Errorf("generate questions: %w", err)
-	}
-
-	// Build question snapshot
-	questions := make([]model.Question, 0, len(items))
-	for i, item := range items {
-		q := model.Question{
-			Index:       i,
-			FlashcardID: item.FlashcardID,
-			Term:        item.Term,
-			Definition:  item.Definition,
-			Choices:     item.Choices,
-		}
-		// Find correct index in choices
-		for ci, c := range item.Choices {
-			if c == item.Definition {
-				q.CorrectIndex = ci
-				break
-			}
-		}
-		questions = append(questions, q)
 	}
 
 	snapshotJSON, _ := json.Marshal(questions)

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 import { useAuth } from "../../features/auth/AuthContext";
+import { QuickVocabCapture } from "../../features/vocab/QuickVocabCapture";
 import type { StudySet } from "../../types";
 import "./layout.css";
 
@@ -82,6 +83,7 @@ export function AppShell({ currentView, onNavigate, onCreateFolder, onSelectSet,
           <div className="hq-content">{children}</div>
         </main>
       </div>
+      <QuickVocabCapture />
     </div>
   );
 }

@@ -18,6 +18,10 @@ import { QuizDetailOverview } from "./QuizDetailOverview";
 import "./StudyDetail.css";
 import { StudyActionIcon } from "./StudyActionIcon";
 
+const ConvertSetDialog = React.lazy(() =>
+  import("./ConvertSetDialog").then((m) => ({ default: m.ConvertSetDialog })),
+);
+
 type Props = {
   set: StudySet;
   onEdit: (questionId?: number) => void;
@@ -26,11 +30,13 @@ type Props = {
   onToggleStar?: (card: Flashcard) => void;
   resumeSessionId?: string;
   onManageSessions?: (setId: number) => void;
+  onOpenSet?: (setId: number) => void;
+  onHostLive?: (setId: number) => void;
 };
 
 const CARD_PAGE_SIZE = 50;
 
-export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onManageSessions, resumeSessionId }: Props) {
+export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onManageSessions, resumeSessionId, onOpenSet, onHostLive }: Props) {
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const [studyMode, setStudyMode] = React.useState<LearningMode>("flashcards");
@@ -41,6 +47,7 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
   const [visibility, setVisibility] = React.useState(set.visibility);
   const [folders, setFolders] = React.useState<FolderSummary[]>([]);
   const [folderDialogOpen, setFolderDialogOpen] = React.useState(false);
+  const [convertMode, setConvertMode] = React.useState<"to-quiz" | "to-flashcards" | null>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   // Cards accumulate only when the learner requests another page.
@@ -161,7 +168,7 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
   }, [allCards, searchQuery, sortOrder]);
 
   const totalItems =
-    set.contentType === "quiz" ? set.flashcardCount : cardTotal;
+    set.contentType === "quiz" ? (set.flashcardCount ?? 0) : cardTotal;
 
   const isFlashcardSet = set.contentType === "flashcard" || !set.contentType;
 
@@ -261,73 +268,112 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
         <div className="sd-title-row">
           <div className="sd-title-copy">
             <div className="sd-eyebrow">
-              {visibility === "private" ? <span className="sd-private-badge">🔒 Riêng tư</span> : <span className="sd-public-badge">🌐 Công khai</span>}
-              <span>
+              {visibility === "private" ? <span className="sd-badge sd-private-badge">Riêng tư</span> : <span className="sd-badge sd-public-badge">Công khai</span>}
+              <span className="sd-eyebrow-item">
                 {set.contentType === "quiz" ? "Quiz" : set.contentType === "grammar" ? "Ngữ pháp" : "Học phần"}
               </span>
               <span className="sd-dot">·</span>
-              <span>{totalItems} {set.contentType === "quiz" ? "câu hỏi" : "thuật ngữ"}</span>
+              <span className="sd-eyebrow-item">{totalItems.toLocaleString("vi-VN")} {set.contentType === "quiz" ? "câu hỏi" : "thuật ngữ"}</span>
             </div>
             <h1 className="sd-title">{set.title}</h1>
             {set.description && <p className="sd-description">{set.description}</p>}
           </div>
 
-          <div className="sd-more-wrap" ref={menuRef}>
+          <div className="sd-header-actions">
+            {isFlashcardSet && (
+              <button
+                type="button"
+                className="sd-quick-btn"
+                onClick={() => setConvertMode("to-quiz")}
+                title="Sinh bộ Quiz liên kết từ học phần này"
+              >
+                <span>⇄ Tạo Quiz</span>
+              </button>
+            )}
+            {onHostLive && (isFlashcardSet || set.contentType === "quiz") && (
+              <button
+                type="button"
+                className="sd-quick-btn"
+                onClick={() => onHostLive(set.id)}
+                title="Tổ chức trò chơi Live trực tiếp từ bộ này"
+              >
+                <span>⚡ Tổ chức Live</span>
+              </button>
+            )}
             <button
               type="button"
-              className="sd-more-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-expanded={menuOpen}
-              aria-label="Tùy chọn học phần"
-              title="Xem thêm"
+              className="sd-quick-btn"
+              onClick={() => onEdit()}
+              title="Chỉnh sửa học phần"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
-              </svg>
+              <StudyActionIcon name="edit" />
+              <span>Sửa</span>
             </button>
+            <div className="sd-more-wrap" ref={menuRef}>
+              <button
+                type="button"
+                className="sd-more-btn"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-expanded={menuOpen}
+                aria-label="Tùy chọn học phần"
+                title="Xem thêm"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+                </svg>
+              </button>
 
-            {menuOpen && (
-              <div className="sd-dropdown">
-                <button
-                  type="button"
-                  className="sd-dropdown-item"
-                  onClick={() => { setMenuOpen(false); onEdit(); }}
-                >
-                  <StudyActionIcon name="edit" /><span>Sửa</span>
-                </button>
-                <button type="button" className="sd-dropdown-item" onClick={() => void openFolderDialog()}><StudyActionIcon name="folder" /><span>Thêm vào thư mục</span></button>
-                <button type="button" className="sd-dropdown-item" onClick={() => void toggleVisibility()}><StudyActionIcon name={visibility === "public" ? "lock" : "globe"} /><span>{visibility === "public" ? "Chuyển sang riêng tư" : "Chuyển sang công khai"}</span></button>
-                <div className="sd-dropdown-divider" />
-                <button
-                  type="button"
-                  className="sd-dropdown-item sd-dropdown-item--danger"
-                  onClick={() => { setMenuOpen(false); onDelete(); }}
-                >
-                  <StudyActionIcon name="trash" /><span>Xóa</span>
-                </button>
-              </div>
-            )}
+              {menuOpen && (
+                <div className="sd-dropdown">
+                  <button
+                    type="button"
+                    className="sd-dropdown-item"
+                    onClick={() => { setMenuOpen(false); onEdit(); }}
+                  >
+                    <StudyActionIcon name="edit" /><span>Sửa học phần</span>
+                  </button>
+                  <button type="button" className="sd-dropdown-item" onClick={() => void openFolderDialog()}><StudyActionIcon name="folder" /><span>Thêm vào thư mục</span></button>
+                  <button type="button" className="sd-dropdown-item" onClick={() => void toggleVisibility()}><StudyActionIcon name={visibility === "public" ? "lock" : "globe"} /><span>{visibility === "public" ? "Chuyển sang riêng tư" : "Chuyển sang công khai"}</span></button>
+                  <div className="sd-dropdown-divider" />
+                  <button
+                    type="button"
+                    className="sd-dropdown-item sd-dropdown-item--danger"
+                    onClick={() => { setMenuOpen(false); onDelete(); }}
+                  >
+                    <StudyActionIcon name="trash" /><span>Xóa học phần</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {isFlashcardSet && (
-          <>
-          <SpacedRepetitionProgress key={set.id} studySetId={set.id} />
           <StudyModes
             activeMode={studyMode}
             onSelectMode={setStudyMode}
             progress={modeProgress}
             onContinue={handleContinueLearning}
           />
-          </>
         )}
       </div>
 
       {isFlashcardSet && (
         <div className="sd-learning-wrapper" ref={learningRef}>
           {/* Use loaded pages and the server total for learning progress. */}
-          <LearningContainer set={set} mode={studyMode} cards={allCards} totalCount={cardTotal} onExit={() => setStudyMode("flashcards")} />
+          <LearningContainer
+            set={set}
+            mode={studyMode}
+            cards={allCards}
+            totalCount={cardTotal}
+            onToggleStar={onToggleStar}
+            onExit={() => setStudyMode("flashcards")}
+          />
         </div>
+      )}
+
+      {isFlashcardSet && studyMode === "flashcards" && (
+        <SpacedRepetitionProgress key={set.id} studySetId={set.id} />
       )}
 
       {isFlashcardSet && studyMode === "flashcards" && (
@@ -466,7 +512,34 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
         </div>
       )}
 
-      {set.contentType === "quiz" && <QuizDetailOverview key={`${set.id}:${resumeSessionId ?? ""}`} set={set} resumeSessionId={resumeSessionId} onManageSessions={onManageSessions} onEdit={onEdit} onSave={() => void openFolderDialog()} />}
+      {set.contentType === "quiz" && (
+        <QuizDetailOverview
+          key={`${set.id}:${resumeSessionId ?? ""}`}
+          set={set}
+          resumeSessionId={resumeSessionId}
+          onManageSessions={onManageSessions}
+          onEdit={onEdit}
+          onSave={() => void openFolderDialog()}
+          onConvertToFlashcards={() => setConvertMode("to-flashcards")}
+          onHostLive={onHostLive ? () => onHostLive(set.id) : undefined}
+        />
+      )}
+
+      {convertMode && (
+        <React.Suspense fallback={null}>
+          <ConvertSetDialog
+            set={set}
+            mode={convertMode}
+            itemCount={totalItems}
+            onClose={() => setConvertMode(null)}
+            onCreated={(newSetId) => {
+              setConvertMode(null);
+              showToast(convertMode === "to-quiz" ? "Đã tạo bộ Quiz liên kết!" : "Đã tạo bộ Flashcard liên kết!");
+              onOpenSet?.(newSetId);
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {folderDialogOpen && <div className="sd-modal-backdrop" role="presentation" onMouseDown={() => setFolderDialogOpen(false)}><section className="sd-folder-dialog" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}><header><div><p className="eyebrow">Sắp xếp quiz</p><h2>Thêm vào thư mục</h2></div><button className="ghost-button" onClick={() => setFolderDialogOpen(false)}>×</button></header>{folders.length === 0 ? <p>Bạn chưa có thư mục. Hãy tạo thư mục từ thanh bên trước.</p> : <div className="sd-folder-options">{folders.map((folder) => <button key={folder.id} onClick={() => void addToFolder(folder.id)}><span>📁</span><div><strong>{folder.title}</strong><small>{folder.studySetCount} học phần</small></div><b>Thêm</b></button>)}</div>}</section></div>}
     </div>
