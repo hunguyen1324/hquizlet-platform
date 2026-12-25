@@ -1,0 +1,359 @@
+/* MangaContextPanel — Flashcard -> Manga dialogue sentences lookup */
+
+.mc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.mc-panel {
+  background: var(--card, #ffffff);
+  border: 1.5px solid var(--border, #e2e6f0);
+  border-radius: 14px;
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: left;
+  color: var(--foreground, #1a1f36);
+}
+
+.mc-panel--inline {
+  margin-top: 0.55rem;
+  background: #fafbff;
+  border-color: #dce1f5;
+}
+
+.mc-panel--modal {
+  width: min(100%, 560px);
+  max-height: min(85dvh, 660px);
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.25);
+  padding: 1.25rem 1.35rem;
+}
+
+.mc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mc-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.mc-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #eef0ff;
+  color: #4255ff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.mc-title {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--foreground, #1a1f36);
+}
+
+.mc-sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted-foreground, #64748b);
+  margin-top: 2px;
+}
+
+.mc-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground, #64748b);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mc-close:hover {
+  background: rgba(99, 102, 241, 0.12);
+  color: #4255ff;
+}
+
+.mc-loading,
+.mc-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted-foreground, #64748b);
+  padding: 0.5rem 0.25rem;
+}
+
+.mc-error {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.84rem;
+}
+
+.mc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  max-height: 360px;
+}
+
+.mc-panel--modal .mc-list {
+  max-height: 55dvh;
+}
+
+.mc-item {
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--card, #ffffff);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.mc-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+}
+
+.mc-vol-title {
+  font-weight: 700;
+  color: #4f46e5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-page-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mc-sentence {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--foreground, #111827);
+  word-break: break-word;
+}
+
+.mc-hit {
+  background: #fef08a;
+  color: #854d0e;
+  border-radius: 4px;
+  padding: 0 3px;
+  font-weight: 800;
+}
+
+.mc-item-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mc-open-btn {
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  border: 1.5px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+.mc-open-btn:hover:not(:disabled) {
+  background: #4255ff;
+  border-color: #4255ff;
+  color: #ffffff;
+}
+.mc-open-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mc-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ql-card-border, #e2e6f0);
+  background: var(--ql-surface-soft, #f5f7fc);
+  color: var(--ql-card-text, #1a1f36);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.mc-dock-btn:hover {
+  border-color: var(--ql-accent, #4255ff);
+  color: var(--ql-accent, #4255ff);
+  background: var(--ql-accent-pale, #eef0ff);
+}
+
+.dark .mc-panel,
+.dark .mc-item {
+  background: #1a2234;
+  border-color: #2e3b56;
+  color: #f1f5f9;
+}
+.dark .mc-panel--inline {
+  background: #131a29;
+  border-color: #2e3b56;
+}
+.dark .mc-badge {
+  background: rgba(101, 117, 255, 0.2);
+  color: #a5b4fc;
+}
+.dark .mc-vol-title {
+  color: #a5b4fc;
+}
+.dark .mc-page-pill {
+  background: #131a29;
+  color: #cbd5e1;
+}
+.dark .mc-hit {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fde68a;
+}
+.dark .mc-open-btn {
+  background: rgba(101, 117, 255, 0.18);
+  border-color: rgba(129, 140, 248, 0.45);
+  color: #c7d2fe;
+}
+.dark .mc-open-btn:hover:not(:disabled) {
+  background: #5566ff;
+  border-color: #5566ff;
+  color: #ffffff;
+}
+
+
+/* Tabs & Video Audio Clip Embed inside MangaContextPanel */
+.mc-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+.mc-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.mc-tab--active {
+  background: #ffffff;
+  color: #4255ff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.mc-tab-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(66, 85, 255, 0.12);
+  color: inherit;
+  font-size: 0.72rem;
+}
+.mc-item-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mc-tts-btn {
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+.mc-tts-btn:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.mc-page-pill--video {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.mc-clip-embed {
+  margin-top: 0.55rem;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #090d16;
+  border: 1px solid #2e3b56;
+}
+.mc-clip-embed iframe,
+.mc-clip-embed video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+.dark .mc-tabs {
+  background: #131a29;
+  border-color: #2e3b56;
+}
+.dark .mc-tab {
+  color: #94a3b8;
+}
+.dark .mc-tab--active {
+  background: #232f4b;
+  color: #a5b4fc;
+}
+.dark .mc-tts-btn {
+  background: #131a29;
+  border-color: #2e3b56;
+  color: #cbd5e1;
+}
+.dark .mc-page-pill--video {
+  background: rgba(139, 92, 246, 0.24);
+  color: #ddd6fe;
+}

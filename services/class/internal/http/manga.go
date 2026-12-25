@@ -67,6 +67,10 @@ func (h *Handler) mangaRouter(w http.ResponseWriter, r *http.Request) {
 		h.mangaCollection(w, r, uid)
 		return
 	}
+	if len(parts) == 1 && parts[0] == "search" && r.Method == http.MethodGet {
+		h.searchMangaSentences(w, r, uid)
+		return
+	}
 	if len(parts) == 1 && parts[0] == "inspect" && r.Method == http.MethodPost {
 		var in struct {
 			HTMLSource string `json:"htmlSource"`

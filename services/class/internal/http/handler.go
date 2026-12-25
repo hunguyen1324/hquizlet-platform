@@ -87,6 +87,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// Class CRUD
 	mux.HandleFunc("GET /v1/classes", h.listClasses)
 	mux.HandleFunc("POST /v1/classes", h.createClass)
+	mux.HandleFunc("GET /v1/classes/videos/search", h.searchClassVideoSubtitles)
 	mux.HandleFunc("/v1/classes/", h.classRouter)
 	mux.HandleFunc("/v1/media", h.mediaRouter)
 	mux.HandleFunc("/v1/media/", h.mediaRouter)

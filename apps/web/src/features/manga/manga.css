@@ -1242,3 +1242,27 @@ dialog.manga-settings {
     transition: none;
   }
 }
+
+
+/* Highlighted OCR speech bubble when jumping from a Flashcard / Vocabulary context link */
+@keyframes manga-region-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 0 18px rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.95), 0 0 28px rgba(245, 158, 11, 0.7);
+  }
+}
+.manga-region--highlight {
+  background: rgba(254, 243, 199, 0.42) !important;
+  border: 2.5px solid #f59e0b !important;
+  border-radius: 6px;
+  z-index: 4;
+  animation: manga-region-pulse 1.8s ease-in-out infinite;
+}
+.manga-region--highlight > span {
+  opacity: 1 !important;
+  background: rgba(255, 251, 235, 0.94);
+  color: #1f2937;
+  border-radius: 4px;
+}

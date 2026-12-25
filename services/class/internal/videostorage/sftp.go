@@ -203,11 +203,13 @@ func (s *SFTP) dial(ctx context.Context) (*pooledSFTP, error) {
 		return nil, err
 	}
 	sshClient := ssh.NewClient(cc, chans, reqs)
-	client, err := sftp.NewClient(
-		sshClient,
-		sftp.UseConcurrentReads(true),
-		sftp.MaxConcurrentRequestsPerFile(64),
-	)
+	opts := []sftp.ClientOption{}
+	if s.images {
+		// Sequential full-file reads (manga pages) benefit from concurrent pipelining;
+		// video streams rely on Seek/ReadAt (HTTP Range & ZIP HLS central directory).
+		opts = append(opts, sftp.UseConcurrentReads(true), sftp.MaxConcurrentRequestsPerFile(64))
+	}
+	client, err := sftp.NewClient(sshClient, opts...)
 	stop()
 	if err != nil {
 		sshClient.Close()

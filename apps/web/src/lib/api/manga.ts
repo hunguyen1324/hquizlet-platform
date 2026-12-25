@@ -20,6 +20,21 @@ export type MangaPagesMetaResponse = {
   volumeId: number;
   pages: Array<{ index: number; page: MangaPage; revision: number }>;
 };
+export type MangaSentenceMatch = {
+  volumeId: number;
+  classId: number;
+  title: string;
+  volume: string;
+  pageIndex: number;
+  pageNumber: number;
+  blockIndex: number;
+  sentence: string;
+  box: [number, number, number, number];
+};
+export type MangaSearchResponse = {
+  query: string;
+  matches: MangaSentenceMatch[];
+};
 export type MangaVolume = {
   id: number;
   ownerId: number;
@@ -69,6 +84,8 @@ export const mangaApi = {
     }),
   list: (token: string, classId?: number) =>
     apiFetch<MangaVolume[]>("/v1/manga", token, {}, { classId }),
+  search: (token: string, q: string, limit = 12, signal?: AbortSignal) =>
+    apiFetch<MangaSearchResponse>("/v1/manga/search", token, { signal }, { q, limit }),
   inspect: (token: string, htmlSource: string, sourceName: string) =>
     apiFetch<HTMLInspection>("/v1/manga/inspect", token, {
       method: "POST",

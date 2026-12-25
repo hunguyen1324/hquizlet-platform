@@ -579,6 +579,7 @@ export function ClassDetail({
               members={members}
               canManage={can("class-content:UploadVideo")}
               canUpload={can("class-content:UploadVideo")}
+              canDelete={can("class-video:Delete")}
               canManageAudience={can("class-video:ManageAudience")}
               canSetCategory={can("class-video:Update")}
               canEditSubtitles={can("class-video:Update")}

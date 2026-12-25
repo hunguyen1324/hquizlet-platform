@@ -12,11 +12,12 @@ const modes: {
 }[] = [{ key: 'shadowing', name: 'Shadowing', icon: '▣' }, { key: 'pronunciation', name: 'Phát âm', icon: '♩' }, { key: 'listening', name: 'Luyện nghe', icon: '♬' }, { key: 'exercise', name: 'Bài tập', icon: '▤' }];
 const blank = (): VideoSubtitleResult => ({ original: null, translation: null, availableTracks: [] });
 const languages = [['ja', '日本語'], ['en', 'English'], ['vi', 'Tiếng Việt'], ['ko', '한국어'], ['zh', '中文'], ['fr', 'Français'], ['de', 'Deutsch'], ['es', 'Español']];
-export function YouTubeLearningDialog({ video, classId, token, canEditSubtitles, onClose }: {
+export function YouTubeLearningDialog({ video, classId, token, canEditSubtitles, initialTime, onClose }: {
     video: ClassVideo;
     classId: number;
     token: string;
     canEditSubtitles: boolean;
+    initialTime?: number;
     onClose: () => void;
 }) {
     const dialog = useRef<HTMLDialogElement>(null), playerMount = useRef<HTMLDivElement>(null), player = useRef<YouTubePlayer>();
@@ -59,7 +60,13 @@ export function YouTubeLearningDialog({ video, classId, token, canEditSubtitles,
             if (id !== requestID.current || !alive.current)
                 return;
             setData(result);
-            setFocus(0);
+            const loadedCues = result.original?.cues || [];
+            if (typeof initialTime === 'number' && initialTime > 0 && loadedCues.length > 0) {
+                const matchIdx = loadedCues.findIndex(c => c.end >= initialTime - 0.3);
+                setFocus(matchIdx >= 0 ? matchIdx : 0);
+            } else {
+                setFocus(0);
+            }
             setSearch('');
             setRepeat(false);
             setNotice(result.message || '');
@@ -98,7 +105,7 @@ export function YouTubeLearningDialog({ video, classId, token, canEditSubtitles,
             playerMount.current.replaceChildren(mount);
             instance = new api.Player(mount, { host: 'https://www.youtube-nocookie.com', videoId: video.youtubeId, playerVars: { origin: location.origin, controls: 1, rel: 0, playsinline: 1, cc_load_policy: 1, autoplay: 0 }, events: {
                     onReady: event => { if (disposed)
-                        return; player.current = event.target; setReady(true); event.target.getIframe().title = video.title; event.target.getIframe().referrerPolicy = 'strict-origin-when-cross-origin'; const available = event.target.getAvailablePlaybackRates().filter(r => r > 0 && r <= 2); setRates(available.length ? available : [1]); },
+                        return; player.current = event.target; setReady(true); event.target.getIframe().title = video.title; event.target.getIframe().referrerPolicy = 'strict-origin-when-cross-origin'; const available = event.target.getAvailablePlaybackRates().filter(r => r > 0 && r <= 2); setRates(available.length ? available : [1]); if (typeof initialTime === 'number' && initialTime > 0) { event.target.seekTo(initialTime, true); event.target.playVideo(); } },
                     onStateChange: event => { if (disposed)
                         return; setPlaying(event.data === 1); if (event.data === 0 && repeatRef.current) {
                         const target = cuesRef.current[focusRef.current];

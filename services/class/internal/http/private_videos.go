@@ -256,7 +256,7 @@ func verifyVideoTicket(secret []byte, raw string, now time.Time) (videoTicket, e
 	if err = json.Unmarshal(body, &ticket); err != nil {
 		return ticket, err
 	}
-	if ticket.UserID <= 0 || ticket.ClassID <= 0 || ticket.VideoID <= 0 || ticket.Expires <= now.Unix() || ticket.Expires > now.Add(videoTicketTTL).Unix() {
+	if ticket.UserID <= 0 || ticket.ClassID <= 0 || ticket.VideoID <= 0 || ticket.Expires <= now.Unix() || ticket.Expires > now.Add(videoTicketTTL+5*time.Second).Unix() {
 		return ticket, errors.New("expired or invalid video ticket")
 	}
 	return ticket, nil

@@ -17,6 +17,7 @@ import { repetitionApi, repetitionKey, type Rating } from "./spacedRepetitionApi
 import "./learning.css";
 import { KanjiGraph } from "../kanji/KanjiGraph";
 import { KanjiTools, kanjiCharacters } from "../kanji/KanjiTools";
+import { MangaContextPanel } from "../vocab/MangaContextPanel";
 
 /** Detect spoken language so Japanese/Vietnamese/English cards pronounce cleanly. */
 function detectSpeechLang(text: string): string {
@@ -73,6 +74,7 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
   const completionTriggered = React.useRef(false);
   const touchStartX = React.useRef<number | null>(null);
   const [showSettings, setShowSettings] = React.useState(false);
+  const [showMangaContext, setShowMangaContext] = React.useState(false);
   const [fcSettings, setFcSettings] = React.useState<FlashcardsSettings>({
     startFromDefinition: false,
     autoPlay: false,
@@ -703,15 +705,32 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
         />
       </div>
 
-      {/* ── Contextual Kanji helper dock (cleanly below card, never overlapping) ── */}
-      {hasKanji && (
+      {/* ── Contextual Kanji & Manga helper dock (cleanly below card, never overlapping) ── */}
+      {(hasKanji || token) && (
         <div className="ql-kanji-dock">
-          <span className="ql-kanji-dock-label">Công cụ Kanji</span>
+          <span className="ql-kanji-dock-label">{hasKanji ? "Kanji & Ngữ cảnh" : "Ngữ cảnh"}</span>
           <div className="ql-kanji-dock-tools">
-            <KanjiTools term={current.term} />
-            <KanjiGraph term={current.term} cards={cards} studySetId={studySetId} />
+            {hasKanji && <KanjiTools term={current.term} />}
+            {hasKanji && <KanjiGraph term={current.term} cards={cards} studySetId={studySetId} />}
+            {token && current.term.trim() && (
+              <button
+                type="button"
+                className="mc-dock-btn"
+                onClick={() => setShowMangaContext(true)}
+              >
+                📖 Truyện &amp; Video
+              </button>
+            )}
           </div>
         </div>
+      )}
+
+      {showMangaContext && (
+        <MangaContextPanel
+          term={current.term}
+          variant="modal"
+          onClose={() => setShowMangaContext(false)}
+        />
       )}
 
       {allSeen && (

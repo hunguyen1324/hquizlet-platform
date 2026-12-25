@@ -144,7 +144,7 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
     const isFormOpen =
         (canManage && mode === "upload") ||
         (showInlineUploadTrigger && showUploadForm) ||
-        ((canManage || canManageAudience) && mode === "permissions" && editing);
+        ((canManage || canManageAudience) && Boolean(editing));
     return <div className="tab-content class-videos">
     <div className="class-section-heading">
       <div>
@@ -268,30 +268,70 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
         </button>
         {video.processingState === "processing" && <VideoProcessingProgress video={video}/>}
         {video.processingState === "failed" && <span role="status">Xử lý thất bại. Hãy xóa và tải lại video.</span>}
-        {(canManage || canDelete || canManageAudience) && mode === "permissions" && <>
-          <span className="class-audience-badge">{video.audience === "all" ? "Cả lớp" : `${video.viewerIds.length} người được chọn`}</span>
-          {(canManage || canManageAudience) && <button className="ghost-button" disabled={busy} onClick={() => { setShowUploadForm(false); setEditing(video.id); setCategory(video.category || ""); setSource(video.source === "sftp" ? "sftp" : "youtube"); setInput({ title: video.title, url: video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "", audience: video.audience, viewerIds: video.viewerIds }); }}>Sửa / Quyền xem</button>}
-          {canDelete && <button className="danger-button" disabled={busy} onClick={async () => {
-                                if (!token || !confirm("Xóa video khỏi lớp?"))
-                                    return;
-                                setBusy(true);
-                                setError("");
-                                try {
-                                    await classVideoApi.remove(token, classId, video.id);
-                                    if (editing === video.id) {
-                                        setEditing(undefined);
-                                        setInput(emptyInput);
-                                    }
-                                    await refresh();
-                                }
-                                catch (err) {
-                                    setError(err instanceof Error ? err.message : "Không xóa được video");
-                                }
-                                finally {
-                                    setBusy(false);
-                                }
-                            }}>Xóa</button>}
-        </>}
+        {(canManage || canDelete || canManageAudience) && (
+          <div className="video-card-admin-bar">
+            {mode === "permissions" && (
+              <span className="class-audience-badge">
+                {video.audience === "all" ? "Cả lớp" : `${video.viewerIds.length} người được chọn`}
+              </span>
+            )}
+            <div className="video-card-admin-actions">
+              {(canManage || canManageAudience) && (
+                <button
+                  type="button"
+                  className="ghost-button small"
+                  disabled={busy}
+                  onClick={() => {
+                    setShowUploadForm(false);
+                    setEditing(video.id);
+                    setCategory(video.category || "");
+                    setSource(video.source === "sftp" ? "sftp" : "youtube");
+                    setInput({
+                      title: video.title,
+                      url: video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "",
+                      audience: video.audience,
+                      viewerIds: video.viewerIds,
+                    });
+                  }}
+                >
+                  {mode === "permissions" ? "Sửa / Quyền xem" : "Sửa"}
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="danger-button small"
+                  disabled={busy}
+                  aria-label={`Xóa video: ${video.title}`}
+                  onClick={async () => {
+                    if (!token || !confirm(`Xóa video "${video.title}" khỏi lớp?`))
+                      return;
+                    setBusy(true);
+                    setError("");
+                    setSuccess("");
+                    try {
+                      await classVideoApi.remove(token, classId, video.id);
+                      if (editing === video.id) {
+                        setEditing(undefined);
+                        setInput(emptyInput);
+                      }
+                      await refresh();
+                      setSuccess("Đã xóa video khỏi lớp.");
+                    }
+                    catch (err) {
+                      setError(err instanceof Error ? err.message : "Không xóa được video");
+                    }
+                    finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Xóa
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </li>)}
     </ul></section>)}
     </>}

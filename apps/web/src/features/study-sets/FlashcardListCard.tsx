@@ -1,5 +1,7 @@
 import React from "react";
 import type { Flashcard } from "../../types";
+import { useAuth } from "../auth/AuthContext";
+import { MangaContextPanel } from "../vocab/MangaContextPanel";
 
 type Props = {
   card: Flashcard;
@@ -19,7 +21,9 @@ function speakTerm(text: string) {
 }
 
 export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Props) {
+  const { token } = useAuth();
   const [expanded, setExpanded] = React.useState(false);
+  const [showManga, setShowManga] = React.useState(false);
   const hasExtra = Boolean(
     card.imageUrl || card.exampleSentence || card.hintExplanation,
   );
@@ -32,6 +36,21 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
           <div className="sd-fc-row-sep" aria-hidden />
           <div className="sd-fc-row-def">{card.definition}</div>
           <div className="sd-fc-row-actions">
+            {token && card.term.trim() && (
+              <button
+                type="button"
+                className={`sd-audio-btn${showManga ? " active" : ""}`}
+                onClick={() => setShowManga((v) => !v)}
+                title="Xem câu trong truyện & âm thanh video chứa từ này"
+                aria-label={`Xem câu trong truyện và video cho "${card.term}"`}
+                aria-expanded={showManga}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+              </button>
+            )}
             <button
               type="button"
               className="sd-audio-btn"
@@ -111,6 +130,13 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
               </div>
             )}
           </div>
+        )}
+        {showManga && (
+          <MangaContextPanel
+            term={card.term}
+            variant="inline"
+            onClose={() => setShowManga(false)}
+          />
         )}
       </article>
 

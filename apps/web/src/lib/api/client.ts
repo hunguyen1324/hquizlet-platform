@@ -376,7 +376,26 @@ export const classStudySetApi = {
 
 export type ClassVideo = { category?: string; id: number; title: string; youtubeId: string; source?: "youtube" | "sftp"; sizeBytes?: number; processingState?: "ready" | "processing" | "failed"; processingPercent?: number | null; processingStage?: "queued" | "preparing" | "encoding" | "storing" | "ready" | "failed"; audience: "all" | "selected"; viewerIds: number[] };
 export type ClassVideoInput = { title: string; url: string; audience: "all" | "selected"; viewerIds: number[] };
+export type VideoSubtitleMatch = {
+  videoId: number;
+  classId: number;
+  className: string;
+  title: string;
+  source: "youtube" | "sftp";
+  youtubeId?: string;
+  kind: string;
+  language: string;
+  start: number;
+  end: number;
+  text: string;
+};
+export type VideoSubtitleSearchResponse = {
+  query: string;
+  matches: VideoSubtitleMatch[];
+};
 export const classVideoApi = {
+  searchSubtitles: (token: string, q: string, limit = 12, signal?: AbortSignal): Promise<VideoSubtitleSearchResponse> =>
+    apiFetch("/v1/classes/videos/search", token, { signal }, { q, limit }),
   setCategory: (token: string, classId: number, id: number, category: string): Promise<void> => apiFetch(`/v1/classes/${classId}/videos/${id}/category`, token, { method: "PUT", body: JSON.stringify({ category }) }),
   upload: async (token: string, classId: number, input: ClassVideoInput, file: File, onProgress?: (percent: number) => void): Promise<ClassVideo> => {
     if (file.size <= 0 || file.size > 1024 * 1024 * 1024) throw new Error("Video phải có dung lượng từ 1 byte đến 1 GiB.");

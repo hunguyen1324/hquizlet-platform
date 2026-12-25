@@ -73,6 +73,12 @@ function MangaCover({
     </div>
   );
 }
+export type MangaHighlightTarget = {
+  pageIndex: number;
+  blockIndex: number;
+  term?: string;
+};
+
 export function MangaLibrary({
   classId,
   canCreate = true,
@@ -89,7 +95,9 @@ export function MangaLibrary({
     [busy, setBusy] = useState(false),
     [imports, setImports] = useState<MangaImport[]>([]),
     [opened, setOpened] = useState<MangaVolume>(),
+    [deepLinkTarget, setDeepLinkTarget] = useState<MangaHighlightTarget | undefined>(),
     [settings, setSettings] = useState<MangaVolume>();
+  const deepLinkConsumed = useRef(false);
   const [selectedKey, setSelectedKey] = useState(""),
     [search, setSearch] = useState(""),
     [importOpen, setImportOpen] = useState(false),
@@ -144,6 +152,38 @@ export function MangaLibrary({
       prepareID.current++;
     };
   }, [token, classId]);
+  // Deep-link support: /manga?volume=<id>&page=<index>&block=<index>&q=<term>
+  useEffect(() => {
+    if (deepLinkConsumed.current || loading || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const volId = Number(params.get("volume"));
+    if (!Number.isInteger(volId) || volId < 1) return;
+    deepLinkConsumed.current = true;
+    const pageRaw = Number(params.get("page"));
+    const blockRaw = Number(params.get("block"));
+    const term = params.get("q") ?? undefined;
+    const target: MangaHighlightTarget | undefined =
+      Number.isInteger(pageRaw) && pageRaw >= 0
+        ? {
+            pageIndex: pageRaw,
+            blockIndex: Number.isInteger(blockRaw) && blockRaw >= 0 ? blockRaw : -1,
+            term,
+          }
+        : undefined;
+    const localVol = volumes.find((v) => v.id === volId);
+    if (localVol) {
+      setDeepLinkTarget(target);
+      setOpened(localVol);
+    } else if (token) {
+      mangaApi
+        .detail(token, volId)
+        .then((res) => {
+          setDeepLinkTarget(target);
+          setOpened(res.volume);
+        })
+        .catch(() => {});
+    }
+  }, [loading, volumes, token]);
   useEffect(() => {
     if (importOpen) folder.current?.setAttribute("webkitdirectory", "");
   }, [importOpen]);
@@ -805,11 +845,19 @@ export function MangaLibrary({
           key={opened.id}
           token={token}
           volume={opened}
+          initialPage={deepLinkTarget?.pageIndex}
+          highlightTarget={deepLinkTarget}
           volumeOptions={readerSeries?.volumes.filter(
             (v) => v.status === "ready",
           )}
-          onSelectVolume={(v) => setOpened(v)}
-          onClose={() => setOpened(undefined)}
+          onSelectVolume={(v) => {
+            setDeepLinkTarget(undefined);
+            setOpened(v);
+          }}
+          onClose={() => {
+            setDeepLinkTarget(undefined);
+            setOpened(undefined);
+          }}
         />
       )}
     </section>
@@ -821,6 +869,7 @@ function MangaImage({
   protectedIndices,
   onSelect,
   vocabMode,
+  highlightBlockIndex,
   version,
 }: {
   cache: MangaPageCache;
@@ -828,6 +877,7 @@ function MangaImage({
   protectedIndices: Set<number>;
   onSelect: (index: number, data: MangaPageResponse, block: number) => void;
   vocabMode: boolean;
+  highlightBlockIndex?: number;
   version: number;
 }) {
   const [entry, setEntry] = useState<CachedMangaPage | undefined>(() => cache.get(index));
@@ -897,11 +947,12 @@ function MangaImage({
           height: `${((b.box[3] - b.box[1]) / data.page.img_height) * 100}%`,
         };
         const joined = b.lines.join("\n");
+        const isHighlighted = highlightBlockIndex !== undefined && highlightBlockIndex === i;
         if (vocabMode) {
           return (
             <div
               key={i}
-              className="manga-region manga-region--vocab"
+              className={`manga-region manga-region--vocab${isHighlighted ? " manga-region--highlight" : ""}`}
               data-manga-page={index + 1}
               data-manga-block-text={joined}
               style={boxStyle}
@@ -916,7 +967,7 @@ function MangaImage({
         return (
           <button
             key={i}
-            className="manga-region"
+            className={`manga-region${isHighlighted ? " manga-region--highlight" : ""}`}
             aria-label={`Xem chữ OCR trang ${index + 1}, khối ${i + 1}`}
             onClick={() => onSelect(index, data, i)}
             style={boxStyle}
@@ -935,12 +986,16 @@ export function MangaReader({
   onClose,
   volumeOptions,
   onSelectVolume,
+  initialPage,
+  highlightTarget,
 }: {
   token: string;
   volume: MangaVolume;
   onClose: () => void;
   volumeOptions?: MangaVolume[];
   onSelectVolume?: (volume: MangaVolume) => void;
+  initialPage?: number;
+  highlightTarget?: MangaHighlightTarget;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -959,6 +1014,14 @@ export function MangaReader({
     return () => observer.disconnect();
   }, []);
   const [index, setIndex] = useState(() => {
+      if (
+        typeof initialPage === "number" &&
+        Number.isInteger(initialPage) &&
+        initialPage >= 0 &&
+        initialPage < volume.pageCount
+      ) {
+        return initialPage;
+      }
       const n = Number(localStorage.getItem(`manga-page-${volume.id}`));
       return Number.isInteger(n) && n >= 0 && n < volume.pageCount ? n : 0;
     }),
@@ -977,7 +1040,11 @@ export function MangaReader({
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0),
     [vocabMode, setVocabMode] = useState(false),
-    [vocabBanner, setVocabBanner] = useState("");
+    [vocabBanner, setVocabBanner] = useState(() =>
+      highlightTarget?.term
+        ? `Đang xem ngữ cảnh từ "${highlightTarget.term}" · Trang ${highlightTarget.pageIndex + 1}`
+        : "",
+    );
   const pageCache = useMemo(
     () => new MangaPageCache(token, volume.id),
     [token, volume.id],
@@ -1334,6 +1401,11 @@ export function MangaReader({
                   index={index + i}
                   protectedIndices={visibleIndices}
                   vocabMode={vocabMode}
+                  highlightBlockIndex={
+                    highlightTarget && highlightTarget.pageIndex === index + i
+                      ? highlightTarget.blockIndex
+                      : undefined
+                  }
                   version={version}
                   onSelect={(n, data, block) => {
                     if (busy || !safeLeave()) return;
