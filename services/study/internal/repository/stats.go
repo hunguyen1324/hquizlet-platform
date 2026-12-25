@@ -80,18 +80,27 @@ func (r *StatsRepository) Totals(ctx context.Context, userID int64, from time.Ti
 	return sessionsTotal, sessionsInRange, cardsInRange, correctInRange, nil
 }
 
-// DueCards counts cards whose most recent attempt was incorrect ("thẻ cần ôn").
+// DueCards counts distinct cards needing review ("thẻ cần ôn"):
+// both cards whose SM-2 spaced_repetition due_at <= now() AND cards whose most recent
+// learning attempt was incorrect.
 func (r *StatsRepository) DueCards(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := r.db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM (
-			SELECT DISTINCT ON (lcr.flashcard_id) lcr.correct
-			FROM learning_card_results lcr
-			JOIN learning_sessions ls ON ls.id = lcr.session_id
-			WHERE ls.user_id = $1
-			ORDER BY lcr.flashcard_id, ls.created_at DESC
-		) latest
-		WHERE latest.correct = false`,
+			SELECT s.flashcard_id
+			FROM spaced_repetition s
+			JOIN flashcards f ON f.id = s.flashcard_id
+			WHERE s.user_id = $1 AND s.due_at <= now()
+			UNION
+			SELECT latest.flashcard_id FROM (
+				SELECT DISTINCT ON (lcr.flashcard_id) lcr.flashcard_id, lcr.correct
+				FROM learning_card_results lcr
+				JOIN learning_sessions ls ON ls.id = lcr.session_id
+				WHERE ls.user_id = $1
+				ORDER BY lcr.flashcard_id, ls.created_at DESC
+			) latest
+			WHERE latest.correct = false
+		) due_cards`,
 		userID,
 	).Scan(&n)
 	return n, err

@@ -16,6 +16,10 @@ export type MangaPageResponse = {
   page: MangaPage;
   revision: number;
 };
+export type MangaPagesMetaResponse = {
+  volumeId: number;
+  pages: Array<{ index: number; page: MangaPage; revision: number }>;
+};
 export type MangaVolume = {
   id: number;
   ownerId: number;
@@ -98,6 +102,10 @@ export const mangaApi = {
     }>(path(id), token),
   page: (token: string, id: number, index: number, signal?: AbortSignal) =>
     apiFetch<MangaPageResponse>(`${path(id)}/pages/${index}`, token, {
+      signal,
+    }),
+  pagesMeta: (token: string, id: number, signal?: AbortSignal) =>
+    apiFetch<MangaPagesMetaResponse>(`${path(id)}/pages-meta`, token, {
       signal,
     }),
   upload: async (

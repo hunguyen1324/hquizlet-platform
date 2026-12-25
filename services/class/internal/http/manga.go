@@ -2,8 +2,10 @@ package http
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -159,6 +161,10 @@ func (h *Handler) mangaRouter(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 2 && parts[1] == "export.html" && r.Method == http.MethodGet {
 		h.exportMangaHTML(w, r, v)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "pages-meta" && r.Method == http.MethodGet {
+		h.getMangaPagesMeta(w, r, v)
 		return
 	}
 	if r.Method != http.MethodGet && ((r.Method == http.MethodDelete && !v.CanDelete) || (r.Method != http.MethodDelete && !v.CanEdit && !(v.Status == "importing" && v.OwnerID == uid && v.ClassID > 0 && h.hasClassAction(r, v.ClassID, "class-manga:Create")))) {
@@ -362,6 +368,79 @@ func (h *Handler) mangaRouter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, 200, map[string]any{"page": p, "revision": revision})
+}
+
+type mangaPageMetaItem struct {
+	Index    int        `json:"index"`
+	Page     manga.Page `json:"page"`
+	Revision int        `json:"revision"`
+}
+
+// getMangaPagesMeta returns all OCR metadata blocks for a volume in a single
+// gzip-compressed, ETag-cached response — eliminating per-page metadata requests.
+func (h *Handler) getMangaPagesMeta(w http.ResponseWriter, r *http.Request, v mangaVolume) {
+	rows, err := h.db.QueryContext(r.Context(),
+		`SELECT page_index, img_width, img_height, blocks_json, revision
+		 FROM manga_pages
+		 WHERE volume_id=$1
+		 ORDER BY page_index`, v.ID)
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	defer rows.Close()
+
+	items := make([]mangaPageMetaItem, 0, v.PageCount)
+	hasher := sha256.New()
+	fmt.Fprintf(hasher, "vol:%d:", v.ID)
+	for rows.Next() {
+		var item mangaPageMetaItem
+		var raw []byte
+		if err = rows.Scan(&item.Index, &item.Page.Width, &item.Page.Height, &raw, &item.Revision); err != nil {
+			writeServiceError(w, r, err)
+			return
+		}
+		if json.Unmarshal(raw, &item.Page.Blocks) != nil {
+			WriteError(w, 500, "Dữ liệu OCR bị lỗi")
+			return
+		}
+		fmt.Fprintf(hasher, "%d:%d;", item.Index, item.Revision)
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+
+	etag := fmt.Sprintf(`"manga-meta-%d-%x"`, v.ID, hasher.Sum(nil)[:8])
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.Header().Add("Vary", "Accept-Encoding")
+	if match := r.Header.Get("If-None-Match"); match != "" && strings.Contains(match, etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+
+	payload, err := json.Marshal(map[string]any{
+		"volumeId": v.ID,
+		"pages":    items,
+	})
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") && len(payload) > 512 {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(http.StatusOK)
+		gz := gzip.NewWriter(w)
+		_, _ = gz.Write(payload)
+		_ = gz.Close()
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(payload)
 }
 func (h *Handler) mangaCollection(w http.ResponseWriter, r *http.Request, uid int64) {
 	classID, _ := strconv.ParseInt(r.URL.Query().Get("classId"), 10, 64)

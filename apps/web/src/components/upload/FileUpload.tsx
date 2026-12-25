@@ -7,6 +7,7 @@ import {
   validateFile,
   type UploadType,
 } from "../../lib/api/files";
+import { optimizeUploadImage } from "../../lib/image/optimizeUploadImage";
 
 type UploadState = "idle" | "selecting" | "uploading" | "confirming" | "done" | "error";
 
@@ -40,8 +41,12 @@ export function FileUpload({
 
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const rawFile = e.target.files?.[0];
+      if (!rawFile) return;
+
+      // Auto-resize (max 1600px) & convert JPEG/PNG to WebP before validation/upload
+      const maxDim = uploadType === "avatar" ? 512 : 1600;
+      const file = await optimizeUploadImage(rawFile, { maxDimension: maxDim, quality: 0.85 });
 
       // Client-side validation
       const validationError = validateFile(uploadType, file);

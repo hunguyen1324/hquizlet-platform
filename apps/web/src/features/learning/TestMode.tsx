@@ -15,6 +15,7 @@ import { ViewerWatermark } from "../../components/learning/ViewerWatermark";
 import { checkWrittenAnswer } from "./answerDiff";
 import { speakCardText, stopSpeechAudio } from "./speechAudio";
 import { WrittenDiffFeedback } from "./WrittenDiffFeedback";
+import { loadTestSettings, saveTestSettings } from "./learningPrefs";
 import "./learning.css";
 
 type Props = { cards: Flashcard[]; studySetId: number; title?: string };
@@ -322,8 +323,14 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
     ignoreParentheses: true,
   };
 
-  const [settings, setSettings] = React.useState<TestSettings>(defaultSettings);
+  const [settings, setSettings] = React.useState<TestSettings>(() => loadTestSettings(cards.length));
+  const [activeQuestionId, setActiveQuestionId] = React.useState<number | null>(null);
   const [showSettings, setShowSettings] = React.useState(true);
+
+  function applyTestSettings(next: TestSettings) {
+    setSettings(next);
+    saveTestSettings(next);
+  }
   const [questions, setQuestions] = React.useState<TestItem[]>([]);
   const [answers, setAnswers] = React.useState<Record<number, AnswerState>>({});
   const [writtenInputs, setWrittenInputs] = React.useState<Record<number, string>>({});
@@ -340,6 +347,44 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
   const ignoreParens = settings.ignoreParentheses ?? true;
 
   React.useEffect(() => () => stopSpeechAudio(), []);
+
+  // Keyboard shortcuts in Test: 1-4 picks MCQ on active question, R replays audio.
+  React.useEffect(() => {
+    if (!started || result || showSettings || questions.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+
+      const activeQ =
+        questions.find((q) => q.flashcardId === activeQuestionId) ??
+        questions.find((q) => !answers[q.flashcardId]) ??
+        questions[0];
+      if (!activeQ) return;
+
+      if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        void speakCardText(activeQ.questionText, { token });
+        return;
+      }
+      if (
+        activeQ.questionType === "multipleChoice" &&
+        !answers[activeQ.flashcardId] &&
+        !submitted &&
+        ["1", "2", "3", "4"].includes(e.key)
+      ) {
+        const idx = Number(e.key) - 1;
+        const choice = activeQ.choices[idx];
+        if (choice !== undefined) {
+          e.preventDefault();
+          chooseMC(activeQ, choice, idx);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   /* ── Build questions khi settings thay đổi ── */
   React.useEffect(() => {
@@ -426,7 +471,7 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
             title={title}
             onClose={() => setShowSettings(false)}
             onChange={(next) => {
-              setSettings(next);
+              applyTestSettings(next);
               setStartedAt(new Date());
               setStarted(true);
               setShowSettings(false);
@@ -696,7 +741,7 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
           onChange={(s) => {
             setShowSettings(false);
             setStartedAt(new Date());
-            setSettings(s);
+            applyTestSettings(s);
             setAnswers({});
             setWrittenInputs({});
             setWrittenFeedback({});
@@ -734,6 +779,11 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
           </button>
         </div>
 
+        <p className="ql-kbd-hint" aria-hidden="true">
+          <span><kbd>1–4</kbd> Chọn đáp án trắc nghiệm (câu đang chọn)</span>
+          <span><kbd>R</kbd> Nghe lại phát âm</span>
+        </p>
+
         <div className="test-question-list">
           {questions.map((q, qIndex) => {
             const ans = answers[q.flashcardId];
@@ -741,7 +791,12 @@ export function TestMode({ cards, studySetId, title = "Học phần" }: Props) {
             const isAudio = q.questionType === "audio";
 
             return (
-              <section key={q.flashcardId} className="test-question-block">
+              <section
+                key={q.flashcardId}
+                className="test-question-block"
+                onClick={() => setActiveQuestionId(q.flashcardId)}
+                onFocus={() => setActiveQuestionId(q.flashcardId)}
+              >
                 <div className="test-question-header">
                   <div className="test-question-header-left">
                     <span>{isAudio ? "Âm thanh" : settings.askTerm ? "Thuật ngữ" : "Định nghĩa"}</span>

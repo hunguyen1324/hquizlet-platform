@@ -1,7 +1,7 @@
 // LearnMode — written + multiple-choice + true/false + audio + diff highlight + full options
 import React from "react";
 import { useAuth } from "../auth/AuthContext";
-import { quizApi, type QuizGeneratedItem } from "../../lib/api/client";
+import { apiFetch, quizApi, type QuizGeneratedItem } from "../../lib/api/client";
 import type { Flashcard } from "./types";
 import type { CardResult } from "./progressContract";
 import { LearningEmptyState } from "../../components/learning/LearningEmptyState";
@@ -10,7 +10,6 @@ import { ProgressSaveStatus } from "./ProgressSaveStatus";
 import { useQuizGeneration } from "./useQuizGeneration";
 import {
   LearnSettingsDialog,
-  defaultLearnSettings,
   type AnswerWithOption,
   type LearnQuestionType,
   type LearnSettings,
@@ -20,6 +19,8 @@ import { ViewerWatermark } from "../../components/learning/ViewerWatermark";
 import { checkWrittenAnswer } from "./answerDiff";
 import { WrittenDiffFeedback } from "./WrittenDiffFeedback";
 import { speakCardText, stopSpeechAudio } from "./speechAudio";
+import { loadLearnSettings, saveLearnSettings } from "./learningPrefs";
+import { orderLearnItems, requeueWithMicroSpacing } from "./smartOrdering";
 import "./learning.css";
 
 type Props = { cards: Flashcard[]; studySetId: number };
@@ -93,9 +94,39 @@ export function LearnMode({ cards, studySetId }: Props) {
   const generation = useQuizGeneration(studySetId, "learn", Math.min(cards.length, 100));
   const { status: saveStatus, onSessionComplete, reset: resetSave } = useProgressSave({ studySetId, mode: "learn" });
 
-  const [settings, setSettings] = React.useState<LearnSettings>(() => defaultLearnSettings(cards.length));
+  const [settings, setSettings] = React.useState<LearnSettings>(() => loadLearnSettings(cards.length));
+  const [srsPriority, setSrsPriority] = React.useState<{ dueCardIds: number[]; weakCardIds: number[] }>({
+    dueCardIds: [],
+    weakCardIds: [],
+  });
   const [showSettings, setShowSettings] = React.useState(false);
   const [restartKey, setRestartKey] = React.useState(0);
+
+  // Fetch SM-2 due & weak card IDs so LearnMode surfaces urgent cards first.
+  React.useEffect(() => {
+    if (!token || !studySetId) return;
+    let active = true;
+    apiFetch<{ dueCardIds?: number[]; weakCardIds?: number[] }>(
+      `/v1/study-sets/${studySetId}/spaced-repetition`,
+      token,
+    )
+      .then((res) => {
+        if (!active) return;
+        setSrsPriority({
+          dueCardIds: Array.isArray(res.dueCardIds) ? res.dueCardIds : [],
+          weakCardIds: Array.isArray(res.weakCardIds) ? res.weakCardIds : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, studySetId, restartKey]);
+
+  function applySettings(nextSettings: LearnSettings) {
+    setSettings(nextSettings);
+    saveLearnSettings(nextSettings);
+  }
   const [queue, setQueue] = React.useState<number[]>([]);
   const [prevStack, setPrevStack] = React.useState<{ queueSnapshot: number[]; answersSnapshot: Record<number, AnswerState> }[]>([]);
   const [answers, setAnswers] = React.useState<Record<number, AnswerState>>({});
@@ -124,7 +155,13 @@ export function LearnMode({ cards, studySetId }: Props) {
 
   const items = React.useMemo((): PreparedLearnItem[] => {
     const filtered = settings.starredOnly ? rawItems.filter((x) => x.starred) : rawItems;
-    const sliced = filtered.slice(0, Math.max(1, settings.perSession));
+    const prioritized = orderLearnItems(filtered, {
+      dueCardIds: srsPriority.dueCardIds,
+      weakCardIds: srsPriority.weakCardIds,
+      prioritizeSrs: settings.prioritizeSrs,
+      kanjiGraphMode: settings.kanjiGraphMode,
+    });
+    const sliced = prioritized.slice(0, Math.max(1, settings.perSession));
     const pool = rawItems.map((x) => ({
       flashcardId: x.flashcardId,
       term: x.term ?? "",
@@ -177,7 +214,7 @@ export function LearnMode({ cards, studySetId }: Props) {
         tfIsTrue: tfDisplayDef === correctAnswer,
       };
     });
-  }, [rawItems, settings, cardLookup]);
+  }, [rawItems, settings, cardLookup, srsPriority]);
 
   React.useEffect(() => {
     if (items.length) {
@@ -344,7 +381,8 @@ export function LearnMode({ cards, studySetId }: Props) {
     if (!current || feedback === null) return;
     stopSpeechAudio();
     setPrevStack((s) => [...s.slice(-4), { queueSnapshot: [...queue], answersSnapshot: { ...answers } }]);
-    const nextQueue = feedback ? queue.slice(1) : [...queue.slice(1), currentIndex];
+    // Short-term Leitner micro-spacing: reinsert missed cards 3 slots ahead instead of the very end.
+    const nextQueue = feedback ? queue.slice(1) : requeueWithMicroSpacing(queue, 3);
     setQueue(nextQueue);
     setInput("");
     setWrongSubmitted("");
@@ -405,6 +443,62 @@ export function LearnMode({ cards, studySetId }: Props) {
     if (!keepGeneration) generation.regenerate();
   }
 
+  const useMcq = Boolean(current && current.questionType === "multipleChoice" && current.choices.length >= 2);
+  const useTF = Boolean(current && current.questionType === "trueFalse");
+  const useWritten = Boolean(current && (current.questionType === "written" || current.questionType === "audio"));
+  const awaitingRetype = Boolean(useWritten && feedback === false && settings.requireRetype);
+
+  // Keyboard shortcuts: 1-4 for MCQ (1/2 for T/F), R replay audio, H toggle hint, Enter next.
+  React.useEffect(() => {
+    if (!current || done || showSettings) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target?.isContentEditable);
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "r") {
+        e.preventDefault();
+        playPromptAudio();
+        return;
+      }
+      if (key === "h" && settings.showHints && current.hintExplanation) {
+        e.preventDefault();
+        setShowHintBox((v) => !v);
+        return;
+      }
+      if (e.key === "Enter" && feedback !== null && !awaitingRetype) {
+        e.preventDefault();
+        next();
+        return;
+      }
+      if (feedback === null && !submitting) {
+        if (useMcq && ["1", "2", "3", "4"].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const choice = current.choices[idx];
+          if (choice !== undefined) {
+            e.preventDefault();
+            chooseMcq(choice);
+          }
+          return;
+        }
+        if (useTF && (e.key === "1" || key === "t")) {
+          e.preventDefault();
+          chooseTF(true);
+          return;
+        }
+        if (useTF && (e.key === "2" || key === "f")) {
+          e.preventDefault();
+          chooseTF(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   /* ── Guard states ── */
   if (cards.length < 2) {
     return <LearningEmptyState message="Cần ít nhất 2 thẻ để học." hint="Thêm thẻ trong phần 'Sửa thẻ'." />;
@@ -436,7 +530,7 @@ export function LearnMode({ cards, studySetId }: Props) {
           <button
             type="button"
             className="secondary-button"
-            onClick={() => { setSettings((s) => ({ ...s, starredOnly: false })); restart(true); }}
+            onClick={() => { applySettings({ ...settings, starredOnly: false }); restart(true); }}
           >
             Học tất cả thẻ
           </button>
@@ -497,7 +591,7 @@ export function LearnMode({ cards, studySetId }: Props) {
             totalCards={cards.length}
             starredCount={starredCount}
             onClose={() => setShowSettings(false)}
-            onChange={(s) => { setSettings(s); setShowSettings(false); restart(true); }}
+            onChange={(s) => { applySettings(s); setShowSettings(false); restart(true); }}
           />
         )}
       </div>
@@ -512,11 +606,6 @@ export function LearnMode({ cards, studySetId }: Props) {
       </div>
     );
   }
-
-  const useMcq = current.questionType === "multipleChoice" && current.choices.length >= 2;
-  const useTF = current.questionType === "trueFalse";
-  const useWritten = current.questionType === "written" || current.questionType === "audio";
-  const awaitingRetype = useWritten && feedback === false && settings.requireRetype;
 
   return (
     <div className="learn-mode learn-mode--quizlet">
@@ -747,6 +836,13 @@ export function LearnMode({ cards, studySetId }: Props) {
           </button>
         )}
       </div>
+
+      <p className="ql-kbd-hint" aria-hidden="true">
+        <span><kbd>1–4</kbd> Chọn đáp án</span>
+        <span><kbd>R</kbd> Nghe lại</span>
+        {settings.showHints && <span><kbd>H</kbd> Gợi ý</span>}
+        <span><kbd>Enter</kbd> Tiếp theo</span>
+      </p>
     </div>
   );
 }

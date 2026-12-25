@@ -1,4 +1,4 @@
-import { mangaApi, type MangaPageResponse } from "../../lib/api/manga";
+import { mangaApi, type MangaPageResponse, type MangaPagesMetaResponse } from "../../lib/api/manga";
 
 export type CachedMangaPage = {
   page: MangaPageResponse;
@@ -8,11 +8,13 @@ export type CachedMangaPage = {
 
 type Fetchers = {
   page: (token: string, volumeId: number, index: number, signal?: AbortSignal) => Promise<MangaPageResponse>;
+  pagesMeta?: (token: string, volumeId: number, signal?: AbortSignal) => Promise<MangaPagesMetaResponse>;
   image: (token: string, volumeId: number, index: number, signal?: AbortSignal) => Promise<Blob>;
 };
 
 const defaultFetchers: Fetchers = {
   page: mangaApi.page,
+  pagesMeta: mangaApi.pagesMeta,
   image: mangaApi.image,
 };
 
@@ -65,6 +67,8 @@ export function buildPrefetchPlan(index: number, spread: number, pageCount: numb
 export class MangaPageCache {
   private entries = new Map<number, CachedMangaPage>();
   private inflight = new Map<number, Promise<CachedMangaPage>>();
+  private metaMap = new Map<number, MangaPageResponse>();
+  private metaPromise: Promise<void> | null = null;
   private totalBytes = 0;
   private disposed = false;
 
@@ -100,10 +104,50 @@ export class MangaPageCache {
   }
 
   updatePageData(index: number, page: MangaPageResponse) {
+    this.metaMap.set(index, page);
     const entry = this.entries.get(index);
     if (!entry) return;
     this.entries.delete(index);
     this.entries.set(index, { ...entry, page });
+  }
+
+  /**
+   * Fetches all OCR metadata for the volume in a single gzipped request so
+   * subsequent page loads only need to fetch the page image (50% fewer RTTs).
+   */
+  preloadMeta(signal?: AbortSignal): Promise<void> {
+    if (this.metaPromise) return this.metaPromise;
+    const fetcher = this.fetchers.pagesMeta;
+    if (!fetcher) return Promise.resolve();
+
+    this.metaPromise = fetcher(this.token, this.volumeId, signal)
+      .then((res) => {
+        if (this.disposed) return;
+        for (const item of res.pages ?? []) {
+          if (!this.metaMap.has(item.index)) {
+            this.metaMap.set(item.index, { page: item.page, revision: item.revision });
+          }
+        }
+      })
+      .catch(() => {
+        // Best-effort optimization: individual page loads fall back to /pages/{index}.
+      });
+    return this.metaPromise;
+  }
+
+  private async resolvePageMeta(index: number): Promise<MangaPageResponse> {
+    const preloaded = this.metaMap.get(index);
+    if (preloaded) return preloaded;
+    if (this.metaPromise) {
+      await this.metaPromise;
+      const hydrated = this.metaMap.get(index);
+      if (hydrated) return hydrated;
+    }
+    const fetched = await this.fetchers.page(this.token, this.volumeId, index);
+    if (!this.disposed) {
+      this.metaMap.set(index, fetched);
+    }
+    return fetched;
   }
 
   load(index: number, protectedIndices?: Set<number>): Promise<CachedMangaPage> {
@@ -114,7 +158,7 @@ export class MangaPageCache {
     if (existing) return existing;
 
     const promise = Promise.all([
-      this.fetchers.page(this.token, this.volumeId, index),
+      this.resolvePageMeta(index),
       this.fetchers.image(this.token, this.volumeId, index),
     ])
       .then(([page, blob]) => {
@@ -191,6 +235,8 @@ export class MangaPageCache {
     }
     this.entries.clear();
     this.inflight.clear();
+    this.metaMap.clear();
+    this.metaPromise = null;
     this.totalBytes = 0;
   }
 }

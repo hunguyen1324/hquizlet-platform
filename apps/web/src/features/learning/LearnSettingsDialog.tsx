@@ -17,6 +17,8 @@ export type LearnSettings = {
   audioOnly: boolean;
   playAudioBeforeAnswer: boolean;
   starredOnly: boolean;
+  prioritizeSrs: boolean;
+  kanjiGraphMode: boolean;
   ignoreParentheses: boolean;
   requireRetype: boolean;
 };
@@ -34,6 +36,8 @@ export function defaultLearnSettings(totalCards: number): LearnSettings {
     audioOnly: false,
     playAudioBeforeAnswer: false,
     starredOnly: false,
+    prioritizeSrs: true,
+    kanjiGraphMode: false,
     ignoreParentheses: true,
     requireRetype: true,
   };
@@ -208,7 +212,7 @@ export function LearnSettingsDialog({
                           key={c.value}
                           type="button"
                           aria-pressed={currentVal === c.value}
-                          className={currentVal === c.value ? "is-active" : ""}
+                          className={currentVal === c.value ? "active" : ""}
                           onClick={() => update({ [row.key]: c.value } as Partial<LearnSettings>)}
                         >
                           {c.label}
@@ -291,6 +295,34 @@ export function LearnSettingsDialog({
                 checked={local.starredOnly}
                 disabled={starredCount === 0}
                 onChange={(e) => update({ starredOnly: e.target.checked })}
+              />
+            </label>
+
+            <label className="learn-opt-switch-row">
+              <span>
+                <strong>Ưu tiên thẻ đến hạn &amp; thẻ yếu (SRS)</strong>
+                <small>Đưa các thẻ đến lịch ôn SM-2 hoặc hay sai lên đầu phiên học</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="study-switch"
+                checked={local.prioritizeSrs}
+                onChange={(e) => update({ prioritizeSrs: e.target.checked })}
+              />
+            </label>
+
+            <label className="learn-opt-switch-row">
+              <span>
+                <strong>Học theo Kanji Graph (Deep Learning)</strong>
+                <small>Gom nhóm các từ có cùng Kanji &quot;gốc&quot; mạnh nhất trong học phần</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="study-switch"
+                checked={local.kanjiGraphMode}
+                onChange={(e) => update({ kanjiGraphMode: e.target.checked })}
               />
             </label>
 

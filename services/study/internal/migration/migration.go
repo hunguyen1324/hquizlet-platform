@@ -314,4 +314,9 @@ var migrations = []string{
 	)`,
 	`CREATE INDEX IF NOT EXISTS quiz_question_attempts_set_user_idx ON quiz_question_attempts(study_set_id, user_id, correct)`,
 	`CREATE INDEX IF NOT EXISTS quiz_question_attempts_set_q_idx ON quiz_question_attempts(study_set_id, question_key)`,
+
+	// 026 – SM-2 Spaced Repetition ease factor & lapses tracking
+	`ALTER TABLE spaced_repetition ADD COLUMN IF NOT EXISTS ease_factor REAL NOT NULL DEFAULT 2.5`,
+	`ALTER TABLE spaced_repetition ADD COLUMN IF NOT EXISTS lapses INT NOT NULL DEFAULT 0`,
+	`CREATE INDEX IF NOT EXISTS spaced_repetition_user_due_idx ON spaced_repetition(user_id, due_at)`,
 }

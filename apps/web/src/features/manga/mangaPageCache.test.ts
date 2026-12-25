@@ -71,4 +71,35 @@ describe("MangaPageCache", () => {
     expect(cache.get(3)?.url).toBe("blob:keep-me");
     cache.clear();
   });
+
+  it("hydrates all OCR metadata via batch pagesMeta and avoids per-page JSON requests", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:batch");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+    const pageFetcher = vi.fn(async () => ({
+      page: { img_width: 800, img_height: 1200, blocks: [] },
+      revision: 99,
+    }));
+    const pagesMetaFetcher = vi.fn(async () => ({
+      volumeId: 11,
+      pages: [
+        { index: 0, page: { img_width: 800, img_height: 1200, blocks: [] }, revision: 1 },
+        { index: 1, page: { img_width: 800, img_height: 1200, blocks: [] }, revision: 2 },
+      ],
+    }));
+    const imageFetcher = vi.fn(async () => new Blob(["webp"], { type: "image/webp" }));
+
+    const cache = new MangaPageCache("tok", 11, {
+      fetchers: { page: pageFetcher, pagesMeta: pagesMetaFetcher, image: imageFetcher },
+    });
+
+    void cache.preloadMeta();
+    const [p0, p1] = await Promise.all([cache.load(0), cache.load(1)]);
+    expect(p0.page.revision).toBe(1);
+    expect(p1.page.revision).toBe(2);
+    expect(pagesMetaFetcher).toHaveBeenCalledTimes(1);
+    expect(pageFetcher).toHaveBeenCalledTimes(0);
+    expect(imageFetcher).toHaveBeenCalledTimes(2);
+    cache.clear();
+  });
 });

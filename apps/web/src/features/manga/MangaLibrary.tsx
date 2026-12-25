@@ -982,7 +982,14 @@ export function MangaReader({
     () => new MangaPageCache(token, volume.id),
     [token, volume.id],
   );
-  useEffect(() => () => pageCache.clear(), [pageCache]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void pageCache.preloadMeta(controller.signal);
+    return () => {
+      controller.abort();
+      pageCache.clear();
+    };
+  }, [pageCache]);
   const visibleIndices = useMemo(() => {
     const set = new Set<number>();
     const count = Math.min(spread, volume.pageCount - index);

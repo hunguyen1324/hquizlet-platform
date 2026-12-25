@@ -9,6 +9,7 @@ import { useProgressSave } from "./useProgressSave";
 import { useQuizGeneration } from "./useQuizGeneration";
 import { MatchEndScreen } from "./MatchEndScreen";
 import { ViewerWatermark } from "../../components/learning/ViewerWatermark";
+import { loadMatchPairCount, saveMatchPairCount } from "./learningPrefs";
 import "./learning.css";
 
 type Props = { cards: Flashcard[]; studySetId: number; title?: string; totalCount?: number; onExit?: () => void };
@@ -37,10 +38,10 @@ function getPairPresets(maxPairs: number): number[] {
 export function MatchMode({ cards, studySetId, title = "Học phần", totalCount }: Props) {
   const { token } = useAuth();
   const maxPairs = Math.min(cards.length, 20);
-  const defaultPairs = Math.min(maxPairs, 6);
+  const initialPairs = loadMatchPairCount(maxPairs);
 
-  const [pairCount, setPairCount] = React.useState(defaultPairs);
-  const [pairInput, setPairInput] = React.useState(String(defaultPairs));
+  const [pairCount, setPairCount] = React.useState(initialPairs);
+  const [pairInput, setPairInput] = React.useState(String(initialPairs));
   const generation = useQuizGeneration(studySetId, "match", pairCount);
   const { status: saveStatus, onSessionComplete, reset: resetSave } = useProgressSave({ studySetId, mode: "match" });
 
@@ -114,6 +115,7 @@ export function MatchMode({ cards, studySetId, title = "Học phần", totalCoun
     const clamped = Math.max(2, Math.min(maxPairs, Math.round(next)));
     setPairCount(clamped);
     setPairInput(String(clamped));
+    saveMatchPairCount(clamped);
   }
 
   function handlePairInputChange(raw: string) {
