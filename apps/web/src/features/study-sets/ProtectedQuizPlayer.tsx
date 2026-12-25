@@ -7,12 +7,16 @@ import "./quiz/quiz-player.css";
 import React from "react";
 
 import { useAuth } from "../auth/AuthContext";
+import { ViewerWatermark } from "../../components/learning/ViewerWatermark";
 import { mergeQuizView, protectedQuizApi, type ProtectedQuizPeek, type ProtectedQuizView, type QuizStart } from "../../lib/api/protectedQuiz";
 import { ApiError } from "../../lib/api/client";
+import { ExamBottomBar } from "./exam/ExamBottomBar";
 import { ExamQuestionLayout, CustomAudioPlayer } from "./exam/ExamQuestionLayout";
+import { ExamTopBar } from "./exam/ExamTopBar";
+import { QuestionNavigatorPanel } from "./exam/QuestionNavigatorPanel";
 import { RichTextContent } from "./exam/RichTextContent";
 import { ExamTimer } from "./exam/ExamTimer";
-import { PART_LABELS } from "./exam/toeic";
+import { PART_LABELS, isListeningPart } from "./exam/toeic";
 import {
   AnswerOption,
   QuestionGrid,
@@ -20,6 +24,7 @@ import {
   QuizPageSkeleton,
   QuizShell,
   QuizTopBar,
+  StatusPill,
   type OptionState,
   type SaveState,
 } from "./quiz-ui";
@@ -354,6 +359,8 @@ export function ProtectedQuizPlayer({
   function start(mode: QuizStart["mode"]) {
     setFlags([]);
     setAudienceResults({});
+    setReviewingSession(undefined);
+    setMuted(false);
     expirySubmitted.current = null;
     peekCache.current.clear();
     peekInFlight.current.clear();
@@ -623,7 +630,7 @@ export function ProtectedQuizPlayer({
 
   const timeWarning = !view.deadline || view.submitted ? "" : timeLeft <= 60 ? "Còn dưới 1 phút" : timeLeft <= 300 ? "Còn dưới 5 phút" : "";
 
-  if (view.layout === "default" && view.submitted && reviewingSession !== view.id) {
+  if (view.submitted && reviewingSession !== view.id) {
     return (
       <div className="quiz-player" {...contentProtection}>
         <QuizResult
@@ -632,6 +639,203 @@ export function ProtectedQuizPlayer({
           onRestart={() => { setFullscreenError(""); setView(null); }}
         />
       </div>
+    );
+  }
+
+  if (view.layout === "toeic") {
+    const lockAudio = view.mode === "exam" && !view.submitted;
+    const currentPart = view.manifest?.[view.currentIndex]?.part ?? 1;
+    const currentPartLabel = isListeningPart(currentPart) ? "Listening" : "Reading";
+    const partNums = manifest.filter((it) => it.part === currentPart).map((it) => it.questionNumber);
+    const questionRange =
+      partNums.length > 0
+        ? Math.min(...partNums) === Math.max(...partNums)
+          ? String(partNums[0])
+          : `${Math.min(...partNums)} - ${Math.max(...partNums)}`
+        : String(position);
+    const toeicResults = view.submitted ? manifest.map((_, i) => ({ isCorrect: view.results[i] ?? false })) : undefined;
+    const hasBanner = Boolean(fullscreenError || timeWarning || error || audioNotice);
+    const unansweredCount = Math.max(0, manifest.length - answeredCount);
+
+    return (
+      <section {...contentProtection} ref={shellRef} className="fixed inset-0 z-[130] flex flex-col bg-white text-zinc-900">
+        <ViewerWatermark />
+        <ExamTopBar
+          currentPart={currentPartLabel}
+          questionRange={questionRange}
+          totalQuestions={manifest.length}
+          answeredCount={answeredCount}
+          timeLeft={timeLeft}
+          showTimer={Boolean(view.deadline && !view.submitted)}
+          muted={lockAudio ? false : muted}
+          onVolumeChange={lockAudio ? undefined : () => setMuted((v) => !v)}
+          canSubmit={!view.submitted && !busy}
+          submitted={view.submitted}
+          fullscreen={fullscreen}
+          status={
+            <StatusPill
+              state={saveState}
+              onRetry={failedAnswer ? () => void answer(failedAnswer.index, failedAnswer.value) : undefined}
+            />
+          }
+          onExit={() => {
+            setFullscreenError("");
+            setView(null);
+          }}
+          onToggleFullscreen={() => void toggleFullscreen()}
+          onShowResult={() => setReviewingSession(undefined)}
+          onSubmit={() => setConfirmSubmit(true)}
+        />
+        {hasBanner && (
+          <div className="shrink-0 space-y-1 border-b border-zinc-200 bg-zinc-50 px-4 py-2">
+            {fullscreenError && <p role="status" className="qz-hint !m-0">{fullscreenError}</p>}
+            {timeWarning && (
+              <p className="qz-hint !m-0" role="status" aria-live="polite">
+                {timeWarning}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="qz-error !m-0">
+                {failedAnswer ? `Chưa lưu được câu ${view.manifest?.[failedAnswer.index]?.number ?? failedAnswer.index + 1} — ` : ""}
+                {error}
+                {failedAnswer && (
+                  <>
+                    {" "}
+                    <button type="button" className="qz-link" onClick={() => void answer(failedAnswer.index, failedAnswer.value)}>
+                      Thử lại
+                    </button>
+                  </>
+                )}
+                {!pageConfirmed && (
+                  <>
+                    {" "}
+                    <button type="button" className="qz-link" onClick={() => navigate(view.currentIndex)}>
+                      Tải lại câu
+                    </button>
+                  </>
+                )}
+                {timeLeft === 0 && view.deadline && !view.submitted && (
+                  <>
+                    {" "}
+                    <button type="button" className="qz-link" onClick={submit}>
+                      Thử nộp lại
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
+            {audioNotice}
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          {loadingPage ? (
+            <div className="flex h-full items-center justify-center p-6">
+              <div className="w-full max-w-2xl">
+                <QuizPageSkeleton />
+              </div>
+            </div>
+          ) : (
+            <ExamQuestionLayout
+              studySetId={studySetId}
+              group={group}
+              groupStart={view.page[0]?.index ?? 0}
+              answers={answers}
+              onAnswer={(flatIndex, value) => void answer(flatIndex, value)}
+              muted={lockAudio ? false : muted}
+              lockAudio={lockAudio}
+              instantFeedback={view.instant || view.submitted}
+              showExplanation={classDelivery?.showExplanation !== "never"}
+              readOnly={busy || view.submitted}
+              resultByIndex={view.results}
+            />
+          )}
+        </div>
+        <ExamBottomBar
+          isMarked={flags[view.currentIndex] ?? false}
+          showMark={!view.submitted}
+          onToggleMark={() =>
+            setFlags((old) => {
+              const next = [...old];
+              next[view.currentIndex] = !next[view.currentIndex];
+              return next;
+            })
+          }
+          onOpenNavigator={() => setNavigator(true)}
+          onPrev={() => navigate(view.currentIndex - 1)}
+          onNext={() => navigate(view.currentIndex + 1)}
+          canPrev={!busy && view.currentIndex > 0}
+          canNext={!busy && view.currentIndex < manifest.length - 1}
+        />
+        <QuestionNavigatorPanel
+          items={manifest}
+          currentIndex={view.currentIndex}
+          answers={answers}
+          flagged={flags}
+          results={toeicResults}
+          onNavigate={navigate}
+          isOpen={navigator}
+          onClose={() => setNavigator(false)}
+        />
+        {confirmSubmit && (
+          <div
+            className="fixed inset-0 z-[170] flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setConfirmSubmit(false)}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-label="Nộp bài"
+              className="w-full max-w-md rounded-2xl bg-white p-6 text-zinc-900 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-xl font-bold text-zinc-900">Nộp bài?</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                Bạn đã trả lời{" "}
+                <strong className="text-[#1a2744]">
+                  {answeredCount}/{manifest.length}
+                </strong>{" "}
+                câu
+                {unansweredCount > 0 && (
+                  <>
+                    , còn <strong className="text-amber-600">{unansweredCount} câu</strong> chưa trả lời
+                  </>
+                )}
+                . Sau khi nộp bài, bạn không thể thay đổi đáp án.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmSubmit(false)}
+                  className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
+                >
+                  Tiếp tục
+                </button>
+                {unansweredCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmSubmit(false);
+                      const next = manifest.findIndex((_, i) => view.answers[i] === undefined);
+                      if (next >= 0) navigate(next);
+                    }}
+                    className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
+                  >
+                    Đến câu chưa làm
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={submit}
+                  className="rounded-lg bg-[#ff8c00] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#e67e00] disabled:opacity-50"
+                >
+                  Xác nhận nộp bài
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+      </section>
     );
   }
 
@@ -730,27 +934,9 @@ export function ProtectedQuizPlayer({
 
       <div className="qz-body">
         {audioNotice}
-        {audioUrl && view.layout === "default" && <CustomAudioPlayer key={audioUrl} src={audioUrl} srtText={audioItem?.question.srtText} muted={false} />}
+        {audioUrl && <CustomAudioPlayer key={audioUrl} src={audioUrl} srtText={audioItem?.question.srtText} muted={false} />}
 
-        {view.layout === "toeic" ? (
-          <div className="qz-toeic">
-            <ExamQuestionLayout
-              studySetId={studySetId}
-              group={group}
-              groupStart={view.page[0]?.index ?? 0}
-              answers={answers}
-              onAnswer={(flatIndex, value) => void answer(flatIndex, value)}
-              muted={muted}
-              lockAudio={view.mode === "exam" && !view.submitted}
-              instantFeedback={view.instant || view.submitted}
-              readOnly={busy || view.submitted}
-              resultByIndex={view.results}
-            />
-            <button type="button" className="qz-btn qz-btn--ghost qz-btn--sm" onClick={() => setMuted((v) => !v)}>
-              {muted ? "Bật âm thanh" : "Tắt âm thanh"}
-            </button>
-          </div>
-        ) : loadingPage ? (
+        {loadingPage ? (
           <QuizPageSkeleton />
         ) : (
           view.page.map((item) => {

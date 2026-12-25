@@ -3,11 +3,12 @@
 import React from "react";
 import "./learning.css";
 
-export type QuestionTypeOption = "multipleChoice" | "written" | "trueFalse";
+export type QuestionTypeOption = "multipleChoice" | "written" | "trueFalse" | "audio";
 export type TestSettings = {
   limit: number;
   questionTypes: QuestionTypeOption[];
   askTerm: boolean; // true = hỏi term (hiện term, điền def)
+  ignoreParentheses?: boolean;
 };
 
 type Props = {
@@ -20,6 +21,7 @@ const TYPE_LABELS: Record<QuestionTypeOption, string> = {
   multipleChoice: "Trắc nghiệm",
   written: "Tự luận",
   trueFalse: "Đúng / Sai",
+  audio: "Âm thanh",
 };
 
 export function TestSettingsForm({ totalCards, onStart, onCancel }: Props) {
@@ -90,7 +92,7 @@ export function TestSettingsForm({ totalCards, onStart, onCancel }: Props) {
         {/* ── Loại câu hỏi ── */}
         <div className="tsf-section">
           <p className="tsf-section-title">Loại câu hỏi</p>
-          {(["multipleChoice", "written", "trueFalse"] as QuestionTypeOption[]).map((t) => (
+          {(["multipleChoice", "written", "trueFalse", "audio"] as QuestionTypeOption[]).map((t) => (
             <label key={t} className="ql-toggle-row">
               <span className="ql-toggle-label">{TYPE_LABELS[t]}</span>
               <span

@@ -363,16 +363,28 @@ func (s *SFTP) openAsset(ctx context.Context, key, name string) (File, error) {
 	if !segmentPattern.MatchString(name) {
 		return nil, errors.New("invalid HLS asset")
 	}
-	c, close, err := s.connect(ctx)
+	c, reused, done, err := s.acquire(ctx, false)
 	if err != nil {
 		return nil, err
 	}
 	f, err := c.Open(path.Join(dir, name))
 	if err != nil {
-		close()
+		done(os.IsNotExist(err))
+		if reused && !os.IsNotExist(err) && ctx.Err() == nil {
+			c, _, done, err = s.acquire(ctx, true)
+			if err != nil {
+				return nil, err
+			}
+			f, err = c.Open(path.Join(dir, name))
+			if err != nil {
+				done(os.IsNotExist(err))
+				return nil, err
+			}
+			return &remoteFile{File: f, done: done}, nil
+		}
 		return nil, err
 	}
-	return &remoteFile{f, close}, nil
+	return &remoteFile{File: f, done: done}, nil
 }
 func (s *SFTP) removeAssets(ctx context.Context, key string) error {
 	dir, err := s.assetDir(key)

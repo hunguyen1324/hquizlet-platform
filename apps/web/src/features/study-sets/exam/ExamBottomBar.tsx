@@ -6,6 +6,7 @@ export function ExamBottomBar({
   onNext,
   canPrev,
   canNext,
+  showMark = true,
 }: {
   isMarked: boolean;
   onToggleMark: () => void;
@@ -14,18 +15,23 @@ export function ExamBottomBar({
   onNext: () => void;
   canPrev: boolean;
   canNext: boolean;
+  showMark?: boolean;
 }) {
   return (
     <div className="flex h-14 shrink-0 items-center justify-between bg-[#1a2744] px-4">
-      <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-white">
-        <input
-          type="checkbox"
-          checked={isMarked}
-          onChange={onToggleMark}
-          className="size-4 cursor-pointer accent-[#ff8c00]"
-        />
-        Mark item for review
-      </label>
+      {showMark ? (
+        <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-white">
+          <input
+            type="checkbox"
+            checked={isMarked}
+            onChange={onToggleMark}
+            className="size-4 cursor-pointer accent-[#ff8c00]"
+          />
+          Mark item for review
+        </label>
+      ) : (
+        <div />
+      )}
       <div className="flex items-center gap-2">
         <button
           type="button"

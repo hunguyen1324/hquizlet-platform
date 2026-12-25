@@ -8,10 +8,11 @@ import type { ClassMember } from "../../types";
 import { useAuth } from "../auth/AuthContext";
 import { VideoProcessingProgress } from "./VideoProcessingProgress";
 const emptyInput: ClassVideoInput = { title: "", url: "", audience: "all", viewerIds: [] };
-export function ClassVideos({ classId, members, canManage, canDelete = false, canManageAudience = false, canSetCategory = canManage, canEditSubtitles = canSetCategory, mode = "videos" }: {
+export function ClassVideos({ classId, members, canManage, canUpload = false, canDelete = false, canManageAudience = false, canSetCategory = canManage, canEditSubtitles = canSetCategory, mode = "videos" }: {
     classId: number;
     members: ClassMember[];
     canManage: boolean;
+    canUpload?: boolean;
     canDelete?: boolean;
     canManageAudience?: boolean;
     canSetCategory?: boolean;
@@ -22,6 +23,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
     const [videos, setVideos] = useState<ClassVideo[]>([]);
     const [input, setInput] = useState<ClassVideoInput>(emptyInput);
     const [editing, setEditing] = useState<number>();
+    const [showUploadForm, setShowUploadForm] = useState(false);
     const [playing, setPlaying] = useState<ClassVideo>();
     const [playbackURL, setPlaybackURL] = useState("");
     const [source, setSource] = useState<"sftp" | "youtube">("sftp");
@@ -42,6 +44,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
     useEffect(() => {
         if (!busy) {
             setEditing(undefined);
+            setShowUploadForm(false);
             setInput(emptyInput);
             setCategory("");
             setPlaying(undefined);
@@ -137,12 +140,39 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
                 setOpeningId(undefined);
         }
     }
+    const showInlineUploadTrigger = canUpload && mode !== "upload";
+    const isFormOpen =
+        (canManage && mode === "upload") ||
+        (showInlineUploadTrigger && showUploadForm) ||
+        ((canManage || canManageAudience) && mode === "permissions" && editing);
     return <div className="tab-content class-videos">
-    <div className="class-section-heading"><div><h2>{mode === "upload" ? "Tải video lên lớp" : mode === "permissions" ? "Phân quyền video" : "Thư viện video"}</h2><p>Chia sẻ bài giảng, lưu lại kiến thức, học theo cách của bạn.</p></div><span className="class-section-icon" aria-hidden="true">▷</span></div>
+    <div className="class-section-heading">
+      <div>
+        <h2>{mode === "upload" ? "Tải video lên lớp" : mode === "permissions" ? "Quản lý & phân quyền video" : "Thư viện video"}</h2>
+        <p>Chia sẻ bài giảng, lưu lại kiến thức, học theo cách của bạn.</p>
+      </div>
+      {showInlineUploadTrigger ? (
+        <button
+          type="button"
+          className="primary-button"
+          onClick={() => {
+            setEditing(undefined);
+            setInput(emptyInput);
+            setCategory("");
+            setSource("sftp");
+            setShowUploadForm((open) => !open);
+          }}
+        >
+          {showUploadForm ? "Đóng biểu mẫu" : "+ Tải video"}
+        </button>
+      ) : (
+        <span className="class-section-icon" aria-hidden="true">▷</span>
+      )}
+    </div>
     <div className="class-video-notice"><span aria-hidden="true">ⓘ</span><p>Video tải lên chỉ dành cho thành viên được cấp quyền. Quyền riêng tư của video YouTube do YouTube quản lý.</p></div>
     {success && <p role="status">{success}</p>}
     {error && <p role="alert" className="error-message">{error}</p>}
-    {((canManage && mode === "upload") || ((canManage || canManageAudience) && mode === "permissions" && editing)) && <form className="class-compose class-video-form" onSubmit={async (event) => {
+    {isFormOpen && <form className="class-compose class-video-form" onSubmit={async (event) => {
                 event.preventDefault();
                 if (!token || busy)
                     return;
@@ -182,10 +212,11 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
                     setInput(emptyInput);
                     setCategory("");
                     setEditing(undefined);
+                    setShowUploadForm(false);
                     setFile(undefined);
                     setFileInputKey(k => k + 1);
                     await refresh();
-                    setSuccess("Đã lưu video. Bạn có thể xem tại tab Video và quản lý trong Cài đặt lớp.");
+                    setSuccess("Đã lưu video thành công.");
                 }
                 catch (err) {
                     setError(err instanceof Error ? err.message : "Không lưu được video");
@@ -213,7 +244,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
       {source === "sftp" && !editing && <small className="class-field-wide">Video sẽ được xử lý sau khi tải lên để sẵn sàng phát cho lớp.</small>}
       {busy && source === "sftp" && !editing && <progress className="class-field-wide" value={uploadProgress} max={100} aria-label="Tiến độ tải video"/>}
       <div className="class-form-actions class-field-wide"><button className="primary-button" disabled={busy}>{busy ? source === "sftp" && !editing ? uploadProgress === 100 ? "Đang hoàn tất tải lên..." : `Đang tải video... ${uploadProgress}%` : "Đang lưu..." : editing ? "Lưu thay đổi" : "+ Thêm video"}</button>
-        {editing && <button type="button" className="ghost-button" disabled={busy} onClick={() => { setEditing(undefined); setInput(emptyInput); setSource("sftp"); setCategory(""); }}>Hủy</button>}
+        {(editing || showUploadForm) && <button type="button" className="ghost-button" disabled={busy} onClick={() => { setEditing(undefined); setShowUploadForm(false); setInput(emptyInput); setSource("sftp"); setCategory(""); }}>Hủy</button>}
       </div>
     </form>}
     {mode !== "upload" && <>
@@ -239,7 +270,7 @@ export function ClassVideos({ classId, members, canManage, canDelete = false, ca
         {video.processingState === "failed" && <span role="status">Xử lý thất bại. Hãy xóa và tải lại video.</span>}
         {(canManage || canDelete || canManageAudience) && mode === "permissions" && <>
           <span className="class-audience-badge">{video.audience === "all" ? "Cả lớp" : `${video.viewerIds.length} người được chọn`}</span>
-          {(canManage || canManageAudience) && <button className="ghost-button" disabled={busy} onClick={() => { setEditing(video.id); setCategory(video.category || ""); setSource(video.source === "sftp" ? "sftp" : "youtube"); setInput({ title: video.title, url: video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "", audience: video.audience, viewerIds: video.viewerIds }); }}>Sửa / Quyền xem</button>}
+          {(canManage || canManageAudience) && <button className="ghost-button" disabled={busy} onClick={() => { setShowUploadForm(false); setEditing(video.id); setCategory(video.category || ""); setSource(video.source === "sftp" ? "sftp" : "youtube"); setInput({ title: video.title, url: video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "", audience: video.audience, viewerIds: video.viewerIds }); }}>Sửa / Quyền xem</button>}
           {canDelete && <button className="danger-button" disabled={busy} onClick={async () => {
                                 if (!token || !confirm("Xóa video khỏi lớp?"))
                                     return;

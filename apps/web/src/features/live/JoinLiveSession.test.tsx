@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { JoinLiveSession, describeJoinError, sanitizeJoinCode } from "./JoinLiveSession";
+import { HostLobby, buildLiveJoinUrl } from "./HostLobby";
 
 const noop = () => {};
 
@@ -61,5 +62,48 @@ describe("JoinLiveSession", () => {
       <JoinLiveSession onJoin={noop} loading initialCode="ABC123" />,
     );
     expect(markup).toContain("Đang vào phòng…");
+  });
+
+  it("renders a scannable QR code on the join screen with code prefill hint", () => {
+    const markup = renderToStaticMarkup(
+      <JoinLiveSession onJoin={noop} loading={false} initialCode="847985" />,
+    );
+    expect(markup).toContain("<svg");
+    expect(markup).toContain("Quét mã QR để tham gia");
+    expect(markup).toContain("Quét để điền sẵn mã 847985");
+  });
+});
+
+describe("HostLobby", () => {
+  it("renders Quizizz-style join guide, spaced game code, QR code, and Start button", () => {
+    const markup = renderToStaticMarkup(
+      <HostLobby
+        joinCode="847985"
+        sessionId={12}
+        participants={[
+          {
+            id: "1",
+            displayName: "Minh Anh",
+            totalScore: 0,
+            correctCount: 0,
+            totalResponseTimeMs: 0,
+            joinedAt: "2026-12-25T10:00:00Z",
+          },
+        ]}
+        onStart={noop}
+        onRefreshParticipants={noop}
+        loading={false}
+      />,
+    );
+    expect(markup).toContain("Hướng dẫn tham gia");
+    expect(markup).toContain("1. Sử dụng bất kỳ thiết bị nào để mở");
+    expect(markup).toContain("2. Nhập mã trò chơi");
+    expect(markup).toContain("8 4 7 9 8 5");
+    expect(markup).toContain("Chia sẻ");
+    expect(markup).toContain("BẮT ĐẦU");
+    expect(markup).toContain("Phóng to QR");
+    expect(markup).toContain("<svg");
+    expect(markup).toContain("Minh Anh");
+    expect(buildLiveJoinUrl("847985")).toContain("/live-quiz?code=847985");
   });
 });

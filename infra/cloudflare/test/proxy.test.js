@@ -36,3 +36,33 @@ test("proxy preserves upload and auth, overwrites secret and rewrites redirects"
     assert.equal(response.headers.get("Cache-Control"), "no-store");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("proxy preserves private browser caching only when Vary includes Authorization", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("img-bytes", {
+      status: 200,
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": "private, max-age=3600",
+        Vary: "Authorization",
+      },
+    });
+    const cached = await worker.fetch(new Request("https://app.workers.dev/api/v1/manga/1/pages/0/image", {
+      headers: { Authorization: "Bearer test" },
+    }), { UPSTREAM_ORIGIN: "https://backend.trycloudflare.com" });
+    assert.equal(cached.headers.get("Cache-Control"), "private, max-age=3600");
+
+    globalThis.fetch = async () => new Response("img-bytes", {
+      status: 200,
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+    const blocked = await worker.fetch(new Request("https://app.workers.dev/api/v1/manga/1/pages/0/image"), {
+      UPSTREAM_ORIGIN: "https://backend.trycloudflare.com",
+    });
+    assert.equal(blocked.headers.get("Cache-Control"), "no-store");
+  } finally { globalThis.fetch = originalFetch; }
+});

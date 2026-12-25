@@ -77,15 +77,15 @@ function dueBadgeInfo(dueAt?: string): { label: string; state: "overdue" | "soon
 type Tab =
   | "stream"
   | "modules"
-  | "study-sets"
+  | "materials"
   | "assignments"
-  | "videos"
-  | "documents"
-  | "manga"
-  | "members"
-  | "upload";
+  | "members";
 
-function TabIcon({ kind }: { kind: Tab }) {
+type MaterialKind = "study-sets" | "videos" | "documents" | "manga";
+
+type IconKind = Tab | MaterialKind;
+
+function TabIcon({ kind }: { kind: IconKind }) {
   switch (kind) {
     case "stream":
       return (
@@ -101,19 +101,19 @@ function TabIcon({ kind }: { kind: Tab }) {
           <polyline points="2 12 12 17 22 12" />
         </svg>
       );
+    case "materials":
+      return (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 3H20v19H6.5A2.5 2.5 0 0 1 4 19.5v-14A2.5 2.5 0 0 1 6.5 3Z" />
+          <path d="M8 7h8M8 11h5" />
+        </svg>
+      );
     case "videos":
       return (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="4" />
           <path d="m10 8 6 4-6 4z" />
-        </svg>
-      );
-    case "upload":
-      return (
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="17 8 12 3 7 8" />
-          <line x1="12" y1="3" x2="12" y2="15" />
         </svg>
       );
     case "assignments":
@@ -163,7 +163,7 @@ type Props = {
   classId: number;
   onBack: () => void;
   onEdit: (cls: ClassDetailType) => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   onStartLive?: () => void;
   onOpenSet?: (id: number) => void;
   onOpenDashboard?: () => void;
@@ -173,7 +173,6 @@ export function ClassDetail({
   classId,
   onBack,
   onEdit,
-  onDelete,
   onStartLive,
   onOpenSet,
   onOpenDashboard,
@@ -185,6 +184,7 @@ export function ClassDetail({
   const [setModes, setSetModes] = useState<Record<string, DeliveryConfig>>({});
   const [editingModeSetId, setEditingModeSetId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("stream");
+  const [material, setMaterial] = useState<MaterialKind>("study-sets");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actions, setActions] = useState<string[]>([]);
@@ -232,10 +232,18 @@ export function ClassDetail({
           ? classStudySetModes.list(token, classId).catch(() => ({} as Record<string, DeliveryConfig>))
           : Promise.resolve({} as Record<string, DeliveryConfig>),
       ]);
+      const availableMaterials: MaterialKind[] = [];
+      if (access.actions.includes("class-content:ReadStudySet")) availableMaterials.push("study-sets");
+      if (access.actions.includes("class-content:ViewVideo") || access.actions.includes("class-content:UploadVideo")) {
+        availableMaterials.push("videos");
+      }
+      if (access.actions.includes("class-document:Read")) availableMaterials.push("documents");
+      if (access.actions.includes("class-manga:Read")) availableMaterials.push("manga");
+
       const available: Tab[] = [];
       if (access.actions.includes("class-stream:Read")) available.push("stream");
       if (access.actions.includes("class-module:Read")) available.push("modules");
-      if (access.actions.includes("class-content:ReadStudySet")) available.push("study-sets");
+      if (availableMaterials.length > 0) available.push("materials");
       if (
         access.actions.includes("class-assignment:Read") ||
         access.actions.includes("class-assignment:Create") ||
@@ -245,13 +253,12 @@ export function ClassDetail({
       ) {
         available.push("assignments");
       }
-      if (access.actions.includes("class-content:ViewVideo")) available.push("videos");
-      if (access.actions.includes("class-document:Read")) available.push("documents");
-      if (access.actions.includes("class-manga:Read")) available.push("manga");
       if (access.actions.includes("class-member:List")) available.push("members");
-      if (access.actions.includes("class-content:UploadVideo")) available.push("upload");
 
-      setTab((current) => (available.includes(current) ? current : available[0] || "study-sets"));
+      setTab((current) => (available.includes(current) ? current : available[0] || "materials"));
+      setMaterial((current) =>
+        availableMaterials.includes(current) ? current : availableMaterials[0] || "study-sets",
+      );
       setCls(clsData);
       setMembers(membersData);
       setStudySets(studySetsData);
@@ -350,6 +357,38 @@ export function ClassDetail({
   const existingSetIds = new Set(studySets.map((s) => s.studySetId));
   const staffCount = members.filter((m) => m.role !== "student").length;
   const studentCount = members.filter((m) => m.role === "student").length;
+  const canOpenSettings =
+    can("class:Update") ||
+    can("class:Delete") ||
+    can("class:ResetInvite") ||
+    can("class-access:Manage") ||
+    can("class-content:UploadVideo") ||
+    can("class-video:Update") ||
+    can("class-video:Delete") ||
+    can("class-video:ManageAudience");
+
+  const materialTabs: { key: MaterialKind; label: string; count?: number }[] = [];
+  if (can("class-content:ReadStudySet")) {
+    materialTabs.push({ key: "study-sets", label: "Học phần", count: studySets.length });
+  }
+  if (can("class-content:ViewVideo") || can("class-content:UploadVideo")) {
+    materialTabs.push({ key: "videos", label: "Video" });
+  }
+  if (can("class-document:Read")) {
+    materialTabs.push({ key: "documents", label: "Tài liệu" });
+  }
+  if (can("class-manga:Read")) {
+    materialTabs.push({ key: "manga", label: "Truyện" });
+  }
+
+  function handleNavigateFromModule(nextTab: string) {
+    if (nextTab === "study-sets" || nextTab === "videos" || nextTab === "documents" || nextTab === "manga") {
+      setTab("materials");
+      setMaterial(nextTab);
+    } else if (nextTab === "assignments" || nextTab === "stream" || nextTab === "modules" || nextTab === "members") {
+      setTab(nextTab);
+    }
+  }
 
   return (
     <div className={`group-detail-page cls-theme-${theme}`}>
@@ -357,7 +396,7 @@ export function ClassDetail({
         ← Tất cả lớp học
       </button>
 
-      {/* ── Hero Banner (Quizlet + Wayground inspired) ── */}
+      {/* ── Streamlined Hero Banner ── */}
       <section className="group-detail-hero cls-hero">
         <div className="cls-hero-stripe" aria-hidden="true" />
         <div className="cls-hero-row">
@@ -376,32 +415,33 @@ export function ClassDetail({
             <div className="class-meta">
               <span>{cls.memberCount} thành viên</span>
               <span>{cls.studySetCount} học phần</span>
+              {can("class:ResetInvite") && cls.inviteCode && (
+                <button
+                  type="button"
+                  className="cls-code-chip"
+                  onClick={() => copyInvite("code")}
+                  title="Nhấn để sao chép mã tham gia lớp"
+                >
+                  {copiedType === "code" ? "✓ Đã sao chép" : `Mã lớp: ${cls.inviteCode}`}
+                </button>
+              )}
             </div>
           </div>
 
           <div className="class-detail-actions">
-            {can("class:ViewDashboard") && onOpenDashboard && (
-              <button className="ghost-button" onClick={onOpenDashboard}>
-                Báo cáo & Tiến độ
-              </button>
-            )}
             {can("live:Host") && onStartLive && (
               <button className="primary-button" onClick={onStartLive}>
                 ▶ Tổ chức Live
               </button>
             )}
-            {(can("class:Update") ||
-              can("class-access:Manage") ||
-              can("class-video:Update") ||
-              can("class-video:Delete") ||
-              can("class-video:ManageAudience")) && (
-              <button className="ghost-button" onClick={() => onEdit(cls)}>
-                ⚙ Cài đặt
+            {can("class:ViewDashboard") && onOpenDashboard && (
+              <button className="ghost-button" onClick={onOpenDashboard}>
+                Báo cáo
               </button>
             )}
-            {can("class:Delete") && (
-              <button className="danger-button" onClick={onDelete}>
-                Xóa lớp
+            {canOpenSettings && (
+              <button className="ghost-button" onClick={() => onEdit(cls)}>
+                ⚙ Cài đặt
               </button>
             )}
             {!isOwner && (
@@ -419,33 +459,6 @@ export function ClassDetail({
             )}
           </div>
         </div>
-
-        {/* ── Quick Share / Invite Strip ── */}
-        {can("class:ResetInvite") && cls.inviteCode && (
-          <div className="cls-invite-bar">
-            <div className="cls-invite-info">
-              <span className="cls-invite-label">Mã tham gia lớp</span>
-              <code className="group-code">{cls.inviteCode}</code>
-            </div>
-            <div className="cls-invite-actions">
-              <button
-                type="button"
-                className="ghost-button cls-btn-sm"
-                onClick={() => copyInvite("code")}
-              >
-                {copiedType === "code" ? "✓ Đã sao chép mã" : "Sao chép mã"}
-              </button>
-              <button
-                type="button"
-                className="ghost-button cls-btn-sm"
-                onClick={() => copyInvite("link")}
-              >
-                {copiedType === "link" ? "✓ Đã sao chép link" : "Sao chép link mời"}
-              </button>
-              <ClassInviteQr inviteCode={cls.inviteCode} />
-            </div>
-          </div>
-        )}
       </section>
 
       {error && (
@@ -454,10 +467,11 @@ export function ClassDetail({
         </p>
       )}
 
-      {/* ── Navigation Tabs ── */}
+      {/* ── Navigation Tabs (5 focused sections) ── */}
       <nav className="class-tabs" aria-label="Nội dung lớp học">
         {can("class-stream:Read") && (
           <button
+            type="button"
             aria-pressed={tab === "stream"}
             className={tab === "stream" ? "active" : ""}
             onClick={() => setTab("stream")}
@@ -468,6 +482,7 @@ export function ClassDetail({
         )}
         {can("class-module:Read") && (
           <button
+            type="button"
             aria-pressed={tab === "modules"}
             className={tab === "modules" ? "active" : ""}
             onClick={() => setTab("modules")}
@@ -476,18 +491,20 @@ export function ClassDetail({
             Chương học
           </button>
         )}
-        {can("class-content:ReadStudySet") && (
+        {materialTabs.length > 0 && (
           <button
-            aria-pressed={tab === "study-sets"}
-            className={tab === "study-sets" ? "active" : ""}
-            onClick={() => setTab("study-sets")}
+            type="button"
+            aria-pressed={tab === "materials"}
+            className={tab === "materials" ? "active" : ""}
+            onClick={() => setTab("materials")}
           >
-            <TabIcon kind="study-sets" />
-            Học phần <span className="class-tab-count">{studySets.length}</span>
+            <TabIcon kind="materials" />
+            Học liệu
           </button>
         )}
         {actions.some((a) => a.startsWith("class-assignment:")) && (
           <button
+            type="button"
             aria-pressed={tab === "assignments"}
             className={tab === "assignments" ? "active" : ""}
             onClick={() => setTab("assignments")}
@@ -496,54 +513,15 @@ export function ClassDetail({
             Bài tập
           </button>
         )}
-        {can("class-content:ViewVideo") && (
-          <button
-            aria-pressed={tab === "videos"}
-            className={tab === "videos" ? "active" : ""}
-            onClick={() => setTab("videos")}
-          >
-            <TabIcon kind="videos" />
-            Video
-          </button>
-        )}
-        {can("class-document:Read") && (
-          <button
-            aria-pressed={tab === "documents"}
-            className={tab === "documents" ? "active" : ""}
-            onClick={() => setTab("documents")}
-          >
-            <TabIcon kind="documents" />
-            Tài liệu
-          </button>
-        )}
-        {can("class-manga:Read") && (
-          <button
-            aria-pressed={tab === "manga"}
-            className={tab === "manga" ? "active" : ""}
-            onClick={() => setTab("manga")}
-          >
-            <TabIcon kind="manga" />
-            Truyện
-          </button>
-        )}
         {can("class-member:List") && (
           <button
+            type="button"
             aria-pressed={tab === "members"}
             className={tab === "members" ? "active" : ""}
             onClick={() => setTab("members")}
           >
             <TabIcon kind="members" />
             Thành viên <span className="class-tab-count">{members.length}</span>
-          </button>
-        )}
-        {can("class-content:UploadVideo") && (
-          <button
-            aria-pressed={tab === "upload"}
-            className={tab === "upload" ? "active" : ""}
-            onClick={() => setTab("upload")}
-          >
-            <TabIcon kind="upload" />
-            Tải video
           </button>
         )}
       </nav>
@@ -564,41 +542,65 @@ export function ClassDetail({
             classId={classId}
             actions={actions}
             onOpenSet={openClassStudySet}
-            onNavigateTab={(nextTab) => setTab(nextTab as Tab)}
+            onNavigateTab={handleNavigateFromModule}
           />
         </div>
       )}
 
-      {/* ── Other Feature Tabs ── */}
-      {((tab === "videos" && can("class-content:ViewVideo")) ||
-        (tab === "upload" && can("class-content:UploadVideo"))) && (
-        <ClassVideos
-          key={classId}
-          classId={classId}
-          members={members}
-          canManage={can("class-content:UploadVideo")}
-          canManageAudience={can("class-video:ManageAudience")}
-          canSetCategory={can("class-video:Update")}
-          canEditSubtitles={can("class-video:Update")}
-          mode={tab as "videos" | "upload"}
-        />
-      )}
-      {tab === "manga" && can("class-manga:Read") && (
-        <MangaLibrary key={classId} classId={classId} canCreate={can("class-manga:Create")} />
-      )}
-      {tab === "documents" && can("class-document:Read") && (
-        <ClassDocuments
-          key={classId}
-          classId={classId}
-          canManage={can("class-document:Create")}
-          canDelete={can("class-document:Delete")}
-          canUpdate={can("class-document:Update")}
-        />
-      )}
+      {/* ── Assignments Tab ── */}
       {tab === "assignments" && <ClassAssignments key={classId} classId={classId} actions={actions} />}
 
-      {/* ── Study Sets Tab (Quizlet-style picker + due date badges) ── */}
-      {tab === "study-sets" && (
+      {/* ── Unified Learning Materials Tab (Study Sets · Videos · Documents · Manga) ── */}
+      {tab === "materials" && materialTabs.length > 0 && (
+        <div className="cls-materials-wrap">
+          {materialTabs.length > 1 && (
+            <div className="cls-materials-bar" role="tablist" aria-label="Loại học liệu">
+              {materialTabs.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={material === item.key}
+                  className={material === item.key ? "is-active" : ""}
+                  onClick={() => setMaterial(item.key)}
+                >
+                  <TabIcon kind={item.key} />
+                  <span>{item.label}</span>
+                  {item.count !== undefined && <small>{item.count}</small>}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {material === "videos" && (can("class-content:ViewVideo") || can("class-content:UploadVideo")) && (
+            <ClassVideos
+              key={classId}
+              classId={classId}
+              members={members}
+              canManage={can("class-content:UploadVideo")}
+              canUpload={can("class-content:UploadVideo")}
+              canManageAudience={can("class-video:ManageAudience")}
+              canSetCategory={can("class-video:Update")}
+              canEditSubtitles={can("class-video:Update")}
+              mode={can("class-content:ViewVideo") ? "videos" : "upload"}
+            />
+          )}
+
+          {material === "manga" && can("class-manga:Read") && (
+            <MangaLibrary key={classId} classId={classId} canCreate={can("class-manga:Create")} />
+          )}
+
+          {material === "documents" && can("class-document:Read") && (
+            <ClassDocuments
+              key={classId}
+              classId={classId}
+              canManage={can("class-document:Create")}
+              canDelete={can("class-document:Delete")}
+              canUpdate={can("class-document:Update")}
+            />
+          )}
+
+          {material === "study-sets" && can("class-content:ReadStudySet") && (
         <div className="tab-content">
           <div className="class-section-heading">
             <div>
@@ -779,9 +781,11 @@ export function ClassDetail({
             />
           )}
         </div>
+          )}
+        </div>
       )}
 
-      {/* ── Members Tab (Search, Role Filter, Role Management) ── */}
+      {/* ── Members Tab (Search, Role Filter, Invite & Role Management) ── */}
       {tab === "members" && (
         <div className="tab-content">
           <div className="class-section-heading">
@@ -791,23 +795,53 @@ export function ClassDetail({
                 {members.length} thành viên ({staffCount} giáo viên/chủ lớp · {studentCount} học viên).
               </p>
             </div>
-            {can("class-member:Add") && (
+            {(can("class-member:Add") || can("class:ResetInvite")) && (
               <button
                 type="button"
                 className="primary-button"
                 onClick={() => setShowAddMember((v) => !v)}
               >
-                {showAddMember ? "Đóng" : "+ Thêm thành viên"}
+                {showAddMember ? "Đóng" : "+ Mời thành viên"}
               </button>
             )}
           </div>
 
-          {can("class-member:Add") && showAddMember && (
-            <AddMemberForm
-              classId={classId}
-              onAdded={() => void loadData()}
-              canAssignTeacher={can("class-member:UpdateRole")}
-            />
+          {showAddMember && (
+            <div className="cls-member-invite-stack">
+              {can("class:ResetInvite") && cls.inviteCode && (
+                <div className="class-compose cls-member-share-card">
+                  <div className="cls-member-share-copy">
+                    <h3>Chia sẻ mã hoặc mã QR</h3>
+                    <p>Học viên nhập mã hoặc quét QR để tự tham gia lớp. Đổi mã mời trong <strong>Cài đặt</strong>.</p>
+                    <div className="cls-invite-actions">
+                      <code className="group-code">{cls.inviteCode}</code>
+                      <button
+                        type="button"
+                        className="ghost-button cls-btn-sm"
+                        onClick={() => copyInvite("code")}
+                      >
+                        {copiedType === "code" ? "✓ Đã sao chép mã" : "Sao chép mã"}
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-button cls-btn-sm"
+                        onClick={() => copyInvite("link")}
+                      >
+                        {copiedType === "link" ? "✓ Đã sao chép link" : "Sao chép link mời"}
+                      </button>
+                    </div>
+                  </div>
+                  <ClassInviteQr inviteCode={cls.inviteCode} variant="card" />
+                </div>
+              )}
+              {can("class-member:Add") && (
+                <AddMemberForm
+                  classId={classId}
+                  onAdded={() => void loadData()}
+                  canAssignTeacher={can("class-member:UpdateRole")}
+                />
+              )}
+            </div>
           )}
 
           {members.length > 0 && (

@@ -40,6 +40,23 @@ type verifiedIdentity struct {
 var authCache = newTokenCache(60 * time.Second)
 var internalSigningKey = env("INTERNAL_SIGNING_KEY", "")
 
+// Tuned upstream HTTP client: Go's http.DefaultTransport defaults to
+// MaxIdleConnsPerHost=2, which causes TCP churn when serving parallel manga
+// spreads, prefetches, and concurrent users.
+var upstreamClient = &http.Client{
+	Transport: &http.Transport{
+		DialContext: (&net.Dialer{
+			Timeout:   10 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		MaxIdleConns:          256,
+		MaxIdleConnsPerHost:   64,
+		MaxConnsPerHost:       0,
+		IdleConnTimeout:       90 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	},
+}
+
 func signInternalIdentity(userID int64, role, platformRoles string, ts int64) string {
 	if internalSigningKey == "" {
 		return ""
@@ -256,7 +273,7 @@ func checkHealth(ctx context.Context, url string) string {
 	if err != nil {
 		return "offline"
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := upstreamClient.Do(req)
 	if err != nil {
 		return "offline"
 	}
@@ -519,7 +536,7 @@ func verifyIdentity(ctx context.Context, authTarget, authorization string) (veri
 		return identity, http.StatusBadGateway, err
 	}
 	req.Header.Set("Authorization", authorization)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := upstreamClient.Do(req)
 	if err != nil {
 		return identity, http.StatusBadGateway, err
 	}
@@ -643,7 +660,7 @@ func reverseProxy(target string) http.HandlerFunc {
 		req.Header.Set("X-Forwarded-For", clientIPFromRequest(r))
 		req.Header.Del("X-Real-IP")
 		req.Header.Set("X-Forwarded-Host", r.Host)
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := upstreamClient.Do(req)
 		if err != nil {
 			writeGatewayError(w, r, http.StatusBadGateway, "UPSTREAM_UNAVAILABLE", "upstream unavailable")
 			return

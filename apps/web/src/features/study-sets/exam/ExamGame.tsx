@@ -162,8 +162,7 @@ export function ExamGame({
   const unansweredCount = items.length - answeredCount;
 
   return (
-    <div {...contentProtection} className="fixed inset-0 z-[130] flex flex-col bg-white">
-      <button type="button" className="bg-[#1a2744] px-4 py-1 text-left text-sm text-white" onClick={onExit}>← Về chọn chế độ</button>
+    <div {...contentProtection} className="fixed inset-0 z-[130] flex flex-col bg-white text-zinc-900">
       <ExamTopBar
         currentPart={currentPartLabel}
         questionRange={questionRange}
@@ -172,6 +171,7 @@ export function ExamGame({
         timeLeft={timeLeft}
         showTimer={timerEnabled}
         muted={lockAudio ? false : isMuted}
+        onExit={onExit}
         onVolumeChange={lockAudio ? undefined : () => setIsMuted((m) => !m)}
         onSubmit={() => setShowConfirm(true)}
       />
@@ -182,7 +182,7 @@ export function ExamGame({
           groupStart={groupStart}
           answers={answers}
           onAnswer={handleAnswer}
-          muted={isMuted}
+          muted={lockAudio ? false : isMuted}
           lockAudio={lockAudio}
           instantFeedback={instantFeedback}
         />

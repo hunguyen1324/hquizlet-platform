@@ -39,11 +39,28 @@ type Config struct {
 	MaxConnections                         int
 }
 
+type pooledSFTP struct {
+	client   *sftp.Client
+	ssh      *ssh.Client
+	conn     net.Conn
+	lastUsed time.Time
+}
+
+func (p *pooledSFTP) close() {
+	_ = p.client.Close()
+	_ = p.ssh.Close()
+	_ = p.conn.Close()
+}
+
+const sftpIdleTTL = 90 * time.Second
+
 type SFTP struct {
 	images    bool
 	cfg       Config
 	sshConfig *ssh.ClientConfig
 	slots     chan struct{}
+	poolMu    sync.Mutex
+	idle      []*pooledSFTP
 }
 
 // Refresh a bounded I/O deadline so a hung remote server cannot hold every
@@ -128,41 +145,144 @@ func (s *SFTP) filename(key string) (string, error) {
 	return path.Join(s.cfg.Root, key), nil
 }
 
-// Each operation owns a bounded SSH connection. Cancellation closes the socket,
-// including blocked SFTP reads/writes; streams are never loaded into RAM in full.
-func (s *SFTP) connect(ctx context.Context) (*sftp.Client, func(), error) {
-	select {
-	case s.slots <- struct{}{}:
-	case <-ctx.Done():
-		return nil, nil, ctx.Err()
+func (s *SFTP) popIdle() *pooledSFTP {
+	now := time.Now()
+	s.poolMu.Lock()
+	defer s.poolMu.Unlock()
+	for len(s.idle) > 0 {
+		n := len(s.idle) - 1
+		p := s.idle[n]
+		s.idle[n] = nil
+		s.idle = s.idle[:n]
+		if now.Sub(p.lastUsed) > sftpIdleTTL {
+			p.close()
+			continue
+		}
+		return p
 	}
-	release := func() { <-s.slots }
-	conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port)))
+	return nil
+}
+
+func (s *SFTP) putIdle(p *pooledSFTP) {
+	p.lastUsed = time.Now()
+	s.poolMu.Lock()
+	if len(s.idle) >= s.cfg.MaxConnections {
+		s.poolMu.Unlock()
+		p.close()
+		return
+	}
+	s.idle = append(s.idle, p)
+	s.poolMu.Unlock()
+}
+
+// Close closes all idle pooled SSH/SFTP connections.
+func (s *SFTP) Close() error {
+	s.poolMu.Lock()
+	idle := s.idle
+	s.idle = nil
+	s.poolMu.Unlock()
+	for _, p := range idle {
+		p.close()
+	}
+	return nil
+}
+
+func (s *SFTP) dial(ctx context.Context) (*pooledSFTP, error) {
+	addr := net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port))
+	conn, err := (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "tcp", addr)
 	if err != nil {
-		release()
-		return nil, nil, err
+		return nil, err
 	}
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	handshakeTimer := time.AfterFunc(10*time.Second, func() { conn.Close() })
-	defer handshakeTimer.Stop()
-	cc, chans, reqs, err := ssh.NewClientConn(&idleConn{conn}, net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port)), s.sshConfig)
+	cc, chans, reqs, err := ssh.NewClientConn(&idleConn{conn}, addr, s.sshConfig)
+	handshakeTimer.Stop()
 	if err != nil {
 		stop()
 		conn.Close()
-		release()
-		return nil, nil, err
+		return nil, err
 	}
 	sshClient := ssh.NewClient(cc, chans, reqs)
-	client, err := sftp.NewClient(sshClient)
+	client, err := sftp.NewClient(
+		sshClient,
+		sftp.UseConcurrentReads(true),
+		sftp.MaxConcurrentRequestsPerFile(64),
+	)
+	stop()
 	if err != nil {
-		stop()
 		sshClient.Close()
-		release()
+		conn.Close()
+		return nil, err
+	}
+	if ctx.Err() != nil {
+		_ = client.Close()
+		_ = sshClient.Close()
+		_ = conn.Close()
+		return nil, ctx.Err()
+	}
+	return &pooledSFTP{client: client, ssh: sshClient, conn: conn, lastUsed: time.Now()}, nil
+}
+
+// acquire borrows a bounded pooled SSH/SFTP connection. Cancellation closes the
+// underlying socket immediately; healthy connections are returned to the pool
+// to avoid paying a full TCP+SSH handshake per manga page or video segment.
+func (s *SFTP) acquire(ctx context.Context, fresh bool) (*sftp.Client, bool, func(healthy bool), error) {
+	select {
+	case s.slots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, false, nil, ctx.Err()
+	}
+	releaseSlot := func() { <-s.slots }
+
+	var p *pooledSFTP
+	reused := false
+	if !fresh {
+		p = s.popIdle()
+		reused = p != nil
+	}
+	if p == nil {
+		var err error
+		p, err = s.dial(ctx)
+		if err != nil {
+			releaseSlot()
+			return nil, false, nil, err
+		}
+	}
+
+	var cancelled sync.Once
+	wasCancelled := false
+	stop := context.AfterFunc(ctx, func() {
+		cancelled.Do(func() {
+			wasCancelled = true
+			p.conn.Close()
+		})
+	})
+
+	var once sync.Once
+	done := func(healthy bool) {
+		once.Do(func() {
+			stopped := stop()
+			if healthy && stopped && !wasCancelled && ctx.Err() == nil {
+				// Clear deadlines before parking in the idle pool.
+				_ = p.conn.SetDeadline(time.Time{})
+				s.putIdle(p)
+			} else {
+				p.close()
+			}
+			releaseSlot()
+		})
+	}
+	return p.client, reused, done, nil
+}
+
+// Each operation owns a bounded SSH connection. Cancellation closes the socket,
+// including blocked SFTP reads/writes; streams are never loaded into RAM in full.
+func (s *SFTP) connect(ctx context.Context) (*sftp.Client, func(), error) {
+	client, _, done, err := s.acquire(ctx, false)
+	if err != nil {
 		return nil, nil, err
 	}
-	var once sync.Once
-	close := func() { once.Do(func() { stop(); conn.Close(); client.Close(); sshClient.Close(); release() }) }
-	return client, close, nil
+	return client, func() { done(true) }, nil
 }
 
 func (s *SFTP) Put(ctx context.Context, key string, src io.Reader) error {
@@ -170,11 +290,12 @@ func (s *SFTP) Put(ctx context.Context, key string, src io.Reader) error {
 	if err != nil {
 		return err
 	}
-	c, close, err := s.connect(ctx)
+	c, _, done, err := s.acquire(ctx, false)
 	if err != nil {
 		return err
 	}
-	defer close()
+	healthy := false
+	defer func() { done(healthy) }()
 	// Keep incomplete uploads separate from playable files.
 	f, err := c.OpenFile(name+".part", os.O_WRONLY|os.O_CREATE|os.O_EXCL)
 	if err != nil {
@@ -190,31 +311,66 @@ func (s *SFTP) Put(ctx context.Context, key string, src io.Reader) error {
 		c.Remove(name + ".part")
 		return err
 	}
+	healthy = true
 	return nil
 }
 
 type remoteFile struct {
 	*sftp.File
-	closeConnection func()
+	done   func(healthy bool)
+	broken bool
 }
 
-func (f *remoteFile) Close() error { err := f.File.Close(); f.closeConnection(); return err }
+func (f *remoteFile) Read(p []byte) (int, error) {
+	n, err := f.File.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		f.broken = true
+	}
+	return n, err
+}
+
+func (f *remoteFile) Seek(offset int64, whence int) (int64, error) {
+	pos, err := f.File.Seek(offset, whence)
+	if err != nil {
+		f.broken = true
+	}
+	return pos, err
+}
+
+func (f *remoteFile) Close() error {
+	err := f.File.Close()
+	f.done(!f.broken && err == nil)
+	return err
+}
 
 func (s *SFTP) Open(ctx context.Context, key string) (File, error) {
 	name, err := s.filename(key)
 	if err != nil {
 		return nil, err
 	}
-	c, close, err := s.connect(ctx)
+	c, reused, done, err := s.acquire(ctx, false)
 	if err != nil {
 		return nil, err
 	}
 	f, err := c.Open(name)
 	if err != nil {
-		close()
+		done(os.IsNotExist(err))
+		if reused && !os.IsNotExist(err) && ctx.Err() == nil {
+			// Stale pooled connection: retry once on a fresh SSH/SFTP session.
+			c, _, done, err = s.acquire(ctx, true)
+			if err != nil {
+				return nil, err
+			}
+			f, err = c.Open(name)
+			if err != nil {
+				done(os.IsNotExist(err))
+				return nil, err
+			}
+			return &remoteFile{File: f, done: done}, nil
+		}
 		return nil, err
 	}
-	return &remoteFile{f, close}, nil
+	return &remoteFile{File: f, done: done}, nil
 }
 
 func (s *SFTP) Delete(ctx context.Context, key string) error {
@@ -222,14 +378,23 @@ func (s *SFTP) Delete(ctx context.Context, key string) error {
 	if err != nil {
 		return err
 	}
-	c, close, err := s.connect(ctx)
+	c, reused, done, err := s.acquire(ctx, false)
 	if err != nil {
 		return err
 	}
-	defer close()
 	err = c.Remove(name)
+	if err != nil && reused && !os.IsNotExist(err) && ctx.Err() == nil {
+		done(false)
+		c, _, done, err = s.acquire(ctx, true)
+		if err != nil {
+			return err
+		}
+		err = c.Remove(name)
+	}
 	if os.IsNotExist(err) {
+		done(true)
 		return nil
 	}
+	done(err == nil)
 	return err
 }

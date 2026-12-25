@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { prepareMangaImport, type MangaImport } from "./mokuro";
 import { groupMangaSeries, volumeLabel } from "./mangaSeries";
+import { buildPrefetchPlan, MangaPageCache, type CachedMangaPage } from "./mangaPageCache";
 import {
   extractSentenceContext,
   isQuickSaveHotkey,
@@ -815,54 +816,68 @@ export function MangaLibrary({
   );
 }
 function MangaImage({
-  token,
-  volume,
+  cache,
   index,
+  protectedIndices,
   onSelect,
   vocabMode,
   version,
 }: {
-  token: string;
-  volume: MangaVolume;
+  cache: MangaPageCache;
   index: number;
+  protectedIndices: Set<number>;
   onSelect: (index: number, data: MangaPageResponse, block: number) => void;
   vocabMode: boolean;
   version: number;
 }) {
-  const [data, setData] = useState<MangaPageResponse>(),
-    [url, setURL] = useState(""),
-    [error, setError] = useState("");
+  const [entry, setEntry] = useState<CachedMangaPage | undefined>(() => cache.get(index));
+  const [error, setError] = useState("");
+  const [retryNonce, setRetryNonce] = useState(0);
+
   useEffect(() => {
-    const controller = new AbortController();
-    let local = "";
-    setData(undefined);
-    setURL("");
+    let active = true;
+    const hit = cache.get(index);
+    if (hit) {
+      setEntry(hit);
+      setError("");
+      return;
+    }
+    setEntry(undefined);
     setError("");
-    Promise.all([
-      mangaApi.page(token, volume.id, index, controller.signal),
-      mangaApi.image(token, volume.id, index, controller.signal),
-    ])
-      .then(([page, blob]) => {
-        if (controller.signal.aborted) return;
-        local = URL.createObjectURL(blob);
-        setData(page);
-        setURL(local);
+    cache
+      .load(index, protectedIndices)
+      .then((loaded) => {
+        if (!active) return;
+        setEntry(loaded);
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(message(e));
+        if (!active) return;
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setError(message(e));
       });
     return () => {
-      controller.abort();
-      if (local) URL.revokeObjectURL(local);
+      active = false;
     };
-  }, [token, volume.id, index, version]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!data || !url)
+  }, [cache, index, version, retryNonce, protectedIndices]);
+
+  if (error) {
+    return (
+      <div role="alert" className="manga-image-loading">
+        <span>{error}</span>{" "}
+        <button type="button" onClick={() => setRetryNonce((n) => n + 1)}>
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+  if (!entry) {
     return (
       <p role="status" className="manga-image-loading">
         Đang tải trang {index + 1}…
       </p>
     );
+  }
+  const { page: data, url } = entry;
   return (
     <figure
       className="manga-page"
@@ -873,7 +888,7 @@ function MangaImage({
         } as import("react").CSSProperties
       }
     >
-      <img src={url} alt={`Trang ${index + 1}`} draggable={false} />
+      <img src={url} alt={`Trang ${index + 1}`} decoding="async" draggable={false} />
       {data.page.blocks.map((b, i) => {
         const boxStyle = {
           left: `${(b.box[0] / data.page.img_width) * 100}%`,
@@ -963,6 +978,34 @@ export function MangaReader({
     [version, setVersion] = useState(0),
     [vocabMode, setVocabMode] = useState(false),
     [vocabBanner, setVocabBanner] = useState("");
+  const pageCache = useMemo(
+    () => new MangaPageCache(token, volume.id),
+    [token, volume.id],
+  );
+  useEffect(() => () => pageCache.clear(), [pageCache]);
+  const visibleIndices = useMemo(() => {
+    const set = new Set<number>();
+    const count = Math.min(spread, volume.pageCount - index);
+    for (let i = 0; i < count; i++) set.add(index + i);
+    return set;
+  }, [index, spread, volume.pageCount]);
+  useEffect(() => {
+    const controller = new AbortController();
+    // Let the currently visible spread claim network bandwidth first, then
+    // prefetch the next 2 spreads ahead and 1 spread behind in the background.
+    const timer = window.setTimeout(() => {
+      const plan = buildPrefetchPlan(index, spread, volume.pageCount);
+      void pageCache.prefetch(plan, {
+        concurrency: 2,
+        protectedIndices: visibleIndices,
+        signal: controller.signal,
+      });
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pageCache, index, spread, volume.pageCount, visibleIndices]);
   useEffect(() => {
     function onSaved(e: Event) {
       const detail = (e as CustomEvent<{ term: string; setTitle: string }>).detail;
@@ -1074,6 +1117,7 @@ export function MangaReader({
       setSelection({ ...selection, data: result });
       setText(result.page.blocks[selection.block]?.lines.join("\n") || "");
       setDirty(false);
+      pageCache.updatePageData(selection.index, result);
       setVersion((v) => v + 1);
       setNotice(
         restore ? "Đã khôi phục OCR gốc của trang." : "Đã lưu chữ OCR.",
@@ -1279,9 +1323,9 @@ export function MangaReader({
               (_, i) => (
                 <MangaImage
                   key={index + i}
-                  token={token}
-                  volume={volume}
+                  cache={pageCache}
                   index={index + i}
+                  protectedIndices={visibleIndices}
                   vocabMode={vocabMode}
                   version={version}
                   onSelect={(n, data, block) => {

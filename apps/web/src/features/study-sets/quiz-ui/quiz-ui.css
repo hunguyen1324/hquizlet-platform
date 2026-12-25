@@ -767,12 +767,6 @@
   cursor: pointer;
 }
 
-.qz-toeic {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 /* ---------- Inline feedback (exam mode after submit) ---------- */
 
 .qz-feedback {

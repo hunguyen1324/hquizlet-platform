@@ -9,7 +9,32 @@ type Props = {
 
 export function MatchStartScreen({ totalCards, onStart }: Props) {
   const maxPairs = Math.min(totalCards, 20);
-  const [pairCount, setPairCount] = React.useState(Math.min(maxPairs, 6));
+  const initialPairs = Math.min(maxPairs, 6);
+  const [pairCount, setPairCount] = React.useState(initialPairs);
+  const [pairInput, setPairInput] = React.useState(String(initialPairs));
+
+  function applyPairCount(next: number) {
+    const clamped = Math.max(2, Math.min(maxPairs, Math.round(next)));
+    setPairCount(clamped);
+    setPairInput(String(clamped));
+  }
+
+  function handleInputChange(raw: string) {
+    setPairInput(raw);
+    const parsed = parseInt(raw, 10);
+    if (!Number.isNaN(parsed) && parsed >= 2 && parsed <= maxPairs) {
+      setPairCount(parsed);
+    }
+  }
+
+  function commitInput() {
+    const parsed = parseInt(pairInput, 10);
+    if (Number.isNaN(parsed)) {
+      setPairInput(String(pairCount));
+      return;
+    }
+    applyPairCount(parsed);
+  }
 
   return (
     <div className="ql-match-start-screen">
@@ -28,18 +53,43 @@ export function MatchStartScreen({ totalCards, onStart }: Props) {
       </p>
 
       <div className="match-start-slider-wrap">
-        <label htmlFor="pair-slider" className="match-start-slider-label">
-          Số cặp: <strong>{pairCount}</strong>
+        <label htmlFor="pair-number-input" className="match-start-slider-label">
+          Số cặp (2 – {maxPairs}): <strong>{pairCount * 2} thẻ</strong>
         </label>
-        <input
-          id="pair-slider"
-          type="range"
-          min={Math.min(4, maxPairs)}
-          max={maxPairs}
-          value={pairCount}
-          onChange={(e) => setPairCount(parseInt(e.target.value, 10))}
-          className="match-start-slider"
-        />
+        <div className="match-pair-stepper">
+          <button
+            type="button"
+            className="match-stepper-btn"
+            onClick={() => applyPairCount(pairCount - 1)}
+            disabled={pairCount <= 2}
+            aria-label="Giảm số cặp"
+          >
+            −
+          </button>
+          <div className="match-pair-input-wrap">
+            <input
+              id="pair-number-input"
+              type="number"
+              inputMode="numeric"
+              min={2}
+              max={maxPairs}
+              value={pairInput}
+              onChange={(e) => handleInputChange(e.target.value)}
+              onBlur={commitInput}
+              className="match-pair-number"
+            />
+            <span className="match-pair-unit">cặp</span>
+          </div>
+          <button
+            type="button"
+            className="match-stepper-btn"
+            onClick={() => applyPairCount(pairCount + 1)}
+            disabled={pairCount >= maxPairs}
+            aria-label="Tăng số cặp"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       <ul className="ql-match-start-rules">
@@ -51,7 +101,10 @@ export function MatchStartScreen({ totalCards, onStart }: Props) {
         id="match-start-btn"
         type="button"
         className="primary-button ql-match-start-btn"
-        onClick={() => onStart(pairCount)}
+        onClick={() => {
+          commitInput();
+          onStart(pairCount);
+        }}
         autoFocus
       >
         Bắt đầu

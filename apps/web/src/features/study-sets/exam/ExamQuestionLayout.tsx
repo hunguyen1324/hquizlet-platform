@@ -295,6 +295,7 @@ export function ExamQuestionLayout({
   muted = false,
   lockAudio = false,
   instantFeedback = false,
+  showExplanation = true,
   readOnly = false,
   resultByIndex,
 }: {
@@ -306,6 +307,7 @@ export function ExamQuestionLayout({
   muted?: boolean;
   lockAudio?: boolean;
   instantFeedback?: boolean;
+  showExplanation?: boolean;
   readOnly?: boolean;
   resultByIndex?: Record<number, boolean>;
 }) {
@@ -372,7 +374,7 @@ export function ExamQuestionLayout({
             <CustomAudioPlayer src={audioUrl} srtUrl={srtUrl} srtText={srtText} muted={muted} />
           ))}
       </div>
-      <div className="w-1/2 min-w-0 overflow-y-auto p-6 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300">
+      <div className="w-1/2 min-w-0 overflow-y-auto bg-white p-6 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300">
         <h2 className="mb-5 border-b border-zinc-200 pb-2 text-lg font-bold text-zinc-900">
           Question
         </h2>
@@ -402,11 +404,13 @@ export function ExamQuestionLayout({
               {instantFeedback && selected != null && <div className="mt-3 rounded border bg-blue-50 p-3 text-sm">
                 <strong>{(resultByIndex?.[flatIdx] ?? isAnswerCorrect(selected, q)) ? "✓ Chính xác" : "✕ Chưa đúng"}</strong>
                 <p>Đáp án: {q.options?.find((option) => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}</p>
-                <QuestionExplanation studySetId={studySetId} questionKey={item.referenceKey ?? (q.id ? `q-${q.id}` : item.key)}
-                  questionText={q.questionText} correctAnswer={q.options?.find(option => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}
-                  answerExplanation={q.answerExplanation}>
-                  {q.answerExplanation ? <RichTextContent value={q.answerExplanation} /> : <p>Câu hỏi này chưa có giải thích.</p>}
-                </QuestionExplanation>
+                {showExplanation && (
+                  <QuestionExplanation studySetId={studySetId} questionKey={item.referenceKey ?? (q.id ? `q-${q.id}` : item.key)}
+                    questionText={q.questionText} correctAnswer={q.options?.find(option => isAnswerCorrect(option.text, q))?.text ?? q.correctAnswer}
+                    answerExplanation={q.answerExplanation}>
+                    {q.answerExplanation ? <RichTextContent value={q.answerExplanation} /> : <p>Câu hỏi này chưa có giải thích.</p>}
+                  </QuestionExplanation>
+                )}
               </div>}
             </div>
           );

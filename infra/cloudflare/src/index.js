@@ -68,7 +68,15 @@ export default {
         }
       }
 
-      responseHeaders.set("Cache-Control", "no-store");
+      const upstreamCache = responseHeaders.get("cache-control") || "";
+      const allowPrivateCache =
+        request.method === "GET" &&
+        response.status === 200 &&
+        /^private\s*,\s*max-age=\d+/i.test(upstreamCache) &&
+        /\bauthorization\b/i.test(responseHeaders.get("vary") || "");
+      if (!allowPrivateCache) {
+        responseHeaders.set("Cache-Control", "no-store");
+      }
       responseHeaders.set("X-Content-Type-Options", "nosniff");
       responseHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
       return new Response(response.body, {

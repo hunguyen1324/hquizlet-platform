@@ -453,6 +453,14 @@ function RootApp() {
           cls={selectedClass}
           onSaved={(cls) => { setSelectedClass(cls); setView("class-detail"); }}
           onCancel={() => setView("class-detail")}
+          onDelete={async () => {
+            if (!token || !selectedClass) return;
+            if (confirm("Bạn có chắc muốn xóa lớp này? Hành động này không thể hoàn tác.")) {
+              await classApi.delete(token, selectedClass.id);
+              setSelectedClass(null);
+              setView("classes");
+            }
+          }}
         />
       )}
 

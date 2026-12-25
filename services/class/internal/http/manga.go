@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"image"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -41,7 +40,12 @@ type mangaVolume struct {
 	SeriesID   int64  `json:"seriesId"`
 }
 
-func (h *Handler) ConfigureManga(store videostorage.Store) { h.mangaStore = store }
+func (h *Handler) ConfigureManga(store videostorage.Store) {
+	h.mangaStore = store
+	if h.mangaCache == nil {
+		h.mangaCache = newMangaImageCache(defaultMangaCacheBytes)
+	}
+}
 func validMangaName(s string, max int) bool {
 	return strings.TrimSpace(s) != "" && len([]rune(s)) <= max && !strings.ContainsRune(s, 0)
 }
@@ -297,8 +301,10 @@ func (h *Handler) mangaRouter(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, 503, "Kho ảnh chưa được cấu hình")
 			return
 		}
+		dbStart := time.Now()
 		var key, mime string
 		e = h.db.QueryRowContext(r.Context(), `SELECT image_key,image_type FROM manga_pages WHERE volume_id=$1 AND page_index=$2`, id, n).Scan(&key, &mime)
+		dbDur := time.Since(dbStart)
 		if e == sql.ErrNoRows {
 			WriteError(w, 404, "Chưa có ảnh trang")
 			return
@@ -307,15 +313,36 @@ func (h *Handler) mangaRouter(w http.ResponseWriter, r *http.Request) {
 			writeServiceError(w, r, e)
 			return
 		}
-		file, e := h.mangaStore.Open(r.Context(), key)
+		etag := `"` + key + `"`
+		// Immutable per-key image: allow browser-private caching keyed by auth,
+		// never public CDN caching.
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.Header().Set("Vary", "Authorization")
+		w.Header().Set("ETag", etag)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if inm := strings.TrimSpace(r.Header.Get("If-None-Match")); inm == etag || inm == "W/"+etag {
+			w.Header().Set("Server-Timing", fmt.Sprintf("db;dur=%.1f, cache;desc=304", float64(dbDur.Microseconds())/1000))
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		if h.mangaCache == nil {
+			h.mangaCache = newMangaImageCache(defaultMangaCacheBytes)
+		}
+		storageStart := time.Now()
+		data, hit, e := h.mangaCache.GetOrLoad(r.Context(), h.mangaStore, key)
+		storageDur := time.Since(storageStart)
 		if e != nil {
 			WriteError(w, 503, "Chưa đọc được ảnh, vui lòng thử lại")
 			return
 		}
-		defer file.Close()
+		cacheDesc := "miss"
+		if hit {
+			cacheDesc = "hit"
+		}
+		w.Header().Set("Server-Timing", fmt.Sprintf("db;dur=%.1f, cache;desc=%s, storage;dur=%.1f",
+			float64(dbDur.Microseconds())/1000, cacheDesc, float64(storageDur.Microseconds())/1000))
 		w.Header().Set("Content-Type", mime)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		http.ServeContent(w, r, "page", time.Time{}, file)
+		http.ServeContent(w, r, "page", time.Time{}, bytes.NewReader(data))
 		return
 	}
 	var p manga.Page
@@ -486,14 +513,10 @@ func (h *Handler) uploadMangaPage(w http.ResponseWriter, r *http.Request, v mang
 		WriteError(w, 413, "Ảnh tối đa 12 MiB")
 		return
 	}
-	cfg, format, e := image.DecodeConfig(bytes.NewReader(data))
-	if e != nil || (format != "jpeg" && format != "png") || cfg.Width != p.Width || cfg.Height != p.Height {
-		WriteError(w, 422, "Ảnh phải là JPEG/PNG và khớp kích thước trong Mokuro")
+	imgW, imgH, ext, mime, ok := decodeMangaImageMeta(data)
+	if !ok || imgW != p.Width || imgH != p.Height {
+		WriteError(w, 422, "Ảnh phải là JPEG/PNG/WebP và khớp kích thước trong Mokuro")
 		return
-	}
-	ext, mime := "jpg", "image/jpeg"
-	if format == "png" {
-		ext, mime = "png", "image/png"
 	}
 	var keyBytes [16]byte
 	if _, e = rand.Read(keyBytes[:]); e != nil {

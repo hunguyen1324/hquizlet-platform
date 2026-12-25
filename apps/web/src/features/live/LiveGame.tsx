@@ -31,6 +31,7 @@ export function LiveGame({ classId, initialStudySetId }: { classId?: number; ini
   const [playerSessionId, setPlayerSessionId] = useState<number | null>(null);
   const [participantToken, setParticipantToken] = useState<string | null>(null);
   const [playerDisplayName, setPlayerDisplayName] = useState("");
+  const [playerJoinCode, setPlayerJoinCode] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   // Deep link support: /live-quiz?code=ABC123 pre-fills the join card.
@@ -73,6 +74,7 @@ export function LiveGame({ classId, initialStudySetId }: { classId?: number; ini
       setPlayerSessionId(resp.sessionId);
       setParticipantToken(resp.participantToken);
       setPlayerDisplayName(displayName);
+      setPlayerJoinCode(code);
       if (resp.status === "LOBBY") {
         setFlow("player-lobby");
       } else {
@@ -127,16 +129,18 @@ export function LiveGame({ classId, initialStudySetId }: { classId?: number; ini
     }
   }, [host.state.status, hostSessionId, token]);
 
+  const isStageTheme =
+    flow === "home" || flow === "creating" || flow === "host-lobby" || flow === "player-lobby";
+
   return (
-    <div className="live-game-container">
-      <ViewerWatermark />
+    <div className={`live-game-container${isStageTheme ? " live-game-container--stage" : ""}`}>
+      {(flow === "host-game" || flow === "player-game") && <ViewerWatermark />}
       {/* Connection status indicator */}
       {(flow.startsWith("host") || flow.startsWith("player")) && (
         <div
-          className={host.state.connected || player.state.connected ? "sse-connected" : "sse-disconnected"}
-          style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "#666", textAlign: "right" }}
+          className={`live-connection-bar ${host.state.connected || player.state.connected ? "sse-connected" : "sse-disconnected"}`}
         >
-          {host.state.connected || player.state.connected ? "Connected" : "Disconnected"}
+          {host.state.connected || player.state.connected ? "Đã kết nối trực tiếp" : "Đang kết nối lại…"}
         </div>
       )}
 
@@ -209,7 +213,7 @@ export function LiveGame({ classId, initialStudySetId }: { classId?: number; ini
 
       {/* Player Lobby */}
       {flow === "player-lobby" && (
-        <PlayerLobby displayName={playerDisplayName} sessionId={playerSessionId!} />
+        <PlayerLobby displayName={playerDisplayName} sessionId={playerSessionId!} joinCode={playerJoinCode} />
       )}
 
       {/* Player Game */}

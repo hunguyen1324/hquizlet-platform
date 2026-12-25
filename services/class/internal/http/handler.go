@@ -21,6 +21,7 @@ import (
 // Handler holds all service dependencies for HTTP routing.
 type Handler struct {
 	mangaStore    videostorage.Store
+	mangaCache    *mangaImageCache
 	captions      *youtubecaptions.Client
 	users         *client.UserClient
 	access        *classservice.ClassAccess

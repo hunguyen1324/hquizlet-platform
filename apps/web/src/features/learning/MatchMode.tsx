@@ -28,18 +28,19 @@ function formatStopwatch(ms: number) {
 }
 
 function getPairPresets(maxPairs: number): number[] {
-  if (maxPairs <= 4) return [maxPairs];
-  const base = [4, 6, 8, 12].filter((n) => n <= maxPairs);
-  if (!base.includes(maxPairs) && maxPairs < 12) base.push(maxPairs);
-  return base;
+  if (maxPairs <= 4) return Array.from(new Set([2, maxPairs])).filter((n) => n >= 2 && n <= maxPairs);
+  const base = [4, 6, 8, 12, 16, 20].filter((n) => n <= maxPairs);
+  if (!base.includes(maxPairs)) base.push(maxPairs);
+  return base.slice(0, 5);
 }
 
 export function MatchMode({ cards, studySetId, title = "Học phần", totalCount }: Props) {
   const { token } = useAuth();
-  const maxPairs = Math.min(cards.length, 16);
+  const maxPairs = Math.min(cards.length, 20);
   const defaultPairs = Math.min(maxPairs, 6);
 
   const [pairCount, setPairCount] = React.useState(defaultPairs);
+  const [pairInput, setPairInput] = React.useState(String(defaultPairs));
   const generation = useQuizGeneration(studySetId, "match", pairCount);
   const { status: saveStatus, onSessionComplete, reset: resetSave } = useProgressSave({ studySetId, mode: "match" });
 
@@ -109,7 +110,31 @@ export function MatchMode({ cards, studySetId, title = "Học phần", totalCoun
     return <LearningEmptyState message="Chưa tạo được cặp ghép hợp lệ." hint="Thử lại để tạo một bộ thẻ mới." />;
   }
 
+  function applyPairCount(next: number) {
+    const clamped = Math.max(2, Math.min(maxPairs, Math.round(next)));
+    setPairCount(clamped);
+    setPairInput(String(clamped));
+  }
+
+  function handlePairInputChange(raw: string) {
+    setPairInput(raw);
+    const parsed = parseInt(raw, 10);
+    if (!Number.isNaN(parsed) && parsed >= 2 && parsed <= maxPairs) {
+      setPairCount(parsed);
+    }
+  }
+
+  function commitPairInput() {
+    const parsed = parseInt(pairInput, 10);
+    if (Number.isNaN(parsed)) {
+      setPairInput(String(pairCount));
+      return;
+    }
+    applyPairCount(parsed);
+  }
+
   function startGame() {
+    commitPairInput();
     resetSave();
     setSelectedId(null);
     setMatched(new Set());
@@ -158,23 +183,64 @@ export function MatchMode({ cards, studySetId, title = "Học phần", totalCoun
 
           <div className="match-pair-picker">
             <div className="match-pair-picker-head">
-              <span>Số cặp trong lượt chơi</span>
-              <small>{pairCount * 2} thẻ trên bảng</small>
+              <label htmlFor="match-pair-input">Số cặp trong lượt chơi</label>
+              <small>2 – {maxPairs} cặp · {pairCount * 2} thẻ trên bảng</small>
             </div>
-            <div className="match-pair-pills" role="radiogroup" aria-label="Chọn số cặp">
+
+            <div className="match-pair-stepper">
+              <button
+                type="button"
+                className="match-stepper-btn"
+                onClick={() => applyPairCount(pairCount - 1)}
+                disabled={pairCount <= 2}
+                aria-label="Giảm số cặp"
+              >
+                −
+              </button>
+              <div className="match-pair-input-wrap">
+                <input
+                  id="match-pair-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={2}
+                  max={maxPairs}
+                  value={pairInput}
+                  onChange={(e) => handlePairInputChange(e.target.value)}
+                  onBlur={commitPairInput}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      startGame();
+                    }
+                  }}
+                  aria-label="Nhập số cặp muốn ghép"
+                  className="match-pair-number"
+                />
+                <span className="match-pair-unit">cặp</span>
+              </div>
+              <button
+                type="button"
+                className="match-stepper-btn"
+                onClick={() => applyPairCount(pairCount + 1)}
+                disabled={pairCount >= maxPairs}
+                aria-label="Tăng số cặp"
+              >
+                +
+              </button>
+            </div>
+
+            <div className="match-quick-chips" role="group" aria-label="Chọn nhanh số cặp">
               {presets.map((count) => {
                 const active = pairCount === count;
                 return (
                   <button
                     key={count}
                     type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`match-pair-pill${active ? " match-pair-pill--active" : ""}`}
-                    onClick={() => setPairCount(count)}
+                    aria-pressed={active}
+                    className={`match-quick-chip${active ? " match-quick-chip--active" : ""}`}
+                    onClick={() => applyPairCount(count)}
                   >
-                    <strong>{count} cặp</strong>
-                    <span>{count * 2} thẻ</span>
+                    {count === maxPairs && count > 12 ? `Tối đa (${count})` : `${count} cặp`}
                   </button>
                 );
               })}

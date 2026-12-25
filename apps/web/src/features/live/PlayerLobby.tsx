@@ -1,35 +1,32 @@
 // apps/web/src/features/live/PlayerLobby.tsx
-// Dev 5 - [P6-FE-PLAYER-01] Player lobby screen
+// Quizizz-inspired waiting lobby for joined players
 
 import React from "react";
 
 interface PlayerLobbyProps {
   displayName: string;
   sessionId: number;
+  joinCode?: string;
 }
 
-export function PlayerLobby({ displayName, sessionId }: PlayerLobbyProps) {
+export function PlayerLobby({ displayName, sessionId, joinCode }: PlayerLobbyProps) {
   return (
-    <div className="player-lobby" style={{ maxWidth: 400, margin: "4rem auto", padding: "0 1rem", textAlign: "center" }}>
-      <h1>Waiting for Host</h1>
-      <div style={{ fontSize: "1.125rem", color: "#666", marginBottom: "2rem" }}>
-        <p>
-          Welcome, <strong>{displayName}</strong>!
+    <div className="player-lobby live-player-lobby">
+      <div className="live-player-lobby-card">
+        <div className="live-player-lobby-badge" aria-hidden="true">
+          {displayName.trim().slice(0, 2).toUpperCase() || "?"}
+        </div>
+        <h1>Đã vào phòng chờ!</h1>
+        <p className="live-player-lobby-greeting">
+          Xin chào, <strong>{displayName}</strong>! Giáo viên sẽ bắt đầu trò chơi ngay.
         </p>
-        <p>The host will start the game soon.</p>
-      </div>
 
-      <div
-        style={{
-          animation: "pulse 2s infinite",
-          padding: "1rem",
-          background: "#f0f9ff",
-          borderRadius: "8px",
-        }}
-      >
-        <p style={{ margin: 0, color: "#2563eb" }}>
-          Session #{sessionId} — Waiting...
-        </p>
+        <div className="live-player-lobby-status">
+          <span className="live-waiting-dot" aria-hidden="true" />
+          <span>
+            {joinCode ? `Mã phòng ${joinCode}` : `Phòng #${sessionId}`} — Đang chờ bắt đầu…
+          </span>
+        </div>
       </div>
     </div>
   );
