@@ -3,6 +3,9 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
+
+	"github.com/hunguyen1324/hquizlet-platform/pkg/gdrive"
 )
 
 // Config holds all study service configuration read from environment.
@@ -17,8 +20,10 @@ type Config struct {
 	MinIO             MinIOConfig
 	// AudioCacheDir/Bytes bound the local copy of streamed quiz audio;
 	// empty/zero selects the storage defaults.
-	AudioCacheDir   string
-	AudioCacheBytes int64
+	AudioCacheDir        string
+	AudioCacheBytes      int64
+	AudioStorageProvider string // "" (auto) | minio | gdrive
+	GDriveAudio          gdrive.Config
 }
 
 // MinIOConfig holds S3-compatible storage for async import file buffering.
@@ -48,8 +53,16 @@ func Load() Config {
 			Bucket:          env("MINIO_IMPORT_BUCKET", "hquizlet-imports"),
 			LocalSpoolDir:   env("IMPORT_SPOOL_DIR", os.TempDir()+"/hquizlet-imports"),
 		},
-		AudioCacheDir:   env("QUIZ_AUDIO_CACHE_DIR", ""),
-		AudioCacheBytes: envInt64("QUIZ_AUDIO_CACHE_BYTES", 0),
+		AudioCacheDir:        env("QUIZ_AUDIO_CACHE_DIR", ""),
+		AudioCacheBytes:      envInt64("QUIZ_AUDIO_CACHE_BYTES", 0),
+		AudioStorageProvider: strings.ToLower(strings.TrimSpace(os.Getenv("QUIZ_AUDIO_STORAGE_PROVIDER"))),
+		GDriveAudio: gdrive.Config{
+			ClientID:        os.Getenv("GDRIVE_CLIENT_ID"),
+			ClientSecret:    os.Getenv("GDRIVE_CLIENT_SECRET"),
+			RefreshToken:    os.Getenv("GDRIVE_REFRESH_TOKEN"),
+			CredentialsFile: os.Getenv("GDRIVE_CREDENTIALS_FILE"),
+			FolderID:        os.Getenv("GDRIVE_AUDIO_FOLDER_ID"),
+		},
 	}
 }
 

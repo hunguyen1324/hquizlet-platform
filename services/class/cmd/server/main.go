@@ -67,33 +67,58 @@ func main() {
 	// HTTP
 	mux := http.NewServeMux()
 	h := classhttp.New(classSvc, memberSvc, studySetSvc, activitySvc, db).WithDashboard(dashboardSvc).WithAdmin(adminSvc).WithClassAccess(access).WithUserDirectory(userClient)
-	if cfg.VideoStorage.Host != "" {
-		imageStore, err := videostorage.NewImages(cfg.VideoStorage)
-		if err != nil {
-			log.Fatalf("manga image storage: %v", err)
+	useGDrive := cfg.VideoStorageProvider == "gdrive" || (cfg.VideoStorageProvider == "" && cfg.VideoStorage.Host == "" && cfg.GDriveVideo.Enabled())
+	useSFTP := cfg.VideoStorageProvider == "sftp" || (cfg.VideoStorageProvider == "" && cfg.VideoStorage.Host != "")
+	if cfg.VideoStorageProvider != "" && cfg.VideoStorageProvider != "gdrive" && cfg.VideoStorageProvider != "sftp" {
+		log.Fatalf("unknown VIDEO_STORAGE_PROVIDER=%q (must be gdrive or sftp)", cfg.VideoStorageProvider)
+	}
+	if useGDrive || useSFTP {
+		var imageStore videostorage.Store
+		var err error
+		if useGDrive {
+			imageStore, err = videostorage.NewDriveImages(cfg.GDriveManga)
+			if err != nil {
+				log.Fatalf("manga google drive storage: %v", err)
+			}
+			log.Printf("[class] manga image storage: google drive folder=%s", cfg.GDriveManga.FolderID)
+		} else {
+			imageStore, err = videostorage.NewImages(cfg.VideoStorage)
+			if err != nil {
+				log.Fatalf("manga image storage: %v", err)
+			}
 		}
 		h.ConfigureManga(imageStore)
 		go h.RunMangaCleanup(context.Background())
+
 		if len(cfg.VideoTicketSecret) < 32 || cfg.VideoMaxBytes < 1024*1024 || cfg.VideoMaxBytes > 2*1024*1024*1024 {
 			log.Fatal("private videos require VIDEO_TICKET_SECRET >= 32 characters and VIDEO_MAX_UPLOAD_MB between 1 and 2048")
 		}
-		store, err := videostorage.New(cfg.VideoStorage)
-		if err != nil {
-			log.Fatalf("video storage configuration: %v", err)
-		}
-		var videoStore videostorage.Store = store
-		if file := os.Getenv("VIDEO_HLS_NODES_FILE"); file != "" {
-			raw, err := os.ReadFile(file)
+		var videoStore videostorage.Store
+		if useGDrive {
+			videoStore, err = videostorage.NewDrive(cfg.GDriveVideo, cfg.VideoStagingDir)
 			if err != nil {
-				log.Fatalf("read HLS nodes: %v", err)
+				log.Fatalf("video google drive storage: %v", err)
 			}
-			var nodes []videostorage.NodeConfig
-			if err := json.Unmarshal(raw, &nodes); err != nil {
-				log.Fatalf("HLS nodes JSON: %v", err)
-			}
-			videoStore, err = videostorage.NewSharded(store, nodes)
+			log.Printf("[class] private video storage: google drive folder=%s", cfg.GDriveVideo.FolderID)
+		} else {
+			store, err := videostorage.New(cfg.VideoStorage)
 			if err != nil {
-				log.Fatalf("HLS shards: %v", err)
+				log.Fatalf("video storage configuration: %v", err)
+			}
+			videoStore = store
+			if file := os.Getenv("VIDEO_HLS_NODES_FILE"); file != "" {
+				raw, err := os.ReadFile(file)
+				if err != nil {
+					log.Fatalf("read HLS nodes: %v", err)
+				}
+				var nodes []videostorage.NodeConfig
+				if err := json.Unmarshal(raw, &nodes); err != nil {
+					log.Fatalf("HLS nodes JSON: %v", err)
+				}
+				videoStore, err = videostorage.NewSharded(store, nodes)
+				if err != nil {
+					log.Fatalf("HLS shards: %v", err)
+				}
 			}
 		}
 		h.ConfigureVideos(videoStore, cfg.VideoTicketSecret, cfg.VideoMaxBytes)

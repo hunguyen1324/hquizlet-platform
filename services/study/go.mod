@@ -8,6 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.17.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.58.0
 	github.com/hunguyen1324/hquizlet-platform/packages/authz v0.0.0
+	github.com/hunguyen1324/hquizlet-platform/pkg/gdrive v0.0.0
 	github.com/jackc/pgx/v5 v5.7.2
 	github.com/neo4j/neo4j-go-driver/v5 v5.28.4
 	github.com/nats-io/nats.go v1.37.0
@@ -44,3 +45,4 @@ require (
 )
 
 replace github.com/hunguyen1324/hquizlet-platform/packages/authz => ../../packages/authz
+replace github.com/hunguyen1324/hquizlet-platform/pkg/gdrive => ../../pkg/gdrive

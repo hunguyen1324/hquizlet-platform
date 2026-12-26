@@ -81,11 +81,25 @@ func main() {
 	// Streaming serves byte ranges: a local copy when cheap, otherwise the
 	// object itself; Postgres only answers metadata and acts as recovery.
 	quizAudio.WithDiskCache(cfg.AudioCacheDir, cfg.AudioCacheBytes)
-	if objects, ok := importBlob.(storage.ObjectRangeStore); ok {
-		quizAudio.WithObjectStore(objects)
-	}
-	if backup, ok := importBlob.(storage.AudioBackup); ok {
-		quizAudio.WithBackup(backup)
+	useGDriveAudio := cfg.AudioStorageProvider == "gdrive" || (cfg.AudioStorageProvider == "" && cfg.GDriveAudio.Enabled())
+	switch {
+	case useGDriveAudio:
+		driveAudio, err := storage.NewGoogleDriveAudioStore(cfg.GDriveAudio)
+		if err != nil {
+			log.Fatalf("quiz audio google drive storage: %v", err)
+		}
+		log.Printf("[study] quiz audio storage: google drive folder=%s", cfg.GDriveAudio.FolderID)
+		quizAudio.WithObjectStore(driveAudio)
+		quizAudio.WithBackup(driveAudio)
+	case cfg.AudioStorageProvider == "" || cfg.AudioStorageProvider == "minio":
+		if objects, ok := importBlob.(storage.ObjectRangeStore); ok {
+			quizAudio.WithObjectStore(objects)
+		}
+		if backup, ok := importBlob.(storage.AudioBackup); ok {
+			quizAudio.WithBackup(backup)
+		}
+	default:
+		log.Fatalf("unknown QUIZ_AUDIO_STORAGE_PROVIDER=%q (must be gdrive or minio)", cfg.AudioStorageProvider)
 	}
 	go quizAudio.RunSync(context.Background())
 	redisCache, err := cache.New(cfg.RedisURL)

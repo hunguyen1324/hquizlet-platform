@@ -43,8 +43,9 @@ RUN --mount=type=cache,id=hquizlet-gomod,target=/go/pkg/mod \
 FROM alpine:3.20
 ARG SERVICE
 ARG YTDLP_VERSION=2026.10.26
-RUN if [ "$SERVICE" = "class" ]; then \
-      apk add --no-cache ffmpeg python3 py3-pip ca-certificates && \
+RUN apk add --no-cache ca-certificates && \
+    if [ "$SERVICE" = "class" ]; then \
+      apk add --no-cache ffmpeg python3 py3-pip && \
       python3 -m venv /opt/caption-tools && \
       /opt/caption-tools/bin/pip install --no-cache-dir "yt-dlp==${YTDLP_VERSION}"; \
     fi

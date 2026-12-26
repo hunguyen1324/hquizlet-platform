@@ -106,6 +106,9 @@ services:
         SERVICE: study
     extra_hosts:
       - "stt-app-host:host-gateway"
+    env_file:
+      - path: ../../.env
+        required: false
     environment:
       NATS_URL: nats://nats:4222
       STT_API_URL: "${STT_DOCKER_API_URL:-http://stt-app-host:8091}"
@@ -177,6 +180,9 @@ services:
       dockerfile: infra/docker/go-service.Dockerfile
       args:
         SERVICE: class
+    env_file:
+      - path: ../../.env
+        required: false
     environment:
       PORT: "8084"
       DATABASE_URL:          "${DATABASE_URL:-postgres://hquizlet:hquizlet@postgres:5432/hquizlet?sslmode=disable}"
@@ -185,6 +191,8 @@ services:
       NATS_URL:              "${NATS_URL:-nats://nats:4222}"
       CLASS_INTERNAL_TOKEN:  "${CLASS_INTERNAL_TOKEN:-dev-internal-token}"
       INTERNAL_SIGNING_KEY:  "${INTERNAL_SIGNING_KEY:-}"
+      VIDEO_GDRIVE_STAGING_DIR: "${VIDEO_GDRIVE_STAGING_DIR:-/tmp/hquizlet-video-staging}"
+      VIDEO_MAX_UPLOAD_MB:   "${VIDEO_MAX_UPLOAD_MB:-1024}"
     expose:
       - "8084"
     depends_on:

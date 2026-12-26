@@ -5,6 +5,7 @@ go 1.23.0
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/hunguyen1324/hquizlet-platform/packages/authz v0.0.0
+	github.com/hunguyen1324/hquizlet-platform/pkg/gdrive v0.0.0
 	github.com/jackc/pgx/v5 v5.7.2
 	github.com/nats-io/nats.go v1.37.0
 	github.com/pkg/sftp v1.13.10
@@ -12,6 +13,7 @@ require (
 )
 
 replace github.com/hunguyen1324/hquizlet-platform/packages/authz => ../../packages/authz
+replace github.com/hunguyen1324/hquizlet-platform/pkg/gdrive => ../../pkg/gdrive
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect

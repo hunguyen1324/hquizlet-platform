@@ -3,6 +3,7 @@ go 1.25.0
 use (
 	./packages/authz
 	./pkg/cache
+	./pkg/gdrive
 	./services/auth
 	./services/class
 	./services/file

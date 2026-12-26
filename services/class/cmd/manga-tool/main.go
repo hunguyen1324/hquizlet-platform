@@ -97,7 +97,14 @@ func convert(input, inspect, patch, output string) error {
 	return os.WriteFile(output, updated, 0600)
 }
 func checkStore() error {
-	store, e := videostorage.NewImages(config.Load().VideoStorage)
+	cfg := config.Load()
+	var store videostorage.Store
+	var e error
+	if cfg.VideoStorageProvider == "gdrive" || (cfg.VideoStorageProvider == "" && cfg.VideoStorage.Host == "" && cfg.GDriveManga.Enabled()) {
+		store, e = videostorage.NewDriveImages(cfg.GDriveManga)
+	} else {
+		store, e = videostorage.NewImages(cfg.VideoStorage)
+	}
 	if e != nil {
 		return e
 	}
