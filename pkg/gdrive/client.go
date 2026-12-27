@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -477,6 +478,73 @@ func (c *Client) PutInFolder(ctx context.Context, folderID, name, storageKey, co
 		return ObjectInfo{}, err
 	}
 	return c.uploadResumableChunks(ctx, sessionURI, contentType, r)
+}
+
+// PutInFolderMultipart uploads a small object (e.g. an HLS .ts segment <= 16 MiB)
+// in a single HTTP request (multipart/related), cutting Google Drive upload
+// latency in half compared to 2-step resumable uploads.
+func (c *Client) PutInFolderMultipart(ctx context.Context, folderID, name, storageKey, contentType string, data []byte) (ObjectInfo, error) {
+	if strings.TrimSpace(folderID) == "" || strings.TrimSpace(name) == "" {
+		return ObjectInfo{}, errors.New("gdrive: folderID and name are required")
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	meta := map[string]any{
+		"name":    name,
+		"parents": []string{folderID},
+	}
+	if storageKey != "" {
+		meta["appProperties"] = map[string]string{"storage_key": storageKey}
+	}
+	metaBytes, err := json.Marshal(meta)
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	var rnd [12]byte
+	_, _ = rand.Read(rnd[:])
+	boundary := "hquizlet-" + hex.EncodeToString(rnd[:])
+
+	var payload bytes.Buffer
+	payload.Grow(len(metaBytes) + len(data) + 256)
+	fmt.Fprintf(&payload, "--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n", boundary)
+	payload.Write(metaBytes)
+	fmt.Fprintf(&payload, "\r\n--%s\r\nContent-Type: %s\r\n\r\n", boundary, contentType)
+	payload.Write(data)
+	fmt.Fprintf(&payload, "\r\n--%s--\r\n", boundary)
+
+	bodyBytes := payload.Bytes()
+	endpoint := c.uploadBaseURL + "/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,size,modifiedTime"
+	resp, err := c.doAuthed(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
+		if err != nil {
+			return nil, err
+		}
+		req.ContentLength = int64(len(bodyBytes))
+		req.Header.Set("Content-Type", "multipart/related; boundary="+boundary)
+		return req, nil
+	})
+	if err != nil {
+		return ObjectInfo{}, fmt.Errorf("gdrive multipart upload %q: %w", name, err)
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		return ObjectInfo{}, fmt.Errorf("gdrive multipart upload %q: status %d: %s", name, resp.StatusCode, strings.TrimSpace(string(respBody)))
+	}
+	var res driveFileResource
+	if err := json.Unmarshal(respBody, &res); err != nil {
+		return ObjectInfo{}, fmt.Errorf("gdrive multipart decode: %w", err)
+	}
+	info := res.toObjectInfo()
+	if info.Size == 0 && len(data) > 0 {
+		info.Size = int64(len(data))
+	}
+	return info, nil
 }
 
 // EnsureFolder creates (or reuses) a subfolder inside the configured parent folder.

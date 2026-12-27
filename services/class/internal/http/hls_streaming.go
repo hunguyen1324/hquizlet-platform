@@ -14,8 +14,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/hunguyen1324/hquizlet-platform/services/class/internal/videostorage"
@@ -23,9 +25,18 @@ import (
 
 const (
 	streamingMinFreeDiskBytes = 96 * 1024 * 1024  // 96 MiB minimum free /tmp to run streaming HLS
-	streamingBackpressureCap  = 48 * 1024 * 1024  // pause FFmpeg input proxy when >= 48 MiB awaits upload
+	streamingBackpressureCap  = 64 * 1024 * 1024  // pause FFmpeg input proxy when >= 64 MiB awaits upload
 	streamingHardDirLimit     = 256 * 1024 * 1024 // safety guard on temp dir size
 )
+
+func videoUploadConcurrency() int {
+	if raw := strings.TrimSpace(os.Getenv("VIDEO_UPLOAD_CONCURRENCY")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n >= 1 && n <= 8 {
+			return n
+		}
+	}
+	return 4
+}
 
 // hlsBackpressureGate throttles the loopback HTTP input proxy whenever local
 // un-uploaded HLS segments reach capBytes, so fast remuxing never exhausts a
@@ -233,13 +244,74 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 		}()
 
 		gate.SetPending(0)
-		uploaded := map[string]bool{}
-		var totalBytes int64
+		var stateMu sync.Mutex
+		queued := map[string]bool{}
+		var totalBytes atomic.Int64
+		var errOnce sync.Once
 		var uploadErr error
-		ffmpegDone := make(chan struct{})
-		uploaderDone := make(chan struct{})
+		setErr := func(err error) {
+			errOnce.Do(func() {
+				uploadErr = err
+				attemptCancel()
+			})
+		}
 
-		drain := func(finalPass bool) error {
+		workers := videoUploadConcurrency()
+		segCh := make(chan string, workers*4)
+		var uploadWG sync.WaitGroup
+		for i := 0; i < workers; i++ {
+			uploadWG.Add(1)
+			go func() {
+				defer uploadWG.Done()
+				for name := range segCh {
+					if attemptCtx.Err() != nil {
+						continue
+					}
+					fullPath := filepath.Join(dir, name)
+					f, err := os.Open(fullPath)
+					if err != nil {
+						setErr(err)
+						continue
+					}
+					info, err := f.Stat()
+					if err != nil {
+						f.Close()
+						setErr(err)
+						continue
+					}
+					segSize := info.Size()
+					if h.videoMaxBytes > 0 && totalBytes.Add(segSize) > h.videoMaxBytes*3 {
+						f.Close()
+						setErr(errors.New("converted video exceeds size limit"))
+						continue
+					}
+					err = pub.PutSegment(attemptCtx, name, f, segSize)
+					f.Close()
+					if err != nil {
+						setErr(err)
+						continue
+					}
+					_ = os.Remove(fullPath)
+					// Recompute pending dir size to release backpressure promptly.
+					if entries, rerr := os.ReadDir(dir); rerr == nil {
+						var pending int64
+						for _, e := range entries {
+							if hlsSegmentName.MatchString(e.Name()) {
+								if einfo, ierr := e.Info(); ierr == nil {
+									pending += einfo.Size()
+								}
+							}
+						}
+						gate.SetPending(pending)
+					}
+				}
+			}()
+		}
+
+		ffmpegDone := make(chan struct{})
+		scannerDone := make(chan struct{})
+
+		enqueueReady := func(finalPass bool) error {
 			entries, err := os.ReadDir(dir)
 			if err != nil {
 				return err
@@ -254,9 +326,7 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 				if info, ierr := e.Info(); ierr == nil {
 					pendingBytes += info.Size()
 				}
-				if !uploaded[name] {
-					segs = append(segs, name)
-				}
+				segs = append(segs, name)
 			}
 			gate.SetPending(pendingBytes)
 			if pendingBytes > streamingHardDirLimit {
@@ -270,41 +340,27 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 				ready = ready[:len(ready)-1]
 			}
 			for _, name := range ready {
-				fullPath := filepath.Join(dir, name)
-				f, err := os.Open(fullPath)
-				if err != nil {
-					return err
+				stateMu.Lock()
+				already := queued[name]
+				if !already {
+					queued[name] = true
 				}
-				info, err := f.Stat()
-				if err != nil {
-					f.Close()
-					return err
+				stateMu.Unlock()
+				if already {
+					continue
 				}
-				segSize := info.Size()
-				totalBytes += segSize
-				if h.videoMaxBytes > 0 && totalBytes > h.videoMaxBytes*3 {
-					f.Close()
-					return errors.New("converted video exceeds size limit")
+				select {
+				case segCh <- name:
+				case <-attemptCtx.Done():
+					return attemptCtx.Err()
 				}
-				err = pub.PutSegment(attemptCtx, name, f, segSize)
-				f.Close()
-				if err != nil {
-					return err
-				}
-				uploaded[name] = true
-				_ = os.Remove(fullPath)
-				pendingBytes -= segSize
-				if pendingBytes < 0 {
-					pendingBytes = 0
-				}
-				gate.SetPending(pendingBytes)
 			}
 			return nil
 		}
 
 		go func() {
-			defer close(uploaderDone)
-			ticker := time.NewTicker(200 * time.Millisecond)
+			defer close(scannerDone)
+			ticker := time.NewTicker(150 * time.Millisecond)
 			defer ticker.Stop()
 			for {
 				select {
@@ -313,9 +369,8 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 				case <-attemptCtx.Done():
 					return
 				case <-ticker.C:
-					if derr := drain(false); derr != nil {
-						uploadErr = derr
-						attemptCancel()
+					if derr := enqueueReady(false); derr != nil {
+						setErr(derr)
 						return
 					}
 				}
@@ -337,8 +392,19 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 		}
 		ffErr := cmd.Run()
 		close(ffmpegDone)
-		<-uploaderDone
+		<-scannerDone
 		gate.SetPending(0)
+
+		if ffErr == nil && uploadErr == nil {
+			if report != nil {
+				report(92, "storing")
+			}
+			if err := enqueueReady(true); err != nil {
+				setErr(err)
+			}
+		}
+		close(segCh)
+		uploadWG.Wait()
 
 		if uploadErr != nil {
 			return uploadErr
@@ -348,12 +414,6 @@ func (h *Handler) putHLSStreaming(ctx context.Context, object string, source vid
 				return fmt.Errorf("video conversion cancelled: %w", ctx.Err())
 			}
 			return fmt.Errorf("FFmpeg conversion failed: %w: %s", ffErr, strings.TrimSpace(stderr.String()))
-		}
-		if report != nil {
-			report(92, "storing")
-		}
-		if err := drain(true); err != nil {
-			return err
 		}
 		playlist, err := os.ReadFile(filepath.Join(dir, "index.m3u8"))
 		if err != nil {

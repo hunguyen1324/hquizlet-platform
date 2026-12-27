@@ -10,10 +10,10 @@ import (
 )
 
 func TestHLSPlanPreservesBrowserCompatibility(t *testing.T) {
-	compatible := hlsProbeStream{CodecType: "video", CodecName: "h264", Profile: "High", PixelFormat: "yuv420p", Width: 1280, Height: 720, Level: 31}
+	compatible := hlsProbeStream{CodecType: "video", CodecName: "h264", Profile: "High", PixelFormat: "yuv420p", Width: 1920, Height: 1080, Level: 41}
 	aac := hlsProbeStream{CodecType: "audio", CodecName: "aac", Profile: "LC", Channels: 2}
 	if p := chooseHLSPlan([]hlsProbeStream{compatible, aac}); !p.copyVideo || !p.copyAudio {
-		t.Fatal("compatible source should remux")
+		t.Fatal("compatible 1080p H264 source should remux without re-encoding")
 	}
 	if p := chooseHLSPlan([]hlsProbeStream{compatible, {CodecType: "audio", CodecName: "opus", Channels: 2}}); !p.copyVideo || p.copyAudio {
 		t.Fatal("only incompatible audio should encode")
@@ -24,7 +24,7 @@ func TestHLSPlanPreservesBrowserCompatibility(t *testing.T) {
 	}{
 		{"VP9", func(s *hlsProbeStream) { s.CodecName = "vp9" }},
 		{"10 bit", func(s *hlsProbeStream) { s.PixelFormat = "yuv420p10le" }},
-		{"oversized", func(s *hlsProbeStream) { s.Width = 1920 }},
+		{"oversized", func(s *hlsProbeStream) { s.Width = 2560 }},
 		{"unknown dimensions", func(s *hlsProbeStream) { s.Width = 0 }},
 		{"odd width", func(s *hlsProbeStream) { s.Width = 1279 }},
 		{"high level", func(s *hlsProbeStream) { s.Level = 51 }},

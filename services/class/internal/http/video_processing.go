@@ -17,6 +17,11 @@ func (h *Handler) RunVideoProcessing(ctx context.Context) {
 		return
 	}
 	for {
+		if foundPart, err := h.processNextDistributedPart(ctx); err != nil {
+			log.Printf("[class] distributed video part: %v", err)
+		} else if foundPart {
+			continue
+		}
 		found, err := h.processNextVideo(ctx)
 		if err != nil {
 			log.Printf("[class] video processing job: %v", err)
@@ -27,7 +32,7 @@ func (h *Handler) RunVideoProcessing(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(5 * time.Second):
+		case <-time.After(3 * time.Second):
 		}
 	}
 }
@@ -54,7 +59,7 @@ func (h *Handler) processNextVideo(parent context.Context) (bool, error) {
 	var source, output string
 	// NO KEY UPDATE still excludes competing workers/deletion, while allowing
 	// the separate progress writer's foreign-key KEY SHARE check to proceed.
-	err = tx.QueryRowContext(ctx, `SELECT id,storage_key,hls_output_key FROM class_videos WHERE processing_state='processing' AND hls_output_key IS NOT NULL ORDER BY id FOR NO KEY UPDATE SKIP LOCKED LIMIT 1`).Scan(&id, &source, &output)
+	err = tx.QueryRowContext(ctx, `SELECT id,storage_key,hls_output_key FROM class_videos WHERE processing_state='processing' AND hls_output_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM class_video_transcode_jobs j WHERE j.video_id=class_videos.id AND j.status='active') ORDER BY id FOR NO KEY UPDATE SKIP LOCKED LIMIT 1`).Scan(&id, &source, &output)
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
@@ -67,6 +72,17 @@ func (h *Handler) processNextVideo(parent context.Context) (bool, error) {
 	}
 	f, conversionErr := h.videoStore.Open(ctx, source)
 	if conversionErr == nil {
+		if distStore, ok := h.videoStore.(videostorage.DistributedHLS); ok {
+			planned, planErr := h.maybePlanDistributedVideo(ctx, tx, id, source, output, f, distStore, report)
+			if planErr != nil {
+				f.Close()
+				return true, planErr
+			}
+			if planned {
+				f.Close()
+				return true, tx.Commit()
+			}
+		}
 		if streamingStore, ok := h.videoStore.(videostorage.StreamingHLS); ok {
 			conversionErr = h.putHLSStreaming(ctx, output, f, streamingStore, report)
 		} else {

@@ -56,6 +56,45 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int, *sync.Mutex, map[string
 			mu.Unlock()
 			json.NewEncoder(w).Encode(map[string]string{"id": fid})
 		case r.URL.Path == "/upload/drive/v3/files" && r.Method == http.MethodPost:
+			if r.URL.Query().Get("uploadType") == "multipart" {
+				rawBody, _ := io.ReadAll(r.Body)
+				ct := r.Header.Get("Content-Type")
+				_, boundary, _ := strings.Cut(ct, "boundary=")
+				parts := strings.Split(string(rawBody), "--"+boundary)
+				var meta struct {
+					Name          string            `json:"name"`
+					Parents       []string          `json:"parents"`
+					AppProperties map[string]string `json:"appProperties"`
+				}
+				var media []byte
+				if len(parts) >= 3 {
+					if _, jpart, ok := strings.Cut(parts[1], "\r\n\r\n"); ok {
+						json.Unmarshal([]byte(strings.TrimSuffix(jpart, "\r\n")), &meta)
+					}
+					if _, mpart, ok := strings.Cut(parts[2], "\r\n\r\n"); ok {
+						media = []byte(strings.TrimSuffix(mpart, "\r\n"))
+					}
+				}
+				parent := ""
+				if len(meta.Parents) > 0 {
+					parent = meta.Parents[0]
+				}
+				mu.Lock()
+				nextID++
+				fid := "f-" + strconv.Itoa(nextID)
+				files[fid] = media
+				if parent == "vid-folder" {
+					keyToID[meta.AppProperties["storage_key"]] = fid
+				}
+				mu.Unlock()
+				json.NewEncoder(w).Encode(map[string]any{
+					"id":           fid,
+					"name":         meta.Name,
+					"size":         strconv.Itoa(len(media)),
+					"modifiedTime": time.Now().UTC().Format(time.RFC3339),
+				})
+				return
+			}
 			var meta struct {
 				Parents       []string          `json:"parents"`
 				AppProperties map[string]string `json:"appProperties"`

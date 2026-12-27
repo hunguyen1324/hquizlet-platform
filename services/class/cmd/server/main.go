@@ -161,7 +161,12 @@ func main() {
 			}
 		}
 		go h.RunVideoCleanup(context.Background())
-		go h.RunVideoProcessing(context.Background())
+		workerEnabled := strings.ToLower(strings.TrimSpace(os.Getenv("VIDEO_WORKER_ENABLED")))
+		if workerEnabled == "" || workerEnabled == "true" || workerEnabled == "1" {
+			go h.RunVideoProcessing(context.Background())
+		} else {
+			log.Printf("[class] local video processing disabled (VIDEO_WORKER_ENABLED=%s); external video-worker nodes will process jobs", workerEnabled)
+		}
 	}
 	h.Register(mux)
 

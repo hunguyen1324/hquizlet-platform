@@ -37,6 +37,24 @@ type StreamingHLS interface {
 	BeginHLS(ctx context.Context, key string) (HLSPublisher, error)
 }
 
+// HLSAssetRef points to one uploaded HLS segment stored in Google Drive.
+type HLSAssetRef struct {
+	FileID string `json:"fileId"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+// DistributedHLS extends StreamingHLS so multiple independent worker servers
+// can encode disjoint time slices of a single video in parallel, upload .ts
+// segments into a shared Drive subfolder, and commit one stitched manifest.
+type DistributedHLS interface {
+	StreamingHLS
+	CreateHLSFolder(ctx context.Context, key string) (string, error)
+	PutHLSSegmentToFolder(ctx context.Context, folderID, name string, r io.Reader, size int64) (HLSAssetRef, error)
+	CommitHLSManifest(ctx context.Context, key, folderID, playlist string, assets map[string]HLSAssetRef) error
+	DeleteHLSFolder(ctx context.Context, folderID string) error
+}
+
 // HLSPublisher uploads HLS segments one by one and commits the playlist manifest.
 type HLSPublisher interface {
 	PutSegment(ctx context.Context, name string, r io.Reader, size int64) error
@@ -51,17 +69,13 @@ type tailEntry struct {
 	data   []byte
 }
 
-type driveHLSAsset struct {
-	FileID string `json:"fileId"`
-	Size   int64  `json:"size"`
-	SHA256 string `json:"sha256"`
-}
+type driveHLSAsset = HLSAssetRef
 
 type driveHLSManifest struct {
-	Format   string                   `json:"format"`
-	FolderID string                   `json:"folderId"`
-	Playlist string                   `json:"playlist"`
-	Assets   map[string]driveHLSAsset `json:"assets"`
+	Format   string                 `json:"format"`
+	FolderID string                 `json:"folderId"`
+	Playlist string                 `json:"playlist"`
+	Assets   map[string]HLSAssetRef `json:"assets"`
 }
 
 type driveUploadSessionState struct {
@@ -420,15 +434,110 @@ func (d *Drive) AbortUpload(_ context.Context, key string) error {
 	return nil
 }
 
-// BeginHLS opens an incremental HLS publisher backed by a dedicated Google Drive subfolder.
-func (d *Drive) BeginHLS(ctx context.Context, key string) (HLSPublisher, error) {
+const driveMultipartSegmentLimit = 16 * 1024 * 1024
+
+// CreateHLSFolder creates a dedicated subfolder inside GDRIVE_VIDEO_FOLDER_ID
+// where one or more workers can upload encrypted .ts segments for key.
+func (d *Drive) CreateHLSFolder(ctx context.Context, key string) (string, error) {
 	if err := d.validateKey(key); err != nil {
-		return nil, err
+		return "", err
 	}
 	var rnd [4]byte
 	_, _ = rand.Read(rnd[:])
 	folderName := fmt.Sprintf("%s.hls-%s", key, hex.EncodeToString(rnd[:]))
-	folderID, err := d.client.EnsureFolder(ctx, folderName)
+	return d.client.EnsureFolder(ctx, folderName)
+}
+
+// PutHLSSegmentToFolder uploads one encrypted .ts segment into folderID using
+// single-request multipart upload for segments <= 16 MiB (2x fewer round trips).
+func (d *Drive) PutHLSSegmentToFolder(ctx context.Context, folderID, name string, r io.Reader, size int64) (HLSAssetRef, error) {
+	if !segmentPattern.MatchString(name) {
+		return HLSAssetRef{}, errors.New("invalid HLS segment name")
+	}
+	if size <= 0 || size > 32*1024*1024 {
+		return HLSAssetRef{}, errors.New("HLS segment must be between 1 byte and 32 MiB")
+	}
+	if size <= driveMultipartSegmentLimit {
+		data, err := io.ReadAll(io.LimitReader(r, size+1))
+		if err != nil {
+			return HLSAssetRef{}, err
+		}
+		if int64(len(data)) != size {
+			return HLSAssetRef{}, io.ErrUnexpectedEOF
+		}
+		sum := sha256.Sum256(data)
+		info, err := d.client.PutInFolderMultipart(ctx, folderID, name, name, "video/mp2t", data)
+		if err != nil {
+			return HLSAssetRef{}, fmt.Errorf("upload HLS segment %s: %w", name, err)
+		}
+		return HLSAssetRef{
+			FileID: info.ID,
+			Size:   size,
+			SHA256: hex.EncodeToString(sum[:]),
+		}, nil
+	}
+	hasher := sha256.New()
+	info, err := d.client.PutInFolder(ctx, folderID, name, name, "video/mp2t", io.TeeReader(r, hasher))
+	if err != nil {
+		return HLSAssetRef{}, fmt.Errorf("upload HLS segment %s: %w", name, err)
+	}
+	return HLSAssetRef{
+		FileID: info.ID,
+		Size:   size,
+		SHA256: hex.EncodeToString(hasher.Sum(nil)),
+	}, nil
+}
+
+// CommitHLSManifest persists the stitched HLS manifest JSON under key.
+func (d *Drive) CommitHLSManifest(ctx context.Context, key, folderID, playlist string, assets map[string]HLSAssetRef) error {
+	if err := d.validateKey(key); err != nil {
+		return err
+	}
+	if len(playlist) > 1024*1024 || !strings.HasPrefix(playlist, "#EXTM3U") {
+		return errors.New("invalid HLS playlist")
+	}
+	if len(assets) == 0 {
+		return errors.New("no HLS segments uploaded")
+	}
+	copied := make(map[string]HLSAssetRef, len(assets))
+	for k, v := range assets {
+		copied[k] = v
+	}
+	m := &driveHLSManifest{
+		Format:   driveHLSManifestFormat,
+		FolderID: folderID,
+		Playlist: playlist,
+		Assets:   copied,
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	if len(raw) > 4*1024*1024 {
+		return errors.New("HLS manifest too large")
+	}
+	if old, err := d.loadManifest(ctx, key); err == nil && old.FolderID != "" && old.FolderID != folderID {
+		defer d.client.DeleteByID(context.Background(), old.FolderID)
+	}
+	if _, err := d.client.Put(ctx, key, "application/json", bytes.NewReader(raw)); err != nil {
+		return err
+	}
+	d.evictCaches(key)
+	d.putManifestCached(key, m)
+	return nil
+}
+
+// DeleteHLSFolder removes a temporary or aborted HLS segment subfolder in 1 API call.
+func (d *Drive) DeleteHLSFolder(ctx context.Context, folderID string) error {
+	if folderID == "" {
+		return nil
+	}
+	return d.client.DeleteByID(ctx, folderID)
+}
+
+// BeginHLS opens an incremental HLS publisher backed by a dedicated Google Drive subfolder.
+func (d *Drive) BeginHLS(ctx context.Context, key string) (HLSPublisher, error) {
+	folderID, err := d.CreateHLSFolder(ctx, key)
 	if err != nil {
 		return nil, err
 	}
@@ -436,7 +545,7 @@ func (d *Drive) BeginHLS(ctx context.Context, key string) (HLSPublisher, error) 
 		drive:    d,
 		key:      key,
 		folderID: folderID,
-		assets:   make(map[string]driveHLSAsset),
+		assets:   make(map[string]HLSAssetRef),
 	}, nil
 }
 
@@ -445,74 +554,32 @@ type driveHLSPublisher struct {
 	key      string
 	folderID string
 	mu       sync.Mutex
-	assets   map[string]driveHLSAsset
+	assets   map[string]HLSAssetRef
 }
 
 func (p *driveHLSPublisher) PutSegment(ctx context.Context, name string, r io.Reader, size int64) error {
-	if !segmentPattern.MatchString(name) {
-		return errors.New("invalid HLS segment name")
-	}
-	if size <= 0 || size > 32*1024*1024 {
-		return errors.New("HLS segment must be between 1 byte and 32 MiB")
-	}
-	hasher := sha256.New()
-	info, err := p.drive.client.PutInFolder(ctx, p.folderID, name, name, "video/mp2t", io.TeeReader(r, hasher))
+	ref, err := p.drive.PutHLSSegmentToFolder(ctx, p.folderID, name, r, size)
 	if err != nil {
-		return fmt.Errorf("upload HLS segment %s: %w", name, err)
+		return err
 	}
 	p.mu.Lock()
-	p.assets[name] = driveHLSAsset{
-		FileID: info.ID,
-		Size:   size,
-		SHA256: hex.EncodeToString(hasher.Sum(nil)),
-	}
+	p.assets[name] = ref
 	p.mu.Unlock()
 	return nil
 }
 
 func (p *driveHLSPublisher) Commit(ctx context.Context, playlist string) error {
-	if len(playlist) > 512*1024 || !strings.HasPrefix(playlist, "#EXTM3U") {
-		return errors.New("invalid HLS playlist")
-	}
 	p.mu.Lock()
-	assets := make(map[string]driveHLSAsset, len(p.assets))
+	assets := make(map[string]HLSAssetRef, len(p.assets))
 	for k, v := range p.assets {
 		assets[k] = v
 	}
 	p.mu.Unlock()
-	if len(assets) == 0 {
-		return errors.New("no HLS segments uploaded")
-	}
-	m := &driveHLSManifest{
-		Format:   driveHLSManifestFormat,
-		FolderID: p.folderID,
-		Playlist: playlist,
-		Assets:   assets,
-	}
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	if len(raw) > 2*1024*1024 {
-		return errors.New("HLS manifest too large")
-	}
-	// Clean up any previous HLS folder if replacing an existing output key.
-	if old, err := p.drive.loadManifest(ctx, p.key); err == nil && old.FolderID != "" && old.FolderID != p.folderID {
-		defer p.drive.client.DeleteByID(context.Background(), old.FolderID)
-	}
-	if _, err := p.drive.client.Put(ctx, p.key, "application/json", bytes.NewReader(raw)); err != nil {
-		return err
-	}
-	p.drive.evictCaches(p.key)
-	p.drive.putManifestCached(p.key, m)
-	return nil
+	return p.drive.CommitHLSManifest(ctx, p.key, p.folderID, playlist, assets)
 }
 
 func (p *driveHLSPublisher) Abort(ctx context.Context) error {
-	if p.folderID == "" {
-		return nil
-	}
-	return p.drive.client.DeleteByID(ctx, p.folderID)
+	return p.drive.DeleteHLSFolder(ctx, p.folderID)
 }
 
 // PublishHLS implements HLSAssets for batch directory publication when callers
@@ -820,9 +887,10 @@ func (i driveFileInfo) Sys() any           { return nil }
 
 // Ensure interface compliance at compile time.
 var (
-	_ Store        = (*Drive)(nil)
-	_ ChunkStore   = (*Drive)(nil)
-	_ HLSAssets    = (*Drive)(nil)
-	_ StreamingHLS = (*Drive)(nil)
-	_ File         = (*driveFile)(nil)
+	_ Store          = (*Drive)(nil)
+	_ ChunkStore     = (*Drive)(nil)
+	_ HLSAssets      = (*Drive)(nil)
+	_ StreamingHLS   = (*Drive)(nil)
+	_ DistributedHLS = (*Drive)(nil)
+	_ File           = (*driveFile)(nil)
 )

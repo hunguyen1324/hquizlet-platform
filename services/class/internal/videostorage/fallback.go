@@ -66,6 +66,22 @@ func (f *FallbackStore) BeginHLS(ctx context.Context, key string) (HLSPublisher,
 	return f.primary.BeginHLS(ctx, key)
 }
 
+func (f *FallbackStore) CreateHLSFolder(ctx context.Context, key string) (string, error) {
+	return f.primary.CreateHLSFolder(ctx, key)
+}
+
+func (f *FallbackStore) PutHLSSegmentToFolder(ctx context.Context, folderID, name string, r io.Reader, size int64) (HLSAssetRef, error) {
+	return f.primary.PutHLSSegmentToFolder(ctx, folderID, name, r, size)
+}
+
+func (f *FallbackStore) CommitHLSManifest(ctx context.Context, key, folderID, playlist string, assets map[string]HLSAssetRef) error {
+	return f.primary.CommitHLSManifest(ctx, key, folderID, playlist, assets)
+}
+
+func (f *FallbackStore) DeleteHLSFolder(ctx context.Context, folderID string) error {
+	return f.primary.DeleteHLSFolder(ctx, folderID)
+}
+
 func (f *FallbackStore) PublishHLS(ctx context.Context, key, dir string) error {
 	return f.primary.PublishHLS(ctx, key, dir)
 }
@@ -86,8 +102,9 @@ func (f *FallbackStore) OpenHLSAsset(ctx context.Context, key, asset string) (io
 }
 
 var (
-	_ Store        = (*FallbackStore)(nil)
-	_ ChunkStore   = (*FallbackStore)(nil)
-	_ HLSAssets    = (*FallbackStore)(nil)
-	_ StreamingHLS = (*FallbackStore)(nil)
+	_ Store          = (*FallbackStore)(nil)
+	_ ChunkStore     = (*FallbackStore)(nil)
+	_ HLSAssets      = (*FallbackStore)(nil)
+	_ StreamingHLS   = (*FallbackStore)(nil)
+	_ DistributedHLS = (*FallbackStore)(nil)
 )

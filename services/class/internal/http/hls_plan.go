@@ -74,9 +74,9 @@ func chooseHLSPlan(streams []hlsProbeStream) hlsPlan {
 					rotated = true
 				}
 			}
-			// Keep browser compatibility, the existing width cap, and correct orientation.
-			// 10-bit/HDR, oversized, rotated and non-H.264 sources need encoding.
-			plan.copyVideo = s.CodecName == "h264" && s.PixelFormat == "yuv420p" && profile && s.Level > 0 && s.Level <= 42 && s.Width > 0 && s.Width <= 1280 && s.Width%2 == 0 && s.Height > 0 && s.Height <= 2160 && s.Height%2 == 0 && !rotated && s.Disposition.AttachedPic == 0
+			// Keep browser compatibility, up to 1080p fast remux, and correct orientation.
+			// 10-bit/HDR, >1080p, rotated and non-H.264 sources still encode.
+			plan.copyVideo = s.CodecName == "h264" && s.PixelFormat == "yuv420p" && profile && s.Level > 0 && s.Level <= 42 && s.Width > 0 && s.Width <= 1920 && s.Width%2 == 0 && s.Height > 0 && s.Height <= 2160 && s.Height%2 == 0 && !rotated && s.Disposition.AttachedPic == 0
 		}
 		if s.CodecType == "audio" && !audioSeen {
 			audioSeen = true
@@ -122,12 +122,32 @@ func (b *boundedProbeOutput) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+const hlsSegmentSeconds = 10
+
+func ffmpegPreset() string {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("VIDEO_FFMPEG_PRESET"))) {
+	case "ultrafast", "superfast", "veryfast", "faster", "fast", "medium":
+		return strings.ToLower(strings.TrimSpace(os.Getenv("VIDEO_FFMPEG_PRESET")))
+	default:
+		return "superfast"
+	}
+}
+
+func ffmpegThreads() string {
+	if raw := strings.TrimSpace(os.Getenv("VIDEO_FFMPEG_THREADS")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n >= 0 && n <= 32 {
+			return strconv.Itoa(n)
+		}
+	}
+	return "2"
+}
+
 func (p hlsPlan) codecArgs() []string {
 	var args []string
 	if p.copyVideo {
 		args = append(args, "-c:v", "copy")
 	} else {
-		args = append(args, "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-vf", "scale=w='trunc(min(1280,iw)/2)*2':h=-2", "-force_key_frames", "expr:gte(t,n_forced*6)")
+		args = append(args, "-c:v", "libx264", "-threads", ffmpegThreads(), "-preset", ffmpegPreset(), "-crf", "23", "-pix_fmt", "yuv420p", "-vf", "scale=w='trunc(min(1280,iw)/2)*2':h=-2", "-force_key_frames", "expr:gte(t,n_forced*10)")
 	}
 	if p.copyAudio {
 		args = append(args, "-c:a", "copy")
@@ -154,5 +174,5 @@ func hlsFFmpegArgs(dir string, plan hlsPlan) []string {
 func hlsFFmpegArgsForInput(dir, input string, plan hlsPlan) []string {
 	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", protocolWhitelistForInput(input), "-i", input, "-map", "0:v:0", "-map", "0:a:0?"}
 	args = append(args, plan.codecArgs()...)
-	return append(args, "-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod", "-hls_key_info_file", filepath.Join(dir, "keyinfo"), "-hls_segment_filename", filepath.Join(dir, "segment%06d.ts"), filepath.Join(dir, "index.m3u8"))
+	return append(args, "-f", "hls", "-hls_time", strconv.Itoa(hlsSegmentSeconds), "-hls_playlist_type", "vod", "-hls_key_info_file", filepath.Join(dir, "keyinfo"), "-hls_segment_filename", filepath.Join(dir, "segment%06d.ts"), filepath.Join(dir, "index.m3u8"))
 }

@@ -1,0 +1,28 @@
+# Standalone distributed HLS video transcoding worker.
+# Run this on one or more helper VPSes (e.g. v6-macro-plus-*) or a workstation
+# connected to Postgres over Tailscale to encode & upload HLS video slices in parallel.
+#
+# Usage on a helper VPS (with .env containing DATABASE_URL, VIDEO_HLS_MASTER_KEY, GDRIVE_*):
+#   docker compose -f infra/docker/docker-compose.video-worker.yml --env-file .env up -d
+services:
+  video-worker:
+    image: ${CLASS_IMAGE:-${IMAGE_REGISTRY:-ghcr.io/hunguyen1324}/hquizlet-platform-class:${IMAGE_TAG:-latest}}
+    command: ["/app/video-worker"]
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL is required}"
+      VIDEO_HLS_MASTER_KEY: "${VIDEO_HLS_MASTER_KEY:?VIDEO_HLS_MASTER_KEY is required}"
+      VIDEO_MAX_UPLOAD_MB: "${VIDEO_MAX_UPLOAD_MB:-1024}"
+      GDRIVE_CLIENT_ID: "${GDRIVE_CLIENT_ID:-}"
+      GDRIVE_CLIENT_SECRET: "${GDRIVE_CLIENT_SECRET:-}"
+      GDRIVE_REFRESH_TOKEN: "${GDRIVE_REFRESH_TOKEN:-}"
+      GDRIVE_CREDENTIALS_FILE: "${GDRIVE_CREDENTIALS_FILE:-}"
+      GDRIVE_VIDEO_FOLDER_ID: "${GDRIVE_VIDEO_FOLDER_ID:?GDRIVE_VIDEO_FOLDER_ID is required}"
+      VIDEO_GDRIVE_STAGING_DIR: "${VIDEO_GDRIVE_STAGING_DIR:-/tmp/hquizlet-video-staging}"
+      VIDEO_WORKER_ID: "${VIDEO_WORKER_ID:-}"
+      # Dedicated worker VPS can use all cores (0 = auto) and 4-6 parallel Drive uploads.
+      VIDEO_FFMPEG_THREADS: "${VIDEO_FFMPEG_THREADS:-0}"
+      VIDEO_FFMPEG_PRESET: "${VIDEO_FFMPEG_PRESET:-superfast}"
+      VIDEO_UPLOAD_CONCURRENCY: "${VIDEO_UPLOAD_CONCURRENCY:-4}"
+      VIDEO_DISTRIBUTED_TRANSCODE: "${VIDEO_DISTRIBUTED_TRANSCODE:-true}"
+      VIDEO_DISTRIBUTED_PART_SECONDS: "${VIDEO_DISTRIBUTED_PART_SECONDS:-120}"
+    restart: unless-stopped
