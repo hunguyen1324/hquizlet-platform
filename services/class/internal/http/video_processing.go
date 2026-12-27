@@ -6,6 +6,8 @@ import (
 	"io"
 	"log"
 	"time"
+
+	"github.com/hunguyen1324/hquizlet-platform/services/class/internal/videostorage"
 )
 
 // Durable database jobs survive restarts. A row lock prevents multiple replicas
@@ -65,9 +67,13 @@ func (h *Handler) processNextVideo(parent context.Context) (bool, error) {
 	}
 	f, conversionErr := h.videoStore.Open(ctx, source)
 	if conversionErr == nil {
-		// Release the SFTP source connection after local spooling, before Put opens
-		// another connection; works even when VIDEO_SFTP_MAX_CONNECTIONS=1.
-		conversionErr = h.putHLSWithProgress(ctx, output, closeOnEOF{f}, report)
+		if streamingStore, ok := h.videoStore.(videostorage.StreamingHLS); ok {
+			conversionErr = h.putHLSStreaming(ctx, output, f, streamingStore, report)
+		} else {
+			// Release the SFTP source connection after local spooling, before Put opens
+			// another connection; works even when VIDEO_SFTP_MAX_CONNECTIONS=1.
+			conversionErr = h.putHLSWithProgress(ctx, output, closeOnEOF{f}, report)
+		}
 		f.Close()
 	}
 	if parent.Err() != nil {

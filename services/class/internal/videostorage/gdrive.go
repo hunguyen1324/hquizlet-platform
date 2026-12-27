@@ -3,6 +3,10 @@ package videostorage
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,12 +20,29 @@ import (
 )
 
 const (
-	driveTailCacheBytes    = 256 * 1024       // 256 KiB tail covers ZIP EOCD + Central Directory
-	driveTailCacheMaxItems = 64               // up to 16 MiB RAM total
-	driveMinStreamWindow   = 2 * 1024 * 1024  // 2 MiB: reads ZIP local header + segment in 1 request
-	driveMaxStreamWindow   = 8 * 1024 * 1024  // 8 MiB max range window
-	driveMaxForwardSkip    = 4096             // reuse open HTTP stream across tiny ZIP header skips
+	driveTailCacheBytes    = 256 * 1024      // 256 KiB tail covers legacy ZIP EOCD + Central Directory
+	driveTailCacheMaxItems = 64              // up to 16 MiB RAM total
+	driveMinStreamWindow   = 2 * 1024 * 1024 // 2 MiB: reads ZIP local header + segment in 1 request
+	driveMaxStreamWindow   = 8 * 1024 * 1024 // 8 MiB max range window
+	driveMaxForwardSkip    = 4096            // reuse open HTTP stream across tiny ZIP header skips
+	driveMinResumableChunk = 256 * 1024      // Google Drive resumable chunk alignment requirement
+	driveHLSManifestFormat = "hquizlet-gdrive-hls-v1"
 )
+
+// StreamingHLS is an optional Store capability that accepts encrypted HLS
+// segments incrementally while FFmpeg is still running so the app server only
+// needs a tiny bounded temp directory regardless of video size.
+type StreamingHLS interface {
+	HLSAssets
+	BeginHLS(ctx context.Context, key string) (HLSPublisher, error)
+}
+
+// HLSPublisher uploads HLS segments one by one and commits the playlist manifest.
+type HLSPublisher interface {
+	PutSegment(ctx context.Context, name string, r io.Reader, size int64) error
+	Commit(ctx context.Context, playlist string) error
+	Abort(ctx context.Context) error
+}
 
 type tailEntry struct {
 	fileID string
@@ -30,7 +51,28 @@ type tailEntry struct {
 	data   []byte
 }
 
-// Drive implements Store (and ChunkStore for video mode) backed by Google Drive API v3.
+type driveHLSAsset struct {
+	FileID string `json:"fileId"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+type driveHLSManifest struct {
+	Format   string                   `json:"format"`
+	FolderID string                   `json:"folderId"`
+	Playlist string                   `json:"playlist"`
+	Assets   map[string]driveHLSAsset `json:"assets"`
+}
+
+type driveUploadSessionState struct {
+	SessionURI  string `json:"sessionUri"`
+	SentBytes   int64  `json:"sentBytes"`
+	TailOffset  int64  `json:"tailOffset"`
+	TailSize    int64  `json:"tailSize"`
+	ContentType string `json:"contentType"`
+}
+
+// Drive implements Store, ChunkStore, and StreamingHLS backed by Google Drive API v3.
 type Drive struct {
 	images     bool
 	client     *gdrive.Client
@@ -38,9 +80,12 @@ type Drive struct {
 
 	tailMu sync.RWMutex
 	tails  map[string]tailEntry
+
+	manifestMu sync.RWMutex
+	manifests  map[string]*driveHLSManifest
 }
 
-// NewDrive creates a Google Drive video storage backend supporting both Store and ChunkStore.
+// NewDrive creates a Google Drive video storage backend supporting Store, ChunkStore, and StreamingHLS.
 func NewDrive(cfg gdrive.Config, stagingDir string) (*Drive, error) {
 	client, err := gdrive.New(cfg)
 	if err != nil {
@@ -56,6 +101,7 @@ func NewDrive(cfg gdrive.Config, stagingDir string) (*Drive, error) {
 		client:     client,
 		stagingDir: stagingDir,
 		tails:      make(map[string]tailEntry),
+		manifests:  make(map[string]*driveHLSManifest),
 	}, nil
 }
 
@@ -66,9 +112,10 @@ func NewDriveImages(cfg gdrive.Config) (*Drive, error) {
 		return nil, err
 	}
 	return &Drive{
-		images: true,
-		client: client,
-		tails:  make(map[string]tailEntry),
+		images:    true,
+		client:    client,
+		tails:     make(map[string]tailEntry),
+		manifests: make(map[string]*driveHLSManifest),
 	}, nil
 }
 
@@ -96,10 +143,13 @@ func contentTypeForKey(key string) string {
 	}
 }
 
-func (d *Drive) evictTail(key string) {
+func (d *Drive) evictCaches(key string) {
 	d.tailMu.Lock()
 	delete(d.tails, key)
 	d.tailMu.Unlock()
+	d.manifestMu.Lock()
+	delete(d.manifests, key)
+	d.manifestMu.Unlock()
 }
 
 func (d *Drive) getTail(key, fileID string, size int64) (tailEntry, bool) {
@@ -121,12 +171,28 @@ func (d *Drive) putTail(key string, e tailEntry) {
 	d.tailMu.Unlock()
 }
 
+func (d *Drive) getManifestCached(key string) (*driveHLSManifest, bool) {
+	d.manifestMu.RLock()
+	m, ok := d.manifests[key]
+	d.manifestMu.RUnlock()
+	return m, ok
+}
+
+func (d *Drive) putManifestCached(key string, m *driveHLSManifest) {
+	d.manifestMu.Lock()
+	if len(d.manifests) >= 128 {
+		d.manifests = make(map[string]*driveHLSManifest)
+	}
+	d.manifests[key] = m
+	d.manifestMu.Unlock()
+}
+
 // Put streams a video or manga image into Google Drive.
 func (d *Drive) Put(ctx context.Context, key string, input io.Reader) error {
 	if err := d.validateKey(key); err != nil {
 		return err
 	}
-	d.evictTail(key)
+	d.evictCaches(key)
 	_, err := d.client.Put(ctx, key, contentTypeForKey(key), input)
 	return err
 }
@@ -152,15 +218,19 @@ func (d *Drive) Open(ctx context.Context, key string) (File, error) {
 	}, nil
 }
 
-// Delete removes the object from Google Drive and cleans up any staged upload file.
+// Delete removes the object from Google Drive, its HLS segment subfolder if
+// applicable, and any local upload session metadata.
 func (d *Drive) Delete(ctx context.Context, key string) error {
 	if err := d.validateKey(key); err != nil {
 		return err
 	}
-	d.evictTail(key)
-	if d.stagingDir != "" {
-		_ = os.Remove(filepath.Join(d.stagingDir, key+".upload"))
+	if !d.images {
+		if m, err := d.loadManifest(ctx, key); err == nil && m.FolderID != "" {
+			_ = d.client.DeleteByID(ctx, m.FolderID)
+		}
 	}
+	d.evictCaches(key)
+	d.cleanSessionFiles(key)
 	return d.client.Delete(ctx, key)
 }
 
@@ -169,41 +239,130 @@ func (d *Drive) CheckSpace(ctx context.Context, size int64) error {
 	return d.client.CheckQuota(ctx, size*2)
 }
 
-// WriteChunk appends/overwrites an upload chunk in local staging before finalizing to Google Drive.
-func (d *Drive) WriteChunk(_ context.Context, key string, offset int64, input io.Reader) error {
+func (d *Drive) sessionPath(key string) string {
+	return filepath.Join(d.stagingDir, key+".session")
+}
+
+func (d *Drive) tailPath(key string) string {
+	return filepath.Join(d.stagingDir, key+".tail")
+}
+
+func (d *Drive) cleanSessionFiles(key string) {
+	if d.stagingDir == "" {
+		return
+	}
+	_ = os.Remove(d.sessionPath(key))
+	_ = os.Remove(d.tailPath(key))
+	_ = os.Remove(filepath.Join(d.stagingDir, key+".upload"))
+}
+
+func (d *Drive) loadSession(key string) (driveUploadSessionState, error) {
+	raw, err := os.ReadFile(d.sessionPath(key))
+	if err != nil {
+		return driveUploadSessionState{}, err
+	}
+	var st driveUploadSessionState
+	if err := json.Unmarshal(raw, &st); err != nil {
+		return driveUploadSessionState{}, err
+	}
+	return st, nil
+}
+
+func (d *Drive) saveSession(key string, st driveUploadSessionState) error {
+	raw, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+	tmp := d.sessionPath(key) + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, d.sessionPath(key))
+}
+
+// WriteChunk streams 256 KiB-aligned upload chunks directly to a Google Drive
+// resumable upload session so the app server never buffers the full video on disk.
+// Only an unaligned final tail (< 8 MiB) is held briefly until FinishUpload.
+func (d *Drive) WriteChunk(ctx context.Context, key string, offset int64, input io.Reader) error {
 	if err := d.validateKey(key); err != nil {
 		return err
 	}
 	if d.stagingDir == "" {
 		return errors.New("video staging directory is not configured")
 	}
-	path := filepath.Join(d.stagingDir, key+".upload")
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	if offset < 0 {
+		return errors.New("negative chunk offset")
+	}
+	chunk, err := io.ReadAll(input)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
+	if len(chunk) == 0 {
+		return nil
+	}
+	ct := contentTypeForKey(key)
+
+	var st driveUploadSessionState
+	if offset == 0 {
+		// Start a fresh Google Drive resumable upload session on offset 0.
+		d.cleanSessionFiles(key)
+		uri, err := d.client.StartResumableUpload(ctx, key, ct)
+		if err != nil {
+			return err
+		}
+		st = driveUploadSessionState{SessionURI: uri, ContentType: ct}
+	} else {
+		st, err = d.loadSession(key)
+		if err != nil {
+			return fmt.Errorf("load upload session: %w", err)
+		}
+		if st.SentBytes < offset {
+			return errors.New("missing previous upload chunk")
+		}
+	}
+
+	// If the chunk is a multiple of 256 KiB (all standard 8 MiB chunks), send it
+	// immediately to Google Drive without writing anything to app disk.
+	if len(chunk)%driveMinResumableChunk == 0 {
+		sendOffset := offset
+		payload := chunk
+		if st.SentBytes > offset {
+			// Handle chunk retry idempotently by querying Drive's actual offset.
+			remoteOff, done, qerr := d.client.QueryResumableOffset(ctx, st.SessionURI)
+			if qerr == nil {
+				if done || remoteOff >= offset+int64(len(chunk)) {
+					return nil
+				}
+				if remoteOff > offset {
+					delta := remoteOff - offset
+					if delta%driveMinResumableChunk == 0 && delta < int64(len(chunk)) {
+						sendOffset = remoteOff
+						payload = chunk[delta:]
+					}
+				}
+			}
+		}
+		if _, _, err := d.client.UploadResumableChunk(ctx, st.SessionURI, st.ContentType, sendOffset, payload, -1); err != nil {
+			return err
+		}
+		st.SentBytes = offset + int64(len(chunk))
+		st.TailOffset = 0
+		st.TailSize = 0
+		_ = os.Remove(d.tailPath(key))
+		return d.saveSession(key, st)
+	}
+
+	// Unaligned chunk (only possible on the final < 8 MiB chunk): hold only this
+	// small tail until FinishUpload knows the exact total file size.
+	if err := os.WriteFile(d.tailPath(key), chunk, 0600); err != nil {
 		return err
 	}
-	if offset < 0 || info.Size() < offset {
-		return errors.New("missing previous upload chunk")
-	}
-	if err = f.Truncate(offset); err != nil {
-		return err
-	}
-	if _, err = f.Seek(offset, io.SeekStart); err != nil {
-		return err
-	}
-	if _, err = io.Copy(f, input); err != nil {
-		_ = f.Truncate(offset)
-		return err
-	}
-	return f.Close()
+	st.TailOffset = offset
+	st.TailSize = int64(len(chunk))
+	return d.saveSession(key, st)
 }
 
-// FinishUpload validates the complete staged file and uploads it to Google Drive.
+// FinishUpload finalizes the Google Drive resumable upload session.
 func (d *Drive) FinishUpload(ctx context.Context, key string, size int64) error {
 	if err := d.validateKey(key); err != nil {
 		return err
@@ -211,47 +370,265 @@ func (d *Drive) FinishUpload(ctx context.Context, key string, size int64) error 
 	if d.stagingDir == "" {
 		return errors.New("video staging directory is not configured")
 	}
-	// Retry safety: if a previous attempt already uploaded the exact size, succeed.
+	// Retry safety: if a previous FinishUpload already succeeded, return nil.
 	if st, err := d.client.Stat(ctx, key); err == nil && st.Size == size {
-		_ = os.Remove(filepath.Join(d.stagingDir, key+".upload"))
+		d.cleanSessionFiles(key)
 		return nil
 	}
-	path := filepath.Join(d.stagingDir, key+".upload")
-	f, err := os.Open(path)
+	st, err := d.loadSession(key)
 	if err != nil {
 		return err
 	}
-	info, err := f.Stat()
+
+	var tail []byte
+	var finalOffset int64
+	if st.TailSize > 0 {
+		if st.TailOffset+st.TailSize != size || st.TailOffset != st.SentBytes {
+			return errors.New("incomplete uploaded video")
+		}
+		tail, err = os.ReadFile(d.tailPath(key))
+		if err != nil {
+			return err
+		}
+		if int64(len(tail)) != st.TailSize {
+			return errors.New("incomplete uploaded video")
+		}
+		finalOffset = st.TailOffset
+	} else {
+		if st.SentBytes != size {
+			return errors.New("incomplete uploaded video")
+		}
+		finalOffset = size
+	}
+
+	info, _, err := d.client.UploadResumableChunk(ctx, st.SessionURI, st.ContentType, finalOffset, tail, size)
 	if err != nil {
-		f.Close()
 		return err
 	}
-	if info.Size() != size {
-		f.Close()
-		return errors.New("incomplete uploaded video")
-	}
-	err = d.Put(ctx, key, f)
-	f.Close()
-	if err != nil {
-		return err
-	}
-	_ = os.Remove(path)
+	d.client.CacheAndCleanupKey(ctx, key, info)
+	d.evictCaches(key)
+	d.cleanSessionFiles(key)
 	return nil
 }
 
-// AbortUpload removes any local staging file for a cancelled chunked upload.
+// AbortUpload removes local upload session files for a cancelled upload.
 func (d *Drive) AbortUpload(_ context.Context, key string) error {
 	if err := d.validateKey(key); err != nil {
 		return err
 	}
-	if d.stagingDir == "" {
+	d.cleanSessionFiles(key)
+	return nil
+}
+
+// BeginHLS opens an incremental HLS publisher backed by a dedicated Google Drive subfolder.
+func (d *Drive) BeginHLS(ctx context.Context, key string) (HLSPublisher, error) {
+	if err := d.validateKey(key); err != nil {
+		return nil, err
+	}
+	var rnd [4]byte
+	_, _ = rand.Read(rnd[:])
+	folderName := fmt.Sprintf("%s.hls-%s", key, hex.EncodeToString(rnd[:]))
+	folderID, err := d.client.EnsureFolder(ctx, folderName)
+	if err != nil {
+		return nil, err
+	}
+	return &driveHLSPublisher{
+		drive:    d,
+		key:      key,
+		folderID: folderID,
+		assets:   make(map[string]driveHLSAsset),
+	}, nil
+}
+
+type driveHLSPublisher struct {
+	drive    *Drive
+	key      string
+	folderID string
+	mu       sync.Mutex
+	assets   map[string]driveHLSAsset
+}
+
+func (p *driveHLSPublisher) PutSegment(ctx context.Context, name string, r io.Reader, size int64) error {
+	if !segmentPattern.MatchString(name) {
+		return errors.New("invalid HLS segment name")
+	}
+	if size <= 0 || size > 32*1024*1024 {
+		return errors.New("HLS segment must be between 1 byte and 32 MiB")
+	}
+	hasher := sha256.New()
+	info, err := p.drive.client.PutInFolder(ctx, p.folderID, name, name, "video/mp2t", io.TeeReader(r, hasher))
+	if err != nil {
+		return fmt.Errorf("upload HLS segment %s: %w", name, err)
+	}
+	p.mu.Lock()
+	p.assets[name] = driveHLSAsset{
+		FileID: info.ID,
+		Size:   size,
+		SHA256: hex.EncodeToString(hasher.Sum(nil)),
+	}
+	p.mu.Unlock()
+	return nil
+}
+
+func (p *driveHLSPublisher) Commit(ctx context.Context, playlist string) error {
+	if len(playlist) > 512*1024 || !strings.HasPrefix(playlist, "#EXTM3U") {
+		return errors.New("invalid HLS playlist")
+	}
+	p.mu.Lock()
+	assets := make(map[string]driveHLSAsset, len(p.assets))
+	for k, v := range p.assets {
+		assets[k] = v
+	}
+	p.mu.Unlock()
+	if len(assets) == 0 {
+		return errors.New("no HLS segments uploaded")
+	}
+	m := &driveHLSManifest{
+		Format:   driveHLSManifestFormat,
+		FolderID: p.folderID,
+		Playlist: playlist,
+		Assets:   assets,
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	if len(raw) > 2*1024*1024 {
+		return errors.New("HLS manifest too large")
+	}
+	// Clean up any previous HLS folder if replacing an existing output key.
+	if old, err := p.drive.loadManifest(ctx, p.key); err == nil && old.FolderID != "" && old.FolderID != p.folderID {
+		defer p.drive.client.DeleteByID(context.Background(), old.FolderID)
+	}
+	if _, err := p.drive.client.Put(ctx, p.key, "application/json", bytes.NewReader(raw)); err != nil {
+		return err
+	}
+	p.drive.evictCaches(p.key)
+	p.drive.putManifestCached(p.key, m)
+	return nil
+}
+
+func (p *driveHLSPublisher) Abort(ctx context.Context) error {
+	if p.folderID == "" {
 		return nil
 	}
-	err := os.Remove(filepath.Join(d.stagingDir, key+".upload"))
-	if os.IsNotExist(err) {
-		return nil
+	return p.drive.client.DeleteByID(ctx, p.folderID)
+}
+
+// PublishHLS implements HLSAssets for batch directory publication when callers
+// already generated segments on disk.
+func (d *Drive) PublishHLS(ctx context.Context, key, dir string) error {
+	playlist, err := os.ReadFile(filepath.Join(dir, "index.m3u8"))
+	if err != nil {
+		return err
 	}
-	return err
+	pub, err := d.BeginHLS(ctx, key)
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			_ = pub.Abort(cleanupCtx)
+		}
+	}()
+	names := []string{}
+	for _, line := range strings.Split(string(playlist), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if !segmentPattern.MatchString(line) {
+			return errors.New("invalid HLS segment name")
+		}
+		names = append(names, line)
+	}
+	for i, name := range names {
+		f, err := os.Open(filepath.Join(dir, name))
+		if err != nil {
+			return err
+		}
+		info, err := f.Stat()
+		if err != nil {
+			f.Close()
+			return err
+		}
+		err = pub.PutSegment(ctx, name, f, info.Size())
+		f.Close()
+		if err != nil {
+			return err
+		}
+		reportPublishProgress(ctx, i+1, len(names))
+	}
+	if err := pub.Commit(ctx, string(playlist)); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
+func (d *Drive) loadManifest(ctx context.Context, key string) (*driveHLSManifest, error) {
+	if err := d.validateKey(key); err != nil {
+		return nil, err
+	}
+	if m, ok := d.getManifestCached(key); ok {
+		return m, nil
+	}
+	info, err := d.client.Stat(ctx, key)
+	if err != nil {
+		if errors.Is(err, gdrive.ErrNotFound) {
+			return nil, os.ErrNotExist
+		}
+		return nil, err
+	}
+	// Legacy ZIP bundles are larger or start with "PK".
+	rc, err := d.client.GetRangeByID(ctx, info.ID, 0, min(info.Size, 2*1024*1024+1))
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	header := make([]byte, 2)
+	if _, err := io.ReadFull(rc, header); err != nil {
+		return nil, err
+	}
+	if string(header) == "PK" {
+		return nil, ErrLegacyBundle
+	}
+	raw, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(header), rc), 2*1024*1024+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > 2*1024*1024 {
+		return nil, errors.New("HLS manifest too large")
+	}
+	m := &driveHLSManifest{}
+	if err := json.Unmarshal(raw, m); err != nil {
+		return nil, ErrLegacyBundle
+	}
+	if m.Format != driveHLSManifestFormat || len(m.Assets) == 0 || !strings.HasPrefix(m.Playlist, "#EXTM3U") {
+		return nil, ErrLegacyBundle
+	}
+	d.putManifestCached(key, m)
+	return m, nil
+}
+
+// OpenHLSAsset streams index.m3u8 from RAM or a single .ts segment directly
+// from Google Drive by file ID (zero extra lookup calls, zero full-segment RAM buffer).
+func (d *Drive) OpenHLSAsset(ctx context.Context, key, asset string) (io.ReadCloser, error) {
+	m, err := d.loadManifest(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	if asset == "index.m3u8" {
+		return io.NopCloser(strings.NewReader(m.Playlist)), nil
+	}
+	a, ok := m.Assets[asset]
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	return d.client.GetRangeByID(ctx, a.FileID, 0, -1)
 }
 
 type driveFile struct {
@@ -289,9 +666,6 @@ func (f *driveFile) Seek(offset int64, whence int) (int64, error) {
 	if abs == f.pos {
 		return abs, nil
 	}
-	// If seeking forward by a tiny gap inside an already-open stream (e.g. ZIP
-	// local file header -> segment payload), drain the gap instead of opening a
-	// second HTTP Range request to Google Drive.
 	if f.body != nil && abs > f.pos && abs-f.pos <= driveMaxForwardSkip && abs-f.pos < f.left {
 		skip := abs - f.pos
 		if n, err := io.CopyN(io.Discard, f.body, skip); err == nil && n == skip {
@@ -317,8 +691,6 @@ func (f *driveFile) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 
-	// Serve ZIP tail reads (EOCD & Central Directory) from RAM cache so
-	// zip.NewReader does not issue extra Drive API calls per HLS segment.
 	if !f.store.images && f.info.Size > 0 {
 		tailStart := f.info.Size - driveTailCacheBytes
 		if tailStart < 0 {
@@ -391,7 +763,6 @@ func (f *driveFile) ensureTail(tailStart int64) (tailEntry, error) {
 func (f *driveFile) openWindow(want int64) error {
 	var w int64
 	if f.store.images {
-		// Manga images are always read sequentially from start to end.
 		w = f.info.Size - f.pos
 	} else {
 		w = want
@@ -449,8 +820,9 @@ func (i driveFileInfo) Sys() any           { return nil }
 
 // Ensure interface compliance at compile time.
 var (
-	_ Store      = (*Drive)(nil)
-	_ ChunkStore = (*Drive)(nil)
-	_ File       = (*driveFile)(nil)
-	_ io.Reader  = (*bytes.Reader)(nil)
+	_ Store        = (*Drive)(nil)
+	_ ChunkStore   = (*Drive)(nil)
+	_ HLSAssets    = (*Drive)(nil)
+	_ StreamingHLS = (*Drive)(nil)
+	_ File         = (*driveFile)(nil)
 )

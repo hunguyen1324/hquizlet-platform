@@ -443,7 +443,7 @@ func (c *Client) Put(ctx context.Context, key, contentType string, r io.Reader) 
 
 	existing, _ := c.listByKey(ctx, key)
 
-	sessionURI, err := c.initiateResumableUpload(ctx, key, contentType)
+	sessionURI, err := c.initiateResumableUploadInFolder(ctx, c.folderID, key, key, contentType)
 	if err != nil {
 		return ObjectInfo{}, err
 	}
@@ -463,13 +463,159 @@ func (c *Client) Put(ctx context.Context, key, contentType string, r io.Reader) 
 	return info, nil
 }
 
-func (c *Client) initiateResumableUpload(ctx context.Context, key, contentType string) (string, error) {
+// PutInFolder streams a new object directly into a specific Drive folder ID
+// (e.g. a per-video HLS segment subfolder) without a prior duplicate-list query.
+func (c *Client) PutInFolder(ctx context.Context, folderID, name, storageKey, contentType string, r io.Reader) (ObjectInfo, error) {
+	if strings.TrimSpace(folderID) == "" || strings.TrimSpace(name) == "" {
+		return ObjectInfo{}, errors.New("gdrive: folderID and name are required")
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	sessionURI, err := c.initiateResumableUploadInFolder(ctx, folderID, name, storageKey, contentType)
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	return c.uploadResumableChunks(ctx, sessionURI, contentType, r)
+}
+
+// EnsureFolder creates (or reuses) a subfolder inside the configured parent folder.
+func (c *Client) EnsureFolder(ctx context.Context, name string) (string, error) {
+	if strings.TrimSpace(name) == "" {
+		return "", errors.New("gdrive: folder name is required")
+	}
 	meta := map[string]any{
-		"name":    key,
-		"parents": []string{c.folderID},
+		"name":     name,
+		"mimeType": "application/vnd.google-apps.folder",
+		"parents":  []string{c.folderID},
 		"appProperties": map[string]string{
-			"storage_key": key,
+			"storage_key": name,
 		},
+	}
+	metaBytes, err := json.Marshal(meta)
+	if err != nil {
+		return "", err
+	}
+	endpoint := c.apiBaseURL + "/files?supportsAllDrives=true&fields=id"
+	resp, err := c.doAuthed(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(metaBytes))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+		return req, nil
+	})
+	if err != nil {
+		return "", fmt.Errorf("gdrive create folder %q: %w", name, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		return "", fmt.Errorf("gdrive create folder %q: status %d: %s", name, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || out.ID == "" {
+		return "", fmt.Errorf("gdrive create folder %q: invalid response", name)
+	}
+	return out.ID, nil
+}
+
+// StartResumableUpload opens a Google Drive resumable upload session so callers
+// can stream 256 KiB-aligned chunks directly to Drive with near-zero local disk.
+func (c *Client) StartResumableUpload(ctx context.Context, key, contentType string) (string, error) {
+	if strings.TrimSpace(key) == "" {
+		return "", errors.New("gdrive: empty key")
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	return c.initiateResumableUploadInFolder(ctx, c.folderID, key, key, contentType)
+}
+
+// QueryResumableOffset checks how many bytes Google Drive has already received
+// for a resumable upload session (used to make chunk retries idempotent).
+func (c *Client) QueryResumableOffset(ctx context.Context, sessionURI string) (int64, bool, error) {
+	resp, err := c.doAuthed(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPut, sessionURI, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.ContentLength = 0
+		req.Header.Set("Content-Range", "bytes */*")
+		return req, nil
+	})
+	if err != nil {
+		return 0, false, err
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
+		return 0, true, nil
+	}
+	if resp.StatusCode == http.StatusPermanentRedirect || resp.StatusCode == 308 {
+		rng := resp.Header.Get("Range")
+		if rng == "" {
+			return 0, false, nil
+		}
+		if _, endStr, ok := strings.Cut(strings.TrimPrefix(rng, "bytes="), "-"); ok {
+			if end, err := strconv.ParseInt(endStr, 10, 64); err == nil && end >= 0 {
+				return end + 1, false, nil
+			}
+		}
+		return 0, false, nil
+	}
+	return 0, false, fmt.Errorf("gdrive resumable status: %d", resp.StatusCode)
+}
+
+// UploadResumableChunk sends one chunk to an active resumable session.
+// If finalTotal < 0, chunk must be a positive multiple of 256 KiB and the
+// upload remains open. If finalTotal >= 0, the upload is finalized.
+func (c *Client) UploadResumableChunk(ctx context.Context, sessionURI, contentType string, offset int64, chunk []byte, finalTotal int64) (ObjectInfo, bool, error) {
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	if finalTotal < 0 {
+		if len(chunk) == 0 || len(chunk)%minResumableChunk != 0 {
+			return ObjectInfo{}, false, fmt.Errorf("gdrive: intermediate chunk size %d must be a multiple of %d", len(chunk), minResumableChunk)
+		}
+		if err := c.putIntermediateChunk(ctx, sessionURI, contentType, chunk, offset); err != nil {
+			return ObjectInfo{}, false, err
+		}
+		return ObjectInfo{}, false, nil
+	}
+	info, err := c.putFinalChunk(ctx, sessionURI, contentType, chunk, offset, finalTotal)
+	if err != nil {
+		return ObjectInfo{}, false, err
+	}
+	return info, true, nil
+}
+
+// CacheAndCleanupKey caches info for key and removes older Drive copies (best-effort).
+func (c *Client) CacheAndCleanupKey(ctx context.Context, key string, info ObjectInfo) {
+	c.cacheSet(key, info)
+	if existing, err := c.listByKey(ctx, key); err == nil {
+		for _, old := range existing {
+			if old.ID != "" && old.ID != info.ID {
+				_ = c.deleteByID(ctx, old.ID)
+			}
+		}
+	}
+}
+
+func (c *Client) initiateResumableUploadInFolder(ctx context.Context, folderID, name, storageKey, contentType string) (string, error) {
+	meta := map[string]any{
+		"name":    name,
+		"parents": []string{folderID},
+	}
+	if storageKey != "" {
+		meta["appProperties"] = map[string]string{
+			"storage_key": storageKey,
+		}
 	}
 	metaBytes, err := json.Marshal(meta)
 	if err != nil {
@@ -486,13 +632,13 @@ func (c *Client) initiateResumableUpload(ctx context.Context, key, contentType s
 		return req, nil
 	})
 	if err != nil {
-		return "", fmt.Errorf("gdrive initiate upload %q: %w", key, err)
+		return "", fmt.Errorf("gdrive initiate upload %q: %w", name, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return "", fmt.Errorf("gdrive initiate upload %q: status %d: %s", key, resp.StatusCode, strings.TrimSpace(string(body)))
+		return "", fmt.Errorf("gdrive initiate upload %q: status %d: %s", name, resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	loc := resp.Header.Get("Location")
 	if loc == "" {
@@ -684,6 +830,52 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 		}
 	}
 	return nil
+}
+
+// GetRangeByID streams [start, start+length) directly by Google Drive file ID.
+// If length < 0, streams from start to EOF.
+func (c *Client) GetRangeByID(ctx context.Context, fileID string, start, length int64) (io.ReadCloser, error) {
+	if start < 0 {
+		start = 0
+	}
+	endpoint := fmt.Sprintf("%s/files/%s?alt=media&supportsAllDrives=true", c.apiBaseURL, url.PathEscape(fileID))
+	var rangeHeader string
+	if length >= 0 {
+		if length == 0 {
+			return io.NopCloser(bytes.NewReader(nil)), nil
+		}
+		rangeHeader = fmt.Sprintf("bytes=%d-%d", start, start+length-1)
+	} else if start > 0 {
+		rangeHeader = fmt.Sprintf("bytes=%d-", start)
+	}
+	resp, err := c.doAuthed(ctx, func() (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		if rangeHeader != "" {
+			req.Header.Set("Range", rangeHeader)
+		}
+		return req, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("gdrive download %s: %w", fileID, err)
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		resp.Body.Close()
+		return nil, ErrNotFound
+	}
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		resp.Body.Close()
+		return nil, fmt.Errorf("gdrive download %s: status %d: %s", fileID, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return resp.Body, nil
+}
+
+// DeleteByID removes a single Google Drive file or folder by ID (idempotent on 404).
+func (c *Client) DeleteByID(ctx context.Context, fileID string) error {
+	return c.deleteByID(ctx, fileID)
 }
 
 func (c *Client) deleteByID(ctx context.Context, fileID string) error {

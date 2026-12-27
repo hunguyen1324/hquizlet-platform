@@ -75,7 +75,13 @@ func (h *Handler) chunkedVideo(w http.ResponseWriter, r *http.Request, classID, 
 			writeServiceError(w, r, err)
 			return
 		}
-		if free, diskErr := videoDiskFree(os.TempDir()); diskErr != nil || free < uint64((in.Size+reserved)*5+512*1024*1024) {
+		requiredDisk := uint64((in.Size+reserved)*5 + 512*1024*1024)
+		if _, streaming := h.videoStore.(videostorage.StreamingHLS); streaming {
+			// StreamingHLS uploads chunks straight to remote storage and drains
+			// HLS segments as FFmpeg generates them, keeping local /tmp bounded.
+			requiredDisk = 128 * 1024 * 1024
+		}
+		if free, diskErr := videoDiskFree(os.TempDir()); diskErr != nil || free < requiredDisk {
 			WriteError(w, 507, "App không đủ dung lượng tạm để xử lý video này")
 			return
 		}

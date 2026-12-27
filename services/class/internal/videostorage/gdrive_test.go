@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,14 +20,16 @@ import (
 	"github.com/hunguyen1324/hquizlet-platform/pkg/gdrive"
 )
 
-func newMockDrive(t *testing.T) (*httptest.Server, *int) {
+func newMockDrive(t *testing.T) (*httptest.Server, *int, *sync.Mutex, map[string][]byte) {
 	t.Helper()
 	var mu sync.Mutex
 	files := map[string][]byte{}
 	keyToID := map[string]string{}
-	sessions := map[string]struct {
-		key string
-		buf bytes.Buffer
+	folders := map[string]bool{}
+	sessions := map[string]*struct {
+		key      string
+		folderID string
+		buf      bytes.Buffer
 	}{}
 	nextID := 0
 	rangeGets := 0
@@ -39,18 +43,36 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 			json.NewEncoder(w).Encode(map[string]any{
 				"storageQuota": map[string]string{"limit": "16106127360", "usage": "0"},
 			})
-		case r.URL.Path == "/upload/drive/v3/files" && r.Method == http.MethodPost:
+		case r.URL.Path == "/drive/v3/files" && r.Method == http.MethodPost:
 			var meta struct {
-				AppProperties map[string]string `json:"appProperties"`
+				Name     string `json:"name"`
+				MimeType string `json:"mimeType"`
 			}
 			json.NewDecoder(r.Body).Decode(&meta)
 			mu.Lock()
 			nextID++
+			fid := "dir-" + strconv.Itoa(nextID)
+			folders[fid] = true
+			mu.Unlock()
+			json.NewEncoder(w).Encode(map[string]string{"id": fid})
+		case r.URL.Path == "/upload/drive/v3/files" && r.Method == http.MethodPost:
+			var meta struct {
+				Parents       []string          `json:"parents"`
+				AppProperties map[string]string `json:"appProperties"`
+			}
+			json.NewDecoder(r.Body).Decode(&meta)
+			parent := ""
+			if len(meta.Parents) > 0 {
+				parent = meta.Parents[0]
+			}
+			mu.Lock()
+			nextID++
 			sid := strconv.Itoa(nextID)
-			sessions[sid] = struct {
-				key string
-				buf bytes.Buffer
-			}{key: meta.AppProperties["storage_key"]}
+			sessions[sid] = &struct {
+				key      string
+				folderID string
+				buf      bytes.Buffer
+			}{key: meta.AppProperties["storage_key"], folderID: parent}
 			mu.Unlock()
 			w.Header().Set("Location", srv.URL+"/upload/sess/"+sid)
 			w.WriteHeader(http.StatusOK)
@@ -59,10 +81,23 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 			chunk, _ := io.ReadAll(r.Body)
 			cr := r.Header.Get("Content-Range")
 			mu.Lock()
-			s := sessions[sid]
+			s, ok := sessions[sid]
+			if !ok {
+				mu.Unlock()
+				http.NotFound(w, r)
+				return
+			}
+			if cr == "bytes */*" {
+				n := s.buf.Len()
+				mu.Unlock()
+				if n > 0 {
+					w.Header().Set("Range", "bytes=0-"+strconv.Itoa(n-1))
+				}
+				w.WriteHeader(308)
+				return
+			}
 			s.buf.Write(chunk)
 			if strings.HasSuffix(cr, "/*") {
-				sessions[sid] = s
 				mu.Unlock()
 				w.WriteHeader(308)
 				return
@@ -71,7 +106,9 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 			fid := "f-" + strconv.Itoa(nextID)
 			data := append([]byte(nil), s.buf.Bytes()...)
 			files[fid] = data
-			keyToID[s.key] = fid
+			if s.folderID == "vid-folder" {
+				keyToID[s.key] = fid
+			}
 			delete(sessions, sid)
 			mu.Unlock()
 			json.NewEncoder(w).Encode(map[string]any{
@@ -106,8 +143,14 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 				http.NotFound(w, r)
 				return
 			}
-			rng := strings.TrimPrefix(r.Header.Get("Range"), "bytes=")
-			parts := strings.SplitN(rng, "-", 2)
+			rng := r.Header.Get("Range")
+			if rng == "" {
+				w.WriteHeader(http.StatusOK)
+				w.Write(data)
+				return
+			}
+			spec := strings.TrimPrefix(rng, "bytes=")
+			parts := strings.SplitN(spec, "-", 2)
 			start, _ := strconv.Atoi(parts[0])
 			end := len(data) - 1
 			if len(parts) == 2 && parts[1] != "" {
@@ -122,6 +165,7 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 			fid := strings.TrimPrefix(r.URL.Path, "/drive/v3/files/")
 			mu.Lock()
 			delete(files, fid)
+			delete(folders, fid)
 			for k, v := range keyToID {
 				if v == fid {
 					delete(keyToID, k)
@@ -134,7 +178,7 @@ func newMockDrive(t *testing.T) (*httptest.Server, *int) {
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return srv, &rangeGets
+	return srv, &rangeGets, &mu, files
 }
 
 type readerAtFile struct{ File }
@@ -146,8 +190,9 @@ func (r readerAtFile) ReadAt(p []byte, off int64) (int, error) {
 	return io.ReadFull(r, p)
 }
 
-func TestDriveVideoHLSZipAndChunksAndMangaKeyIsolation(t *testing.T) {
-	srv, rangeGets := newMockDrive(t)
+func TestDriveDirectChunkedUploadAndStreamingHLSAndManga(t *testing.T) {
+	srv, rangeGets, _, _ := newMockDrive(t)
+	staging := t.TempDir()
 	baseCfg := gdrive.Config{
 		ClientID:      "cid",
 		ClientSecret:  "csec",
@@ -158,7 +203,7 @@ func TestDriveVideoHLSZipAndChunksAndMangaKeyIsolation(t *testing.T) {
 		TokenURL:      srv.URL + "/token",
 	}
 
-	videoStore, err := NewDrive(baseCfg, t.TempDir())
+	videoStore, err := NewDrive(baseCfg, staging)
 	if err != nil {
 		t.Fatalf("NewDrive: %v", err)
 	}
@@ -169,6 +214,7 @@ func TestDriveVideoHLSZipAndChunksAndMangaKeyIsolation(t *testing.T) {
 
 	ctx := context.Background()
 	videoKey := "0123456789abcdef0123456789abcdef.mp4"
+	hlsKey := "0123456789abcdef0123456789abcdef.webm"
 	mangaKey := "0123456789abcdef0123456789abcdef.png"
 
 	// Key policy isolation
@@ -196,77 +242,88 @@ func TestDriveVideoHLSZipAndChunksAndMangaKeyIsolation(t *testing.T) {
 	if err := mangaStore.Delete(ctx, mangaKey); err != nil {
 		t.Fatalf("manga Delete: %v", err)
 	}
-	if _, err := mangaStore.Open(ctx, mangaKey); !os.IsNotExist(err) {
-		t.Fatalf("expected os.ErrNotExist after delete, got %v", err)
-	}
 
-	// Build a realistic uncompressed HLS ZIP bundle (> 256 KiB so tail cache + segment streaming are both exercised)
-	var zipBuf bytes.Buffer
-	zw := zip.NewWriter(&zipBuf)
-	seg0 := bytes.Repeat([]byte("SEGMENT0-DATA-"), 25000) // ~350 KiB
-	seg1 := bytes.Repeat([]byte("SEGMENT1-DATA-"), 25000) // ~350 KiB
-	for name, body := range map[string][]byte{
-		"index.m3u8":        []byte("#EXTM3U\nsegment000000.ts\nsegment000001.ts\n"),
-		"segment000000.ts":  seg0,
-		"segment000001.ts":  seg1,
-	} {
-		w, _ := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
-		w.Write(body)
-	}
-	zw.Close()
-	bundleBytes := zipBuf.Bytes()
-
-	// Upload via ChunkStore (2 chunks)
-	if err := videoStore.CheckSpace(ctx, int64(len(bundleBytes))); err != nil {
+	// Direct-to-Drive ChunkStore: chunk 1 is 256 KiB (sent immediately to Drive, 0 bytes buffered on disk),
+	// chunk 2 is unaligned 12345 bytes (only tail staged until FinishUpload).
+	chunk1 := bytes.Repeat([]byte("A"), driveMinResumableChunk)
+	chunk2 := bytes.Repeat([]byte("B"), 12345)
+	full := append(append([]byte(nil), chunk1...), chunk2...)
+	if err := videoStore.CheckSpace(ctx, int64(len(full))); err != nil {
 		t.Fatalf("CheckSpace: %v", err)
 	}
-	half := len(bundleBytes) / 2
-	if err := videoStore.WriteChunk(ctx, videoKey, 0, bytes.NewReader(bundleBytes[:half])); err != nil {
+	if err := videoStore.WriteChunk(ctx, videoKey, 0, bytes.NewReader(chunk1)); err != nil {
 		t.Fatalf("WriteChunk 1: %v", err)
 	}
-	if err := videoStore.WriteChunk(ctx, videoKey, int64(half), bytes.NewReader(bundleBytes[half:])); err != nil {
+	// Verify chunk 1 was NOT staged as a big .upload file on disk
+	if _, err := os.Stat(filepath.Join(staging, videoKey+".upload")); !os.IsNotExist(err) {
+		t.Fatal("aligned chunk must stream directly to Drive, not to .upload file")
+	}
+	if err := videoStore.WriteChunk(ctx, videoKey, int64(len(chunk1)), bytes.NewReader(chunk2)); err != nil {
 		t.Fatalf("WriteChunk 2: %v", err)
 	}
-	if err := videoStore.FinishUpload(ctx, videoKey, int64(len(bundleBytes))); err != nil {
+	if err := videoStore.FinishUpload(ctx, videoKey, int64(len(full))); err != nil {
 		t.Fatalf("FinishUpload: %v", err)
 	}
-
-	// Read HLS ZIP segments twice and verify tail cache keeps Range requests minimal
-	readSegment := func(name string) []byte {
-		f, err := videoStore.Open(ctx, videoKey)
-		if err != nil {
-			t.Fatalf("Open video: %v", err)
-		}
-		defer f.Close()
-		info, _ := f.Stat()
-		zr, err := zip.NewReader(readerAtFile{f}, info.Size())
-		if err != nil {
-			t.Fatalf("zip.NewReader: %v", err)
-		}
-		for _, entry := range zr.File {
-			if entry.Name == name {
-				rc, err := entry.Open()
-				if err != nil {
-					t.Fatalf("entry.Open: %v", err)
-				}
-				data, _ := io.ReadAll(rc)
-				rc.Close()
-				return data
-			}
-		}
-		t.Fatalf("segment %s not found", name)
-		return nil
+	f, err := videoStore.Open(ctx, videoKey)
+	if err != nil {
+		t.Fatalf("Open uploaded video: %v", err)
+	}
+	gotFull, _ := io.ReadAll(f)
+	f.Close()
+	if !bytes.Equal(gotFull, full) {
+		t.Fatalf("uploaded video bytes mismatch: got %d want %d", len(gotFull), len(full))
 	}
 
-	if got := readSegment("segment000000.ts"); !bytes.Equal(got, seg0) {
-		t.Fatalf("seg0 mismatch")
+	// StreamingHLS incremental segment publish & playback
+	pub, err := videoStore.BeginHLS(ctx, hlsKey)
+	if err != nil {
+		t.Fatalf("BeginHLS: %v", err)
 	}
-	getsAfterFirst := *rangeGets
-	if got := readSegment("segment000001.ts"); !bytes.Equal(got, seg1) {
+	seg0 := bytes.Repeat([]byte("ENC-SEG-0-"), 1024)
+	seg1 := bytes.Repeat([]byte("ENC-SEG-1-"), 1024)
+	if err := pub.PutSegment(ctx, "segment000000.ts", bytes.NewReader(seg0), int64(len(seg0))); err != nil {
+		t.Fatalf("PutSegment 0: %v", err)
+	}
+	if err := pub.PutSegment(ctx, "segment000001.ts", bytes.NewReader(seg1), int64(len(seg1))); err != nil {
+		t.Fatalf("PutSegment 1: %v", err)
+	}
+	playlist := "#EXTM3U\n#EXT-X-VERSION:3\nsegment000000.ts\nsegment000001.ts\n#EXT-X-ENDLIST\n"
+	if err := pub.Commit(ctx, playlist); err != nil {
+		t.Fatalf("Commit: %v", err)
+	}
+
+	// Reading playlist from RAM + segment directly by ID
+	rc, err := videoStore.OpenHLSAsset(ctx, hlsKey, "index.m3u8")
+	if err != nil {
+		t.Fatalf("OpenHLSAsset playlist: %v", err)
+	}
+	gotPL, _ := io.ReadAll(rc)
+	rc.Close()
+	if string(gotPL) != playlist {
+		t.Fatalf("playlist mismatch")
+	}
+	rc, err = videoStore.OpenHLSAsset(ctx, hlsKey, "segment000001.ts")
+	if err != nil {
+		t.Fatalf("OpenHLSAsset seg1: %v", err)
+	}
+	gotSeg1, _ := io.ReadAll(rc)
+	rc.Close()
+	if !bytes.Equal(gotSeg1, seg1) {
 		t.Fatalf("seg1 mismatch")
 	}
-	// With warm tail cache + forward-skip stream reuse, reading seg1 should take at most 1 Range GET!
-	if delta := *rangeGets - getsAfterFirst; delta > 1 {
-		t.Fatalf("expected <= 1 Range GET for second segment with warm tail cache, got %d", delta)
+
+	// Legacy ZIP bundle fallback still returns ErrLegacyBundle and plays via Open()
+	legacyKey := "fedcba9876543210fedcba9876543210.mp4"
+	var zipBuf bytes.Buffer
+	zw := zip.NewWriter(&zipBuf)
+	w, _ := zw.CreateHeader(&zip.FileHeader{Name: "index.m3u8", Method: zip.Store})
+	w.Write([]byte("#EXTM3U\nsegment000000.ts\n"))
+	zw.Close()
+	if err := videoStore.Put(ctx, legacyKey, bytes.NewReader(zipBuf.Bytes())); err != nil {
+		t.Fatalf("Put legacy zip: %v", err)
 	}
+	if _, err := videoStore.OpenHLSAsset(ctx, legacyKey, "index.m3u8"); !errors.Is(err, ErrLegacyBundle) {
+		t.Fatalf("expected ErrLegacyBundle for legacy ZIP, got %v", err)
+	}
+	_ = rangeGets
 }

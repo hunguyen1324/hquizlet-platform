@@ -4,11 +4,38 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
+
+func protocolWhitelistForInput(input string) string {
+	if strings.HasPrefix(input, "http://127.0.0.1:") {
+		return "file,crypto,http,tcp"
+	}
+	return "file,crypto"
+}
+
+// loopbackCommandEnv strips HTTP proxy variables when ffprobe/ffmpeg reads from
+// our local 127.0.0.1 streaming proxy so requests never route through a proxy.
+func loopbackCommandEnv(input string) []string {
+	if !strings.HasPrefix(input, "http://127.0.0.1:") {
+		return nil
+	}
+	var env []string
+	for _, kv := range os.Environ() {
+		k, _, _ := strings.Cut(kv, "=")
+		switch strings.ToLower(k) {
+		case "http_proxy", "https_proxy", "all_proxy", "no_proxy":
+			continue
+		}
+		env = append(env, kv)
+	}
+	return append(env, "NO_PROXY=127.0.0.1,localhost", "no_proxy=127.0.0.1,localhost")
+}
 
 type hlsProbeStream struct {
 	CodecType   string            `json:"codec_type"`
@@ -66,7 +93,10 @@ func chooseHLSPlan(streams []hlsProbeStream) hlsPlan {
 func probeHLSPlan(ctx context.Context, input string) hlsPlan {
 	probeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(probeCtx, "ffprobe", "-v", "error", "-protocol_whitelist", "file,crypto", "-show_streams", "-of", "json", input)
+	cmd := exec.CommandContext(probeCtx, "ffprobe", "-v", "error", "-protocol_whitelist", protocolWhitelistForInput(input), "-show_streams", "-of", "json", input)
+	if env := loopbackCommandEnv(input); env != nil {
+		cmd.Env = env
+	}
 	var output boundedProbeOutput
 	cmd.Stdout = &output
 	if err := cmd.Run(); err != nil {
@@ -118,7 +148,11 @@ func (p hlsPlan) mode() string {
 }
 
 func hlsFFmpegArgs(dir string, plan hlsPlan) []string {
-	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,crypto", "-i", filepath.Join(dir, "input"), "-map", "0:v:0", "-map", "0:a:0?"}
+	return hlsFFmpegArgsForInput(dir, filepath.Join(dir, "input"), plan)
+}
+
+func hlsFFmpegArgsForInput(dir, input string, plan hlsPlan) []string {
+	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", protocolWhitelistForInput(input), "-i", input, "-map", "0:v:0", "-map", "0:a:0?"}
 	args = append(args, plan.codecArgs()...)
 	return append(args, "-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod", "-hls_key_info_file", filepath.Join(dir, "keyinfo"), "-hls_segment_filename", filepath.Join(dir, "segment%06d.ts"), filepath.Join(dir, "index.m3u8"))
 }

@@ -52,7 +52,10 @@ func (h *Handler) videoProgressReporter(ctx context.Context, id int64) func(int,
 func probeHLSDuration(ctx context.Context, input string) float64 {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file,crypto", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", input)
+	cmd := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", protocolWhitelistForInput(input), "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", input)
+	if env := loopbackCommandEnv(input); env != nil {
+		cmd.Env = env
+	}
 	var output boundedProbeOutput
 	cmd.Stdout = &output
 	if cmd.Run() != nil {
