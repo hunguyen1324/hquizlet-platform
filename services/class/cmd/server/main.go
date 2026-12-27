@@ -76,11 +76,22 @@ func main() {
 		var imageStore videostorage.Store
 		var err error
 		if useGDrive {
-			imageStore, err = videostorage.NewDriveImages(cfg.GDriveManga)
+			driveImages, err := videostorage.NewDriveImages(cfg.GDriveManga)
 			if err != nil {
 				log.Fatalf("manga google drive storage: %v", err)
 			}
-			log.Printf("[class] manga image storage: google drive folder=%s", cfg.GDriveManga.FolderID)
+			imageStore = driveImages
+			if cfg.VideoStorage.Host != "" {
+				if legacyImages, lerr := videostorage.NewImages(cfg.VideoStorage); lerr == nil {
+					imageStore = videostorage.NewFallback(driveImages, legacyImages)
+					log.Printf("[class] manga image storage: google drive folder=%s (with SFTP legacy read fallback)", cfg.GDriveManga.FolderID)
+				} else {
+					log.Printf("[class] warning: SFTP legacy manga fallback unavailable: %v", lerr)
+					log.Printf("[class] manga image storage: google drive folder=%s", cfg.GDriveManga.FolderID)
+				}
+			} else {
+				log.Printf("[class] manga image storage: google drive folder=%s", cfg.GDriveManga.FolderID)
+			}
 		} else {
 			imageStore, err = videostorage.NewImages(cfg.VideoStorage)
 			if err != nil {
@@ -95,11 +106,33 @@ func main() {
 		}
 		var videoStore videostorage.Store
 		if useGDrive {
-			videoStore, err = videostorage.NewDrive(cfg.GDriveVideo, cfg.VideoStagingDir)
+			driveVideos, err := videostorage.NewDrive(cfg.GDriveVideo, cfg.VideoStagingDir)
 			if err != nil {
 				log.Fatalf("video google drive storage: %v", err)
 			}
-			log.Printf("[class] private video storage: google drive folder=%s", cfg.GDriveVideo.FolderID)
+			videoStore = driveVideos
+			if cfg.VideoStorage.Host != "" {
+				if legacyBase, lerr := videostorage.New(cfg.VideoStorage); lerr == nil {
+					var legacyStore videostorage.Store = legacyBase
+					if file := os.Getenv("VIDEO_HLS_NODES_FILE"); file != "" {
+						if raw, rerr := os.ReadFile(file); rerr == nil {
+							var nodes []videostorage.NodeConfig
+							if jerr := json.Unmarshal(raw, &nodes); jerr == nil {
+								if sharded, serr := videostorage.NewSharded(legacyBase, nodes); serr == nil {
+									legacyStore = sharded
+								}
+							}
+						}
+					}
+					videoStore = videostorage.NewFallback(driveVideos, legacyStore)
+					log.Printf("[class] private video storage: google drive folder=%s (with SFTP legacy read fallback)", cfg.GDriveVideo.FolderID)
+				} else {
+					log.Printf("[class] warning: SFTP legacy video fallback unavailable: %v", lerr)
+					log.Printf("[class] private video storage: google drive folder=%s", cfg.GDriveVideo.FolderID)
+				}
+			} else {
+				log.Printf("[class] private video storage: google drive folder=%s", cfg.GDriveVideo.FolderID)
+			}
 		} else {
 			store, err := videostorage.New(cfg.VideoStorage)
 			if err != nil {

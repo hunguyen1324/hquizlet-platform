@@ -7,6 +7,11 @@ import { classVideoApi, setVideoAudience, type ClassVideo, type ClassVideoInput 
 import type { ClassMember } from "../../types";
 import { useAuth } from "../auth/AuthContext";
 import { VideoProcessingProgress } from "./VideoProcessingProgress";
+import {
+    startClassVideoUpload,
+    useClassVideoUploadVersion,
+    useVideoUploadJobs,
+} from "./videoUploadManager";
 const emptyInput: ClassVideoInput = { title: "", url: "", audience: "all", viewerIds: [] };
 export function ClassVideos({ classId, members, canManage, canUpload = false, canDelete = false, canManageAudience = false, canSetCategory = canManage, canEditSubtitles = canSetCategory, mode = "videos" }: {
     classId: number;
@@ -20,6 +25,8 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
     mode?: "videos" | "upload" | "permissions";
 }) {
     const { token } = useAuth();
+    const bgUploads = useVideoUploadJobs().filter(j => j.classId === classId && (j.status === "uploading" || j.status === "completing"));
+    const bgUploadVersion = useClassVideoUploadVersion(classId);
     const [videos, setVideos] = useState<ClassVideo[]>([]);
     const [input, setInput] = useState<ClassVideoInput>(emptyInput);
     const [editing, setEditing] = useState<number>();
@@ -82,6 +89,16 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
         });
         return () => { active = false; playbackRequest.current++; };
     }, [token, classId]);
+    useEffect(() => {
+        if (!token || bgUploadVersion === 0)
+            return;
+        let active = true;
+        classVideoApi.list(token, classId).then(data => {
+            if (active)
+                setVideos(data);
+        }).catch(() => {});
+        return () => { active = false; };
+    }, [token, classId, bgUploadVersion]);
     async function refresh() {
         if (!token)
             return;
@@ -172,6 +189,14 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
     <div className="class-video-notice"><span aria-hidden="true">ⓘ</span><p>Video tải lên chỉ dành cho thành viên được cấp quyền. Quyền riêng tư của video YouTube do YouTube quản lý.</p></div>
     {success && <p role="status">{success}</p>}
     {error && <p role="alert" className="error-message">{error}</p>}
+    {bgUploads.length > 0 && (
+      <div className="class-video-notice" role="status">
+        <span aria-hidden="true">↑</span>
+        <p>
+          {bgUploads.map(j => `${j.title}: ${j.status === "completing" ? "Đang hoàn tất..." : `${j.progress}%`}`).join(" · ")}
+        </p>
+      </div>
+    )}
     {isFormOpen && <form className="class-compose class-video-form" onSubmit={async (event) => {
                 event.preventDefault();
                 if (!token || busy)
@@ -192,7 +217,25 @@ export function ClassVideos({ classId, members, canManage, canUpload = false, ca
                     if (!editing && source === "sftp") {
                         if (!file)
                             throw new Error("Hãy chọn file video MP4 hoặc WebM.");
-                        saved = await classVideoApi.upload(token, classId, input, file, setUploadProgress);
+                        if (file.size <= 0 || file.size > 1024 * 1024 * 1024)
+                            throw new Error("Video phải có dung lượng từ 1 byte đến 1 GiB.");
+                        if (!/\.(mp4|webm)$/i.test(file.name))
+                            throw new Error("Chỉ hỗ trợ file MP4 hoặc WebM.");
+                        startClassVideoUpload({
+                            token,
+                            classId,
+                            input: { ...input },
+                            category,
+                            canSetCategory,
+                            file,
+                        });
+                        setInput(emptyInput);
+                        setCategory("");
+                        setShowUploadForm(false);
+                        setFile(undefined);
+                        setFileInputKey(k => k + 1);
+                        setSuccess("Đang tải video chạy nền — bạn có thể chuyển sang tab khác thoải mái.");
+                        return;
                     }
                     else {
                         saved = await classVideoApi.save(token, classId, editing && !canManageAudience ? { title: input.title, url: input.url } : input, editing);

@@ -13,6 +13,7 @@ const queryClient = new QueryClient({
 
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { AuthScreen } from "./features/auth/AuthScreen";
+import { BackgroundVideoUploadTray } from "./features/classes/BackgroundVideoUploadTray";
 const StudySetEditor = React.lazy(() => import("./features/study-sets/StudySetEditor").then(module => ({ default: module.StudySetEditor })));
 const StudyDetail = React.lazy(() => import("./features/study-sets/StudyDetail").then(module => ({ default: module.StudyDetail })));
 const CreateTypeSelector = React.lazy(() => import("./features/study-sets/CreateTypeSelector").then(module => ({ default: module.CreateTypeSelector })));
@@ -497,6 +498,7 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <AsyncPageBoundary><RootApp /></AsyncPageBoundary>
+          <BackgroundVideoUploadTray />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
