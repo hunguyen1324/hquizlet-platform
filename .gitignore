@@ -21,3 +21,4 @@ infra/docker/video-secrets/
 /.worktrees/
 /.agent-a/
 /.modules-worktree/
+/.tmp/neta-readings.json

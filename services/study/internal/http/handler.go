@@ -72,6 +72,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /healthz", h.health)
 	// Dashboard (Phase 2): personal study statistics & smart review queue.
 	mux.HandleFunc("GET /v1/me/study-stats", h.studyStats)
+	mux.HandleFunc("GET /v1/me/readings", h.readings)
 	mux.HandleFunc("GET /v1/me/review-queue", h.personalReviewQueue)
 	mux.HandleFunc("POST /v1/me/review-queue/create-set", h.createPersonalReviewSet)
 	mux.HandleFunc("GET /v1/study-sets", h.listStudySets)
@@ -104,6 +105,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// re-checks dashboard:ViewAdmin with authz.Can before returning any row.
 	mux.HandleFunc("GET /v1/admin/study-sets", h.adminListStudySets)
 	mux.HandleFunc("GET /v1/admin/study-stats", authz.DailyMetricsHandler(h.db, "study"))
+	mux.HandleFunc("GET /v1/admin/readings/neta", netaReadings())
 	mux.HandleFunc("GET /v1/admin/study-system", h.adminSystem)
 	mux.HandleFunc("GET /v1/admin/top-content", h.adminTopContent)
 	mux.HandleFunc("GET /v1/admin/study-sets/{id}", h.adminModeration)

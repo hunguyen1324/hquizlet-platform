@@ -21,6 +21,7 @@ const CreateTypeSelector = React.lazy(() => import("./features/study-sets/Create
 const QuizSetEditor = React.lazy(() => import("./features/study-sets/QuizSetEditor").then(module => ({ default: module.QuizSetEditor })));
 const GrammarSetEditor = React.lazy(() => import("./features/study-sets/GrammarSetEditor").then(module => ({ default: module.GrammarSetEditor })));
 const LiveGame = React.lazy(() => import("./features/live/LiveGame").then(module => ({ default: module.LiveGame })));
+const Readings = React.lazy(() => import("./features/readings/Readings"));
 const ReviewCenter = React.lazy(() => import("./features/review/ReviewCenter").then(module => ({ default: module.ReviewCenter })));
 const ClassList = React.lazy(() => import("./features/classes/ClassList").then(module => ({ default: module.ClassList })));
 const PostsFeed = React.lazy(() => import("./features/posts/PostsFeed").then(module => ({ default: module.PostsFeed })));
@@ -99,7 +100,7 @@ document.documentElement.classList.toggle("dark", initialDark);
 document.documentElement.classList.toggle("light", !initialDark);
 
 const VIEW_PATHS: Partial<Record<AppView, string>> = {
-  home: "/", dashboard: "/library", folders: "/folders", live: "/live-quiz", review: "/review",
+  home: "/", dashboard: "/library", folders: "/folders", live: "/live-quiz", review: "/review", readings: "/readings",
   posts: "/posts", videos: "/videos", classes: "/classes", manga: "/manga", activity: "/notifications", wallet: "/wallet",
   "personal-settings": "/settings", "class-join": "/classes/join", deposit: "/wallet/deposit", "create-type": "/create", editor: "/create/flashcards",
   "quiz-editor": "/create/quiz", "grammar-editor": "/create/grammar", "quiz-sessions": "/my/quiz-sessions",
@@ -409,6 +410,7 @@ function RootApp() {
         />
       )}
 
+      {!loadingSet && view === "readings" && <Readings />}
       {!loadingSet && view === "review" && (
         <ReviewCenter
           onOpenSet={(id) => void handleOpenSet(id)}

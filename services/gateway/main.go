@@ -124,6 +124,7 @@ func main() {
 	mux.HandleFunc("/v1/me/", authenticatedProxy(authURL, authURL))
 	// Phase 2: personal dashboard statistics & smart review queue are owned by the study service.
 	mux.HandleFunc("GET /v1/me/study-stats", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("GET /v1/me/readings", authenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("GET /v1/me/review-queue", authenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("POST /v1/me/review-queue/create-set", authenticatedProxy(authURL, studyURL))
 	// Study verifies a scoped, expiring audio ticket for native media Range requests.
@@ -210,6 +211,7 @@ func main() {
 	mux.HandleFunc("/v1/admin/", adminAuthenticatedProxy(authURL, authURL))
 	mux.HandleFunc("/v1/admin/study-sets", adminAuthenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("/v1/admin/study-sets/", adminAuthenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("/v1/admin/readings/neta", adminAuthenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("/v1/admin/study-system", adminAuthenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("/v1/admin/top-content", adminAuthenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("/v1/admin/study-stats", adminAuthenticatedProxy(authURL, studyURL))

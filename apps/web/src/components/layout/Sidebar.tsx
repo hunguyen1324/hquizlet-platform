@@ -85,6 +85,7 @@ export function Sidebar({ currentView, onNavigate, onCreateFolder }: SidebarProp
   const primaryNav: NavItem[] = [
     { id: "home", label: "Trang chủ", icon: iconHome },
     { id: "dashboard", label: "Thư viện", icon: iconLibrary },
+    { id: "readings", label: "Bài đọc", icon: <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg> },
     { id: "review", label: "Ôn tập thông minh", icon: iconReview },
     { id: "classes", label: "Lớp học", icon: iconClasses },
     { id: "live", label: isTeacher ? "Tổ chức Live" : "Tham gia Live", icon: iconLive },

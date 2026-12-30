@@ -19,6 +19,7 @@ import (
 	studyhttp "github.com/hunguyen1324/hquizlet-platform/services/study/internal/http"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/middleware"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/migration"
+	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/neta"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/repository"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/service"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/snapshotcache"
@@ -33,6 +34,10 @@ func main() {
 	if err := migration.Run(db); err != nil {
 		log.Fatalf("migration failed: %v", err)
 	}
+
+	drive := cfg.GDriveAudio
+	drive.FolderID = os.Getenv("GDRIVE_READINGS_FOLDER_ID")
+	go neta.Run(db, drive)
 
 	// Expired snapshots contain answers and should not accumulate indefinitely.
 	go func() {
