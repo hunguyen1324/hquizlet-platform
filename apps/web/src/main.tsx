@@ -14,12 +14,12 @@ const queryClient = new QueryClient({
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { AuthScreen } from "./features/auth/AuthScreen";
 import { BackgroundVideoUploadTray } from "./features/classes/BackgroundVideoUploadTray";
+import { CreateFolderDialog } from "./features/folders/CreateFolderDialog";
 const StudySetEditor = React.lazy(() => import("./features/study-sets/StudySetEditor").then(module => ({ default: module.StudySetEditor })));
 const StudyDetail = React.lazy(() => import("./features/study-sets/StudyDetail").then(module => ({ default: module.StudyDetail })));
 const CreateTypeSelector = React.lazy(() => import("./features/study-sets/CreateTypeSelector").then(module => ({ default: module.CreateTypeSelector })));
 const QuizSetEditor = React.lazy(() => import("./features/study-sets/QuizSetEditor").then(module => ({ default: module.QuizSetEditor })));
 const GrammarSetEditor = React.lazy(() => import("./features/study-sets/GrammarSetEditor").then(module => ({ default: module.GrammarSetEditor })));
-const Folders = React.lazy(() => import("./features/folders/Folders").then(module => ({ default: module.Folders })));
 const LiveGame = React.lazy(() => import("./features/live/LiveGame").then(module => ({ default: module.LiveGame })));
 const ReviewCenter = React.lazy(() => import("./features/review/ReviewCenter").then(module => ({ default: module.ReviewCenter })));
 const ClassList = React.lazy(() => import("./features/classes/ClassList").then(module => ({ default: module.ClassList })));
@@ -130,7 +130,16 @@ function RootApp() {
     ? (new URLSearchParams(location.search).get("code") ?? "").trim().toUpperCase().slice(0, 8)
     : "";
   const [view, setView] = useState<AppView>("home");
- useEffect(()=>{if(!user){setSelectedSet(null);setSelectedClass(null);setView("home");}},[user?.id]);
+  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const [createFolderOpen, setCreateFolderOpen] = useState(false);
+  useEffect(() => {
+    if (!user) {
+      setSelectedSet(null);
+      setSelectedClass(null);
+      setSelectedFolderId(null);
+      setView("home");
+    }
+  }, [user?.id]);
   const [resumeSessionId, setResumeSessionId] = useState<string | undefined>();
   const [selectedSet, setSelectedSet] = useState<StudySet | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassDetailType | null>(null);
@@ -222,10 +231,20 @@ function RootApp() {
   function handleNavigate(viewName: string, pushHistory = true) {
     setSelectedSet(null);
     setSelectedClass(null);
+    setSelectedFolderId(null);
     const nextView = viewName as AppView;
     setView(nextView);
     setNavigationError("");
     if (pushHistory) navigate(viewToPath(nextView));
+  }
+
+  function handleOpenFolder(folderId: number) {
+    setSelectedSet(null);
+    setSelectedClass(null);
+    setSelectedFolderId(folderId);
+    setView("folders");
+    setNavigationError("");
+    navigate(viewToPath("folders"));
   }
 
   return (
@@ -233,6 +252,7 @@ function RootApp() {
       onSelectSet={(set) => void handleOpenSet(set.id)}
       currentView={routeView ?? view}
       onNavigate={handleNavigate}
+      onCreateFolder={() => setCreateFolderOpen(true)}
     >
       {/* Phase 2+: routes owned by react-router. */}
       <React.Suspense fallback={<div className="loading-overlay" aria-busy="true"><span>Đang tải dashboard...</span></div>}>
@@ -290,10 +310,17 @@ function RootApp() {
       {view === "home" && !loadingSet && (
         <HomePage
           onOpenSet={(id) => void handleOpenSet(id)}
+          onOpenFolder={handleOpenFolder}
           onNavigate={handleNavigate}
         />
       )}
-      {view === "dashboard" && !loadingSet && <Dashboard onOpen={(id) => void handleOpenSet(id)} onCreate={() => handleNavigate("create-type")} />}
+      {view === "dashboard" && !loadingSet && (
+        <Dashboard
+          initialTab="sets"
+          onOpen={(id) => void handleOpenSet(id)}
+          onCreate={() => handleNavigate("create-type")}
+        />
+      )}
 
       {view === "create-type" && (
         <CreateTypeSelector
@@ -356,9 +383,12 @@ function RootApp() {
       )}
 
       {!loadingSet && view === "folders" && (
-        <Folders
-          onBack={() => setView("dashboard")}
-          onOpenSet={(id) => void handleOpenSet(id)}
+        <Dashboard
+          key={selectedFolderId ? `folder-${selectedFolderId}` : "folders-tab"}
+          initialTab="folders"
+          initialFolderId={selectedFolderId}
+          onOpen={(id) => void handleOpenSet(id)}
+          onCreate={() => handleNavigate("create-type")}
         />
       )}
 
@@ -488,6 +518,14 @@ function RootApp() {
       )}
       </React.Suspense>
       )}
+      <CreateFolderDialog
+        open={createFolderOpen}
+        onOpenChange={setCreateFolderOpen}
+        onSuccess={(created) => {
+          void queryClient.invalidateQueries({ queryKey: ["folders"] });
+          handleOpenFolder(created.id);
+        }}
+      />
     </AppShell>
   );
 }

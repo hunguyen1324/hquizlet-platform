@@ -39,11 +39,18 @@ func main() {
 		log.Fatalf("iam role seed failed: %v", err)
 	}
 	svc := service.New(repo, cfg.SessionTTL).WithOverview(repository.NewOverviewRepository(db))
+	mailer := service.NewEmailSender(cfg)
+	svc.WithEmailVerification(mailer, cfg.RequireEmailVerification)
+	googleClient := service.NewHTTPGoogleOAuthClient(cfg.GoogleClientID, cfg.GoogleClientSecret)
+	if googleClient.Configured() {
+		svc.WithGoogleOAuth(googleClient)
+	}
+	log.Printf("[auth] providers: google=%v emailVerification=%v mailerConfigured=%v", googleClient.Configured(), cfg.RequireEmailVerification, mailer != nil)
 	authURL := os.Getenv("AUTH_SERVICE_URL")
 	if authURL == "" {
 		authURL = "http://localhost:" + cfg.Port
 	}
-	baseRouter := authhttp.NewRouter(svc, db)
+	baseRouter := authhttp.NewRouterWithConfig(svc, db, cfg)
 	router := authz.VerifyIdentity(authURL, func(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, "/v1/admin/") })(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/admin/") {
 			identity, err := svc.VerifyToken(r.Context(), strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")))

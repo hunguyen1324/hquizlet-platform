@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960">
+    <rect id="Canvas" x="0" y="0" width="1440" height="960" rx="0" fill="#f7f8fc"/>
+    <g id="Navbar">
+      <rect x="0" y="0" width="1440" height="64" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <rect x="24" y="16" width="32" height="32" rx="9" fill="#4255ff"/>
+      <text x="40" y="38" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle">H</text>
+      <text x="68" y="39" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="900" fill="#4255ff" text-anchor="start">HQuizlet</text>
+      <rect x="260" y="13" width="420" height="38" rx="19" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="282" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#69748b" text-anchor="start">Tìm kiếm học phần, thư mục, bài học...</text>
+      <g id="Button-+ Tạo"><rect x="1224" y="14" width="92" height="36" rx="10" fill="#4255ff"/><text x="1270" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tạo</text></g>
+      <rect x="1330" y="14" width="36" height="36" rx="10" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="1348" y="37" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#25304b" text-anchor="middle">🔔</text>
+      <circle cx="1396" cy="32" r="18" fill="#4255ff"/>
+      <text x="1396" y="37" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">ML</text>
+    </g>
+    <g id="Sidebar">
+      <rect x="0" y="64" width="236" height="896" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="104" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">HỌC TẬP</text>
+      <g id="Nav-home"><text x="28" y="122" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Trang chủ</text></g><g id="Nav-lib"><rect x="12" y="142" width="212" height="38" rx="10" fill="#eef0ff"/><text x="28" y="166" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#4255ff" text-anchor="start">Thư viện</text></g><g id="Nav-review"><text x="28" y="210" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ôn tập thông minh</text></g><g id="Nav-classes"><text x="28" y="254" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Lớp học</text></g><g id="Nav-live"><text x="28" y="298" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Live Quiz</text></g><g id="Nav-stats"><text x="28" y="342" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Tiến độ học tập</text></g>
+      <line x1="16" y1="376" x2="220" y2="376" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="404" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">TÀI NGUYÊN</text>
+      <g id="Nav-manga"><text x="28" y="424" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Truyện (Manga)</text></g><g id="Nav-video"><text x="28" y="468" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Video học tập</text></g><g id="Nav-posts"><text x="28" y="512" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Bài đăng</text></g><g id="Nav-wallet"><text x="28" y="556" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ví &amp; Cài đặt</text></g><g id="Nav-admin"><text x="28" y="600" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Quản trị</text></g>
+      <g id="Button-+ Thư mục mới"><rect x="16" y="636" width="204" height="40" rx="10" fill="#eef0ff"/><text x="118" y="661" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="middle">+ Thư mục mới</text></g>
+    </g>
+    <g id="MainContent">
+      
+    <text x="276" y="122" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="900" fill="#25304b" text-anchor="start">Thư viện học liệu</text>
+    <text x="276" y="148" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#69748b" text-anchor="start">Quản lý toàn bộ Flashcard, Quiz, Ngữ pháp và các thư mục học tập của bạn.</text>
+    <g id="Button-+ Tạo học phần"><rect x="1248" y="102" width="152" height="42" rx="10" fill="#4255ff"/><text x="1324" y="128" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tạo học phần</text></g>
+    <rect x="276" y="172" width="260" height="44" rx="12" fill="#f0f2f8"/><rect x="280" y="176" width="136" height="36" rx="9" fill="#ffffff"/><text x="348" y="199" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="800" fill="#25304b" text-anchor="middle">Học phần (24)</text><text x="474" y="199" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#69748b" text-anchor="middle">Thư mục (4)</text>
+    <g id="Badge-Tất cả"><rect x="276" y="236" width="74" height="34" rx="13" fill="#4255ff"/><text x="313" y="253" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Tất cả</text></g><g id="Badge-Flashcard"><rect x="360" y="236" width="92" height="34" rx="13" fill="#ffffff"/><text x="406" y="253" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#69748b" text-anchor="middle">Flashcard</text></g><g id="Badge-Quiz"><rect x="462" y="236" width="66" height="34" rx="13" fill="#ffffff"/><text x="495" y="253" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#69748b" text-anchor="middle">Quiz</text></g><g id="Badge-Ngữ pháp"><rect x="538" y="236" width="96" height="34" rx="13" fill="#ffffff"/><text x="586" y="253" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#69748b" text-anchor="middle">Ngữ pháp</text></g>
+    <rect x="1010" y="236" width="260" height="36" rx="10" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><text x="1026" y="259" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#69748b" text-anchor="start">Tìm học phần...</text>
+    <rect x="1282" y="236" width="118" height="36" rx="10" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><text x="1300" y="259" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600" fill="#25304b" text-anchor="start">Mới nhất ▾</text>
+    <g id="StudySetCard-KANJI N3 — Tổng hợ">
+    <rect x="276" y="294" width="362" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Flashcard"><rect x="294" y="312" width="84" height="24" rx="13" fill="#eef0ff"/><text x="336" y="329" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4255ff" text-anchor="middle">Flashcard</text></g>
+    <text x="294" y="364" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">KANJI N3 — Tổng hợp</text>
+    <text x="294" y="390" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">3.188 chữ Hán trọng tâm kèm âm Hán Việt</text>
+    <line x1="294" y1="450" x2="620" y2="450" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="294" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">3.188 thẻ</text>
+    <text x="620" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+    <g id="StudySetCard-Test JLPT Vocabula">
+    <rect x="656" y="294" width="362" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Quiz"><rect x="674" y="312" width="54" height="24" rx="13" fill="#f3e8ff"/><text x="701" y="329" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Quiz</text></g>
+    <text x="674" y="364" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Test JLPT Vocabulary N3 12/2025</text>
+    <text x="674" y="390" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">Đề thi thử chuẩn cấu trúc JLPT kèm giải thíc</text>
+    <line x1="674" y1="450" x2="1000" y2="450" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="674" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">40 câu hỏi</text>
+    <text x="1000" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+    <g id="StudySetCard-Shinkanzen Master ">
+    <rect x="1036" y="294" width="364" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Ngữ pháp"><rect x="1054" y="312" width="84" height="24" rx="13" fill="#d1fae5"/><text x="1096" y="329" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#047857" text-anchor="middle">Ngữ pháp</text></g>
+    <text x="1054" y="364" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Shinkanzen Master N3</text>
+    <text x="1054" y="390" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">110 mẫu ngữ pháp kèm ví dụ hội thoại</text>
+    <line x1="1054" y1="450" x2="1382" y2="450" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="1054" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">110 mẫu</text>
+    <text x="1382" y="474" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+    <g id="StudySetCard-Test JLPT Reading ">
+    <rect x="276" y="512" width="362" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Quiz"><rect x="294" y="530" width="54" height="24" rx="13" fill="#f3e8ff"/><text x="321" y="547" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Quiz</text></g>
+    <text x="294" y="582" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Test JLPT Reading N3 07/2023</text>
+    <text x="294" y="608" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">Luyện đọc hiểu Đoạn văn ngắn &amp; Trung bình</text>
+    <line x1="294" y1="668" x2="620" y2="668" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="294" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">35 câu hỏi</text>
+    <text x="620" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+    <g id="StudySetCard-Mimikara Oboeru N3">
+    <rect x="656" y="512" width="362" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Flashcard"><rect x="674" y="530" width="84" height="24" rx="13" fill="#eef0ff"/><text x="716" y="547" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4255ff" text-anchor="middle">Flashcard</text></g>
+    <text x="674" y="582" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Mimikara Oboeru N3</text>
+    <text x="674" y="608" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">Từ vựng theo chủ đề có audio phát âm chuẩn</text>
+    <line x1="674" y1="668" x2="1000" y2="668" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="674" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">880 thẻ</text>
+    <text x="1000" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+    <g id="StudySetCard-Test JLPT Vocabula">
+    <rect x="1036" y="512" width="364" height="198" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-Quiz"><rect x="1054" y="530" width="54" height="24" rx="13" fill="#f3e8ff"/><text x="1081" y="547" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Quiz</text></g>
+    <text x="1054" y="582" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Test JLPT Vocabulary N3 07/2017</text>
+    <text x="1054" y="608" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">Đề thi chính thức kỳ tháng 7/2017</text>
+    <line x1="1054" y1="668" x2="1382" y2="668" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="1054" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#69748b" text-anchor="start">40 câu hỏi</text>
+    <text x="1382" y="692" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#4255ff" text-anchor="end">Mở →</text>
+  </g>
+  
+    </g>
+  </svg>

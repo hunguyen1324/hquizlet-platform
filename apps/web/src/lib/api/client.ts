@@ -64,10 +64,26 @@ export async function apiFetch<T>(path: string, token: string, init: RequestInit
   return body as T;
 }
 
+export type AuthProviders = { google: boolean; emailVerificationRequired: boolean };
+export type SendCodeResponse = { sent: boolean; expiresInSeconds: number; cooldownSeconds: number };
+
 export const authApi = {
+  providers: (): Promise<AuthProviders> => apiFetch("/v1/auth/providers", ""),
   login: (email: string, password: string): Promise<AuthResponse> => apiFetch("/v1/auth/login", "", { method: "POST", body: JSON.stringify({ email, password }) }),
-  register: (name: string, email: string, password: string, accountType: "teacher" | "student" = "student"): Promise<AuthResponse> =>
-    apiFetch("/v1/auth/register", "", { method: "POST", body: JSON.stringify({ name, email, password, accountType }) }),
+  sendRegisterCode: (email: string, name?: string): Promise<SendCodeResponse> =>
+    apiFetch("/v1/auth/register/send-code", "", { method: "POST", body: JSON.stringify({ email, name }) }),
+  register: (name: string, email: string, password: string, accountType: "teacher" | "student" = "student", verificationCode = ""): Promise<AuthResponse> =>
+    apiFetch("/v1/auth/register", "", { method: "POST", body: JSON.stringify({ name, email, password, accountType, verificationCode }) }),
+  googleStartUrl: (accountType: "teacher" | "student" = "student"): string => {
+    const base = new URL(`${gatewayUrl}/v1/auth/google/start`, globalThis.location?.origin ?? "http://localhost");
+    base.searchParams.set("accountType", accountType);
+    if (globalThis.location?.origin) {
+      base.searchParams.set("origin", globalThis.location.origin);
+    }
+    return base.toString();
+  },
+  exchangeGoogleCode: (code: string): Promise<AuthResponse> =>
+    apiFetch("/v1/auth/google/exchange", "", { method: "POST", body: JSON.stringify({ code }) }),
   permissions: (token: string, classId?: number) => {
     const q = classId ? `?classId=${classId}` : "";
     return apiFetch<{ platformRoles: string[]; legacyRole: string; actions: string[] }>(classId ? `/v1/classes/${classId}/permissions` : `/v1/me/permissions${q}`, token);

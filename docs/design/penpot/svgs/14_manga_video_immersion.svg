@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960">
+    <rect id="Canvas" x="0" y="0" width="1440" height="960" rx="0" fill="#f7f8fc"/>
+    <g id="Navbar">
+      <rect x="0" y="0" width="1440" height="64" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <rect x="24" y="16" width="32" height="32" rx="9" fill="#4255ff"/>
+      <text x="40" y="38" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle">H</text>
+      <text x="68" y="39" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="900" fill="#4255ff" text-anchor="start">HQuizlet</text>
+      <rect x="260" y="13" width="420" height="38" rx="19" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="282" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#69748b" text-anchor="start">Tìm kiếm học phần, thư mục, bài học...</text>
+      <g id="Button-+ Tạo"><rect x="1224" y="14" width="92" height="36" rx="10" fill="#4255ff"/><text x="1270" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tạo</text></g>
+      <rect x="1330" y="14" width="36" height="36" rx="10" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="1348" y="37" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#25304b" text-anchor="middle">🔔</text>
+      <circle cx="1396" cy="32" r="18" fill="#4255ff"/>
+      <text x="1396" y="37" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">ML</text>
+    </g>
+    <g id="Sidebar">
+      <rect x="0" y="64" width="236" height="896" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="104" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">HỌC TẬP</text>
+      <g id="Nav-home"><text x="28" y="122" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Trang chủ</text></g><g id="Nav-lib"><text x="28" y="166" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Thư viện</text></g><g id="Nav-review"><text x="28" y="210" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ôn tập thông minh</text></g><g id="Nav-classes"><text x="28" y="254" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Lớp học</text></g><g id="Nav-live"><text x="28" y="298" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Live Quiz</text></g><g id="Nav-stats"><text x="28" y="342" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Tiến độ học tập</text></g>
+      <line x1="16" y1="376" x2="220" y2="376" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="404" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">TÀI NGUYÊN</text>
+      <g id="Nav-manga"><rect x="12" y="400" width="212" height="38" rx="10" fill="#eef0ff"/><text x="28" y="424" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#4255ff" text-anchor="start">Truyện (Manga)</text></g><g id="Nav-video"><text x="28" y="468" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Video học tập</text></g><g id="Nav-posts"><text x="28" y="512" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Bài đăng</text></g><g id="Nav-wallet"><text x="28" y="556" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ví &amp; Cài đặt</text></g><g id="Nav-admin"><text x="28" y="600" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Quản trị</text></g>
+      <g id="Button-+ Thư mục mới"><rect x="16" y="636" width="204" height="40" rx="10" fill="#eef0ff"/><text x="118" y="661" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="middle">+ Thư mục mới</text></g>
+    </g>
+    <g id="MainContent">
+      
+    <text x="276" y="122" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="900" fill="#25304b" text-anchor="start">Kho Truyện &amp; Video học tập</text>
+    <text x="276" y="148" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#69748b" text-anchor="start">Chạm vào bất kỳ từ nào trong truyện OCR hoặc phụ đề video để lưu nhanh về bộ Flashcard.</text>
+    <g id="Button-+ Tải tập truyện / Video"><rect x="1182" y="104" width="218" height="42" rx="10" fill="#4255ff"/><text x="1291" y="130" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tải tập truyện / Video</text></g>
+    <rect x="276" y="186" width="548" height="520" rx="18" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-📖 Manga OCR Reader"><rect x="302" y="212" width="160" height="26" rx="13" fill="#eef0ff"/><text x="382" y="229" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4255ff" text-anchor="middle">📖 Manga OCR Reader</text></g><g id="Badge-Trang 14 / 180"><rect x="644" y="212" width="152" height="26" rx="13" fill="#d1fae5"/><text x="720" y="229" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#047857" text-anchor="middle">Trang 14 / 180</text></g>
+    <rect x="302" y="258" width="496" height="220" rx="14" fill="#f0f2f8" stroke="#e3e7ef" stroke-width="1"/>
+    <rect x="390" y="314" width="320" height="62" rx="12" fill="#ffffff" stroke="#4255ff" stroke-width="2"/><text x="550" y="352" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800" fill="#25304b" text-anchor="middle">「今日は特別な日だね！」</text>
+    <rect x="302" y="500" width="496" height="176" rx="14" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+    <text x="324" y="536" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="900" fill="#25304b" text-anchor="start">特別 (とくべつ)</text><g id="Button-+ Lưu vào [Temp] N3"><rect x="620" y="514" width="158" height="36" rx="10" fill="#4255ff"/><text x="699" y="537" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Lưu vào [Temp] N3</text></g>
+    <text x="324" y="574" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" fill="#25304b" text-anchor="start">Đặc biệt (Tính từ -na)</text>
+    <text x="324" y="604" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#69748b" text-anchor="start">Xuất hiện 14 lần trong thư viện truyện của bạn · Có sẵn ví dụ ngữ cảnh</text>
+    <rect x="848" y="186" width="552" height="520" rx="18" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+    <g id="Badge-🎬 Video Phụ đề tương tác"><rect x="874" y="212" width="188" height="26" rx="13" fill="#f3e8ff"/><text x="968" y="229" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#6d28d9" text-anchor="middle">🎬 Video Phụ đề tương tác</text></g>
+    <rect x="874" y="258" width="500" height="260" rx="14" fill="#0f172a"/>
+    <text x="1124" y="380" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffffff" text-anchor="middle">▶  08:24 / 22:15</text>
+    <rect x="954" y="456" width="340" height="42" rx="8" fill="rgba(0,0,0,0.7)"/><text x="1124" y="482" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">試験の準備はもう終わりましたか？</text>
+    <text x="874" y="560" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#25304b" text-anchor="start">Phụ đề đồng bộ (Bấm để lặp câu Shadowing)</text>
+    <rect x="874" y="578" width="500" height="48" rx="10" fill="#eef0ff" stroke="#4255ff" stroke-width="1"/><text x="894" y="608" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#4255ff" text-anchor="start">08:22  試験の準備はもう終わりましたか？</text>
+    <rect x="874" y="636" width="500" height="48" rx="10" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/><text x="894" y="666" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#69748b" text-anchor="start">08:27  はい、昨日すべて復習しました。</text>
+  
+    </g>
+  </svg>

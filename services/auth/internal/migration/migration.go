@@ -130,4 +130,42 @@ var migrations = []string{
 	`CREATE UNIQUE INDEX IF NOT EXISTS iam_roles_nulls_unique ON iam_roles(key,org_id) NULLS NOT DISTINCT`,
 	`DELETE FROM iam_assignments WHERE id IN (SELECT id FROM (SELECT id,row_number() OVER(PARTITION BY principal_type,principal_id,role_key,scope_type,scope_id ORDER BY (expires_at IS NULL) DESC,created_at DESC,id DESC) n FROM iam_assignments) d WHERE n>1)`,
 	`CREATE UNIQUE INDEX IF NOT EXISTS iam_assignments_nulls_unique ON iam_assignments(principal_type,principal_id,role_key,scope_type,scope_id) NULLS NOT DISTINCT`,
+
+	// 010 – Google OAuth accounts & email OTP verification codes (append-only, idempotent).
+	`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ`,
+	`CREATE TABLE IF NOT EXISTS oauth_accounts (
+		id               BIGSERIAL   PRIMARY KEY,
+		user_id          BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		provider         TEXT        NOT NULL,
+		provider_user_id TEXT        NOT NULL,
+		email            TEXT        NOT NULL DEFAULT '',
+		created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+		UNIQUE (provider, provider_user_id)
+	)`,
+	`CREATE INDEX IF NOT EXISTS oauth_accounts_user_id_idx ON oauth_accounts(user_id)`,
+	`CREATE TABLE IF NOT EXISTS email_verification_codes (
+		id          BIGSERIAL   PRIMARY KEY,
+		email       TEXT        NOT NULL,
+		code_hash   TEXT        NOT NULL,
+		expires_at  TIMESTAMPTZ NOT NULL,
+		attempts    INT         NOT NULL DEFAULT 0,
+		consumed_at TIMESTAMPTZ NULL,
+		created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`,
+	`CREATE INDEX IF NOT EXISTS email_verification_codes_email_idx ON email_verification_codes(email, created_at DESC)`,
+	`CREATE TABLE IF NOT EXISTS oauth_states (
+		state_hash    TEXT        PRIMARY KEY,
+		provider      TEXT        NOT NULL,
+		account_type  TEXT        NOT NULL DEFAULT 'student',
+		return_origin TEXT        NOT NULL DEFAULT '',
+		expires_at    TIMESTAMPTZ NOT NULL,
+		created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`,
+	`CREATE TABLE IF NOT EXISTS oauth_exchange_codes (
+		code_hash   TEXT        PRIMARY KEY,
+		user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		expires_at  TIMESTAMPTZ NOT NULL,
+		consumed_at TIMESTAMPTZ NULL,
+		created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`,
 }

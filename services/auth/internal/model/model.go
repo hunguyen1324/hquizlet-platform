@@ -24,21 +24,60 @@ type Session struct {
 // VerifiedIdentity is the canonical identity returned to trusted services.
 // It deliberately excludes the raw token and token hash.
 type VerifiedIdentity struct {
-	UserID        int64     `json:"userId"`
-	Email         string    `json:"email"`
-	Name          string    `json:"name"`
-	Role          string    `json:"role"`
-	PlatformRoles []string  `json:"platformRoles"`
+	UserID        int64    `json:"userId"`
+	Email         string   `json:"email"`
+	Name          string   `json:"name"`
+	Role          string   `json:"role"`
+	PlatformRoles []string `json:"platformRoles"`
 	// OrgRoles holds organization memberships as "<orgID>:<RoleKey>" entries.
 	OrgRoles  []string  `json:"orgRoles,omitempty"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 type RegisterInput struct {
-	Name        string `json:"name"`
-	Email       string `json:"email"`
-	Password    string `json:"password"`
-	AccountType string `json:"accountType"` // teacher | student (default student)
+	Name             string `json:"name"`
+	Email            string `json:"email"`
+	Password         string `json:"password"`
+	AccountType      string `json:"accountType"`      // teacher | student (default student)
+	VerificationCode string `json:"verificationCode"` // 6-digit email OTP
+}
+
+type SendVerificationCodeInput struct {
+	Email string `json:"email"`
+	Name  string `json:"name,omitempty"`
+}
+
+type SendVerificationCodeResponse struct {
+	Sent             bool `json:"sent"`
+	ExpiresInSeconds int  `json:"expiresInSeconds"`
+	CooldownSeconds  int  `json:"cooldownSeconds"`
+}
+
+type GoogleExchangeInput struct {
+	Code string `json:"code"`
+}
+
+type AuthProvidersResponse struct {
+	Google                    bool `json:"google"`
+	EmailVerificationRequired bool `json:"emailVerificationRequired"`
+}
+
+type EmailVerificationCode struct {
+	ID         int64
+	Email      string
+	CodeHash   string
+	ExpiresAt  time.Time
+	Attempts   int
+	ConsumedAt *time.Time
+	CreatedAt  time.Time
+}
+
+type OAuthState struct {
+	StateHash    string
+	Provider     string
+	AccountType  string
+	ReturnOrigin string
+	ExpiresAt    time.Time
 }
 
 type LoginInput struct {

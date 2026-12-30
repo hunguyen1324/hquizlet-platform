@@ -43,3 +43,24 @@ type Repository interface {
 	CreateOrganization(ctx context.Context, name, slug, kind string, ownerUserID int64) (repository.Organization, error)
 	OrganizationExists(ctx context.Context, id int64) (bool, error)
 }
+
+// AuthFlowStore holds optional repository methods for Google OAuth and email OTP verification.
+// *repository.AuthRepository implements this interface automatically; mocks may implement it
+// when testing OAuth/OTP flows.
+type AuthFlowStore interface {
+	CreateUserWithImage(ctx context.Context, name, email, passwordHash, image string, verified bool) (model.User, error)
+	MarkEmailVerified(ctx context.Context, userID int64, image string) error
+	GetUserByOAuth(ctx context.Context, provider, providerUserID string) (model.User, error)
+	UpsertOAuthAccount(ctx context.Context, userID int64, provider, providerUserID, email string) error
+
+	CreateEmailVerificationCode(ctx context.Context, email, codeHash string, expiresAt time.Time) error
+	GetLatestEmailVerificationCode(ctx context.Context, email string) (model.EmailVerificationCode, error)
+	CountRecentVerificationCodes(ctx context.Context, email string, since time.Time) (int, error)
+	IncrementVerificationAttempts(ctx context.Context, id int64) error
+	ConsumeVerificationCode(ctx context.Context, id int64) error
+
+	SaveOAuthState(ctx context.Context, state model.OAuthState) error
+	ConsumeOAuthState(ctx context.Context, stateHash string) (model.OAuthState, error)
+	SaveOAuthExchangeCode(ctx context.Context, codeHash string, userID int64, expiresAt time.Time) error
+	ConsumeOAuthExchangeCode(ctx context.Context, codeHash string) (int64, error)
+}

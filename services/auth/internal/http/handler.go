@@ -12,13 +12,19 @@ import (
 	"time"
 
 	"github.com/hunguyen1324/hquizlet-platform/packages/authz"
+	"github.com/hunguyen1324/hquizlet-platform/services/auth/internal/config"
 	"github.com/hunguyen1324/hquizlet-platform/services/auth/internal/model"
 	"github.com/hunguyen1324/hquizlet-platform/services/auth/internal/repository"
 	"github.com/hunguyen1324/hquizlet-platform/services/auth/internal/service"
 )
 
-// NewRouter wires up all auth routes.
+// NewRouter wires up all auth routes using default runtime configuration.
 func NewRouter(svc *service.AuthService, db *sql.DB) http.Handler {
+	return NewRouterWithConfig(svc, db, config.Load())
+}
+
+// NewRouterWithConfig wires up all auth routes with explicit configuration (OAuth/frontend origins).
+func NewRouterWithConfig(svc *service.AuthService, db *sql.DB, cfg config.Config) http.Handler {
 	mux := http.NewServeMux()
 
 	// health
@@ -26,8 +32,13 @@ func NewRouter(svc *service.AuthService, db *sql.DB) http.Handler {
 
 	// auth lifecycle – P2-AUTH-01
 	mux.HandleFunc("GET /v1/auth/me", meHandler(svc))
+	mux.HandleFunc("GET /v1/auth/providers", providersHandler(svc))
+	mux.HandleFunc("POST /v1/auth/register/send-code", sendRegistrationCodeHandler(svc))
 	mux.HandleFunc("POST /v1/auth/register", registerHandler(svc))
 	mux.HandleFunc("POST /v1/auth/login", loginHandler(svc))
+	mux.HandleFunc("GET /v1/auth/google/start", googleStartHandler(svc, cfg))
+	mux.HandleFunc("GET /v1/auth/google/callback", googleCallbackHandler(svc, cfg))
+	mux.HandleFunc("POST /v1/auth/google/exchange", googleExchangeHandler(svc))
 	mux.HandleFunc("POST /v1/auth/reauth", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Password string `json:"password"`
@@ -488,16 +499,35 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 // P2-AUTH-04: every branch must emit {code, message} — never a bare string or {error}.
 func writeServiceError(w http.ResponseWriter, err error) {
 	var ve *service.ValidationError
+	var ce *service.VerificationCooldownError
 	switch {
 	case errors.As(err, &ve):
 		writeJSON(w, http.StatusUnprocessableEntity, apiValidationError{
 			Code: "VALIDATION_ERROR", Message: ve.Msg, RequestID: requestID(w),
 			Details: map[string]any{"field": ve.Field},
 		})
+	case errors.As(err, &ce):
+		writeCooldownError(w, ce)
 	case errors.Is(err, service.ErrEmailTaken):
-		writeError(w, http.StatusConflict, "email_taken", "email already registered")
+		writeError(w, http.StatusConflict, "email_taken", "Email này đã được đăng ký.")
+	case errors.Is(err, service.ErrOAuthAccountOnly):
+		writeError(w, http.StatusUnauthorized, "oauth_account_only", "Tài khoản này đăng nhập bằng Google. Vui lòng chọn Tiếp tục với Google.")
 	case errors.Is(err, service.ErrInvalidCredential):
-		writeError(w, http.StatusUnauthorized, "invalid_credential", "invalid email or password")
+		writeError(w, http.StatusUnauthorized, "invalid_credential", "Email hoặc mật khẩu không đúng.")
+	case errors.Is(err, service.ErrVerificationCodeInvalid):
+		writeError(w, http.StatusUnprocessableEntity, "verification_code_invalid", "Mã xác thực không đúng. Vui lòng kiểm tra lại.")
+	case errors.Is(err, service.ErrVerificationCodeExpired):
+		writeError(w, http.StatusUnprocessableEntity, "verification_code_expired", "Mã xác thực đã hết hạn hoặc chưa được gửi. Vui lòng gửi lại mã.")
+	case errors.Is(err, service.ErrVerificationTooManyAttempts):
+		writeError(w, http.StatusTooManyRequests, "verification_too_many_attempts", "Bạn đã nhập sai mã quá nhiều lần. Vui lòng yêu cầu mã mới.")
+	case errors.Is(err, service.ErrVerificationHourlyLimit):
+		writeError(w, http.StatusTooManyRequests, "verification_rate_limited", "Bạn đã yêu cầu gửi mã quá nhiều lần. Vui lòng thử lại sau 1 giờ.")
+	case errors.Is(err, service.ErrEmailDeliveryUnavailable):
+		writeError(w, http.StatusServiceUnavailable, "email_delivery_unavailable", "Không thể gửi email xác thực lúc này. Vui lòng kiểm tra cấu hình email hoặc thử lại sau.")
+	case errors.Is(err, service.ErrOAuthNotConfigured):
+		writeError(w, http.StatusServiceUnavailable, "oauth_not_configured", "Đăng nhập Google chưa được cấu hình trên máy chủ.")
+	case errors.Is(err, service.ErrOAuthCodeInvalid), errors.Is(err, service.ErrOAuthStateInvalid):
+		writeError(w, http.StatusUnauthorized, "oauth_code_invalid", "Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.")
 	case errors.Is(err, service.ErrInvalidSession),
 		errors.Is(err, service.ErrExpiredSession),
 		errors.Is(err, service.ErrRevokedSession),

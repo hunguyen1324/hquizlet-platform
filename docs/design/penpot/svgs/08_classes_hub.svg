@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960">
+    <rect id="Canvas" x="0" y="0" width="1440" height="960" rx="0" fill="#f7f8fc"/>
+    <g id="Navbar">
+      <rect x="0" y="0" width="1440" height="64" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <rect x="24" y="16" width="32" height="32" rx="9" fill="#4255ff"/>
+      <text x="40" y="38" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle">H</text>
+      <text x="68" y="39" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="900" fill="#4255ff" text-anchor="start">HQuizlet</text>
+      <rect x="260" y="13" width="420" height="38" rx="19" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="282" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="400" fill="#69748b" text-anchor="start">Tìm kiếm học phần, thư mục, bài học...</text>
+      <g id="Button-+ Tạo"><rect x="1224" y="14" width="92" height="36" rx="10" fill="#4255ff"/><text x="1270" y="37" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tạo</text></g>
+      <rect x="1330" y="14" width="36" height="36" rx="10" fill="#f7f8fc" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="1348" y="37" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#25304b" text-anchor="middle">🔔</text>
+      <circle cx="1396" cy="32" r="18" fill="#4255ff"/>
+      <text x="1396" y="37" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">ML</text>
+    </g>
+    <g id="Sidebar">
+      <rect x="0" y="64" width="236" height="896" rx="0" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="104" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">HỌC TẬP</text>
+      <g id="Nav-home"><text x="28" y="122" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Trang chủ</text></g><g id="Nav-lib"><text x="28" y="166" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Thư viện</text></g><g id="Nav-review"><text x="28" y="210" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ôn tập thông minh</text></g><g id="Nav-classes"><rect x="12" y="230" width="212" height="38" rx="10" fill="#eef0ff"/><text x="28" y="254" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#4255ff" text-anchor="start">Lớp học</text></g><g id="Nav-live"><text x="28" y="298" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Live Quiz</text></g><g id="Nav-stats"><text x="28" y="342" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Tiến độ học tập</text></g>
+      <line x1="16" y1="376" x2="220" y2="376" stroke="#e3e7ef" stroke-width="1"/>
+      <text x="24" y="404" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#69748b" text-anchor="start">TÀI NGUYÊN</text>
+      <g id="Nav-manga"><text x="28" y="424" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Truyện (Manga)</text></g><g id="Nav-video"><text x="28" y="468" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Video học tập</text></g><g id="Nav-posts"><text x="28" y="512" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Bài đăng</text></g><g id="Nav-wallet"><text x="28" y="556" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Ví &amp; Cài đặt</text></g><g id="Nav-admin"><text x="28" y="600" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#25304b" text-anchor="start">Quản trị</text></g>
+      <g id="Button-+ Thư mục mới"><rect x="16" y="636" width="204" height="40" rx="10" fill="#eef0ff"/><text x="118" y="661" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="middle">+ Thư mục mới</text></g>
+    </g>
+    <g id="MainContent">
+      
+    <text x="276" y="108" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#4255ff" text-anchor="start">KHÔNG GIAN LỚP HỌC</text>
+    <text x="276" y="144" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="900" fill="#25304b" text-anchor="start">Lớp học</text>
+    <text x="276" y="170" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="400" fill="#69748b" text-anchor="start">Tổ chức lớp học, giao học phần &amp; bài tập, chạy Live Quiz và theo dõi tiến độ học viên.</text>
+    <g id="Button-Tham gia bằng mã"><rect x="1082" y="118" width="156" height="42" rx="10" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><text x="1160" y="144" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#25304b" text-anchor="middle">Tham gia bằng mã</text></g>
+    <g id="Button-+ Tạo lớp học"><rect x="1250" y="118" width="150" height="42" rx="10" fill="#4255ff"/><text x="1325" y="144" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">+ Tạo lớp học</text></g>
+    <rect x="276" y="198" width="268" height="94" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><rect x="296" y="214" width="38" height="4" rx="2" fill="#4255ff"/><text x="296" y="240" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#69748b" text-anchor="start">Tổng số lớp</text><text x="296" y="272" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="900" fill="#25304b" text-anchor="start">4 lớp</text><rect x="562" y="198" width="268" height="94" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><rect x="582" y="214" width="38" height="4" rx="2" fill="#6d28d9"/><text x="582" y="240" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#69748b" text-anchor="start">Đang giảng dạy</text><text x="582" y="272" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="900" fill="#25304b" text-anchor="start">2 lớp</text><rect x="848" y="198" width="268" height="94" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><rect x="868" y="214" width="38" height="4" rx="2" fill="#047857"/><text x="868" y="240" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#69748b" text-anchor="start">Tổng học viên</text><text x="868" y="272" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="900" fill="#25304b" text-anchor="start">68 thành viên</text><rect x="1134" y="198" width="268" height="94" rx="16" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/><rect x="1154" y="214" width="38" height="4" rx="2" fill="#d97706"/><text x="1154" y="240" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#69748b" text-anchor="start">Học phần đã giao</text><text x="1154" y="272" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="900" fill="#25304b" text-anchor="start">19 bộ học</text>
+    <g id="Badge-Tất cả (4)"><rect x="276" y="318" width="92" height="34" rx="13" fill="#4255ff"/><text x="322" y="335" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Tất cả (4)</text></g><g id="Badge-Đang dạy (2)"><rect x="378" y="318" width="106" height="34" rx="13" fill="#ffffff"/><text x="431" y="335" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#69748b" text-anchor="middle">Đang dạy (2)</text></g><g id="Badge-Đang học (2)"><rect x="494" y="318" width="106" height="34" rx="13" fill="#ffffff"/><text x="547" y="335" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#69748b" text-anchor="middle">Đang học (2)</text></g>
+    <g id="ClassCard-0">
+        <rect x="276" y="374" width="362" height="232" rx="18" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+        <rect x="276" y="374" width="362" height="76" rx="18" fill="#4255ff"/>
+        <rect x="276" y="428" width="362" height="22" rx="0" fill="#4255ff"/>
+        <rect x="296" y="390" width="44" height="44" rx="12" fill="rgba(255,255,255,0.22)"/><text x="318" y="418" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#ffffff" text-anchor="middle">JL</text>
+        <g id="Badge-Chủ lớp"><rect x="540" y="400" width="78" height="24" rx="13" fill="rgba(255,255,255,0.22)"/><text x="579" y="417" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Chủ lớp</text></g>
+        <text x="296" y="486" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Luyện thi JLPT N3 — Khóa K12</text>
+        <text x="296" y="514" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#69748b" text-anchor="start">28 thành viên · 9 học phần</text>
+        <line x1="296" y1="546" x2="618" y2="546" stroke="#e3e7ef"/>
+        <g id="Badge-Mã: N3K12A"><rect x="296" y="560" width="106" height="28" rx="13" fill="#f0f2f8"/><text x="349" y="577" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#25304b" text-anchor="middle">Mã: N3K12A</text></g>
+        <text x="618" y="579" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="end">Vào lớp →</text>
+      </g><g id="ClassCard-1">
+        <rect x="656" y="374" width="362" height="232" rx="18" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+        <rect x="656" y="374" width="362" height="76" rx="18" fill="#6d28d9"/>
+        <rect x="656" y="428" width="362" height="22" rx="0" fill="#6d28d9"/>
+        <rect x="676" y="390" width="44" height="44" rx="12" fill="rgba(255,255,255,0.22)"/><text x="698" y="418" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#ffffff" text-anchor="middle">TO</text>
+        <g id="Badge-Giáo viên"><rect x="920" y="400" width="78" height="24" rx="13" fill="rgba(255,255,255,0.22)"/><text x="959" y="417" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Giáo viên</text></g>
+        <text x="676" y="486" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">TOEIC 750+ Intensive</text>
+        <text x="676" y="514" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#69748b" text-anchor="start">22 thành viên · 6 học phần</text>
+        <line x1="676" y1="546" x2="998" y2="546" stroke="#e3e7ef"/>
+        <g id="Badge-Mã: TC750B"><rect x="676" y="560" width="106" height="28" rx="13" fill="#f0f2f8"/><text x="729" y="577" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#25304b" text-anchor="middle">Mã: TC750B</text></g>
+        <text x="998" y="579" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="end">Vào lớp →</text>
+      </g><g id="ClassCard-2">
+        <rect x="1036" y="374" width="362" height="232" rx="18" fill="#ffffff" stroke="#e3e7ef" stroke-width="1"/>
+        <rect x="1036" y="374" width="362" height="76" rx="18" fill="#047857"/>
+        <rect x="1036" y="428" width="362" height="22" rx="0" fill="#047857"/>
+        <rect x="1056" y="390" width="44" height="44" rx="12" fill="rgba(255,255,255,0.22)"/><text x="1078" y="418" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#ffffff" text-anchor="middle">GT</text>
+        <g id="Badge-Học viên"><rect x="1300" y="400" width="78" height="24" rx="13" fill="rgba(255,255,255,0.22)"/><text x="1339" y="417" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Học viên</text></g>
+        <text x="1056" y="486" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#25304b" text-anchor="start">Tiếng Nhật Giao Tiếp Thực Tế</text>
+        <text x="1056" y="514" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#69748b" text-anchor="start">18 thành viên · 4 học phần</text>
+        <line x1="1056" y1="546" x2="1378" y2="546" stroke="#e3e7ef"/>
+        <g id="Badge-Mã: GTJP26"><rect x="1056" y="560" width="106" height="28" rx="13" fill="#f0f2f8"/><text x="1109" y="577" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#25304b" text-anchor="middle">Mã: GTJP26</text></g>
+        <text x="1378" y="579" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#4255ff" text-anchor="end">Vào lớp →</text>
+      </g>
+  
+    </g>
+  </svg>

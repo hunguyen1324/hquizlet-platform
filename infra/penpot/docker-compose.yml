@@ -1,0 +1,111 @@
+# Penpot Self-Hosted (Local Design Tool for HQuizlet Platform)
+# Runs on http://localhost:9010 (avoids conflict with HQuizlet MinIO on 9001 and Nginx on 80)
+# Start: docker compose -f infra/penpot/docker-compose.yml up -d
+# Stop:  docker compose -f infra/penpot/docker-compose.yml down
+
+x-flags: &penpot-flags
+  PENPOT_FLAGS: >-
+    enable-registration
+    enable-login-with-password
+    disable-email-verification
+    disable-secure-session-cookies
+    disable-admin-console
+    enable-prepl-server
+    enable-access-tokens
+
+x-uri: &penpot-uri
+  PENPOT_PUBLIC_URI: http://localhost:9010
+
+x-body-size: &penpot-http-body-size
+  PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
+  PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
+
+networks:
+  penpot-net:
+    driver: bridge
+
+volumes:
+  penpot_postgres_data:
+  penpot_assets:
+
+services:
+  penpot-frontend:
+    image: penpotapp/frontend:latest
+    container_name: hquizlet-penpot-frontend
+    restart: unless-stopped
+    ports:
+      - "9010:8080"
+    volumes:
+      - penpot_assets:/opt/data/assets
+    depends_on:
+      - penpot-backend
+      - penpot-exporter
+    networks:
+      - penpot-net
+    environment:
+      <<: [*penpot-flags, *penpot-uri, *penpot-http-body-size]
+
+  penpot-backend:
+    image: penpotapp/backend:latest
+    container_name: hquizlet-penpot-backend
+    restart: unless-stopped
+    volumes:
+      - penpot_assets:/opt/data/assets
+    depends_on:
+      penpot-postgres:
+        condition: service_healthy
+      penpot-valkey:
+        condition: service_healthy
+    networks:
+      - penpot-net
+    environment:
+      <<: [*penpot-flags, *penpot-uri, *penpot-http-body-size]
+      PENPOT_DATABASE_URI: postgresql://penpot-postgres/penpot
+      PENPOT_DATABASE_USERNAME: penpot
+      PENPOT_DATABASE_PASSWORD: penpot
+      PENPOT_REDIS_URI: redis://penpot-valkey/0
+      PENPOT_ASSETS_STORAGE_BACKEND: assets-fs
+      PENPOT_STORAGE_ASSETS_FS_DIRECTORY: /opt/data/assets
+      PENPOT_TELEMETRY_ENABLED: "false"
+      PENPOT_SECRET_KEY: "hquizlet-local-penpot-dev-secret-key-change-if-public-2026"
+
+  penpot-exporter:
+    image: penpotapp/exporter:latest
+    container_name: hquizlet-penpot-exporter
+    restart: unless-stopped
+    networks:
+      - penpot-net
+    environment:
+      PENPOT_PUBLIC_URI: http://penpot-frontend:8080
+      PENPOT_REDIS_URI: redis://penpot-valkey/0
+      PENPOT_SECRET_KEY: "hquizlet-local-penpot-dev-secret-key-change-if-public-2026"
+
+  penpot-postgres:
+    image: postgres:15-alpine
+    container_name: hquizlet-penpot-postgres
+    restart: unless-stopped
+    networks:
+      - penpot-net
+    volumes:
+      - penpot_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: penpot
+      POSTGRES_USER: penpot
+      POSTGRES_PASSWORD: penpot
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penpot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  penpot-valkey:
+    image: valkey/valkey:8.1-alpine
+    container_name: hquizlet-penpot-valkey
+    restart: unless-stopped
+    networks:
+      - penpot-net
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

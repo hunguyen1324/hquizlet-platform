@@ -1,4 +1,6 @@
-// Sidebar — Role-aware Quizlet + Wayground navigation (Teacher vs Student)
+// Sidebar — Reorganized, de-duplicated navigation (Learning Core + Resources + Admin).
+// Folders now live cleanly inside the unified Library tab; Wallet lives in User Menu.
+
 import React from "react";
 import { useCan, useIsAdmin } from "../../features/auth/permissions";
 import "./layout.css";
@@ -52,31 +54,21 @@ const iconOverview = (
   </svg>
 );
 
-const toolsNav: NavItem[] = [
-  {
-    id: "folders",
-    label: "Thư mục",
-    icon: <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" /></svg>,
-  },
+const resourcesNav: NavItem[] = [
   {
     id: "manga",
-    label: "Truyện",
+    label: "Truyện (Manga)",
     icon: <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M3 3h7a2 2 0 012 2v16a3 3 0 00-3-2H3zM21 3h-7a2 2 0 00-2 2v16a3 3 0 013-2h6z" /></svg>,
   },
   {
     id: "videos",
-    label: "Video",
+    label: "Video học tập",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="16" rx="4" /><path d="m10 8 6 4-6 4z" /></svg>,
   },
   {
     id: "posts",
     label: "Bài đăng",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5Z" /><path d="M8 10h8M8 14h5" /></svg>,
-  },
-  {
-    id: "wallet",
-    label: "Ví của tôi",
-    icon: <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M21 12V7H5a2 2 0 010-4h14v4" /><path d="M3 5v14a2 2 0 002 2h16v-5" /><path d="M18 12a2 2 0 000 4h3v-4h-3z" /></svg>,
   },
 ];
 
@@ -92,15 +84,21 @@ export function Sidebar({ currentView, onNavigate, onCreateFolder }: SidebarProp
 
   const primaryNav: NavItem[] = [
     { id: "home", label: "Trang chủ", icon: iconHome },
-    { id: "dashboard", label: "Thư viện học liệu", icon: iconLibrary },
-    { id: "classes", label: "Lớp học", icon: iconClasses },
-    { id: "live", label: isTeacher ? "Tổ chức trực tiếp" : "Tham gia trò chơi", icon: iconLive },
+    { id: "dashboard", label: "Thư viện", icon: iconLibrary },
     { id: "review", label: "Ôn tập thông minh", icon: iconReview },
+    { id: "classes", label: "Lớp học", icon: iconClasses },
+    { id: "live", label: isTeacher ? "Tổ chức Live" : "Tham gia Live", icon: iconLive },
     { id: "overview", label: isTeacher ? "Báo cáo & Tiến độ" : "Tiến độ học tập", icon: iconOverview },
   ];
 
   const activeId =
-    currentView === "study" || currentView === "editor" || currentView === "quiz-editor" || currentView === "grammar-editor"
+    currentView === "study" ||
+    currentView === "editor" ||
+    currentView === "quiz-editor" ||
+    currentView === "grammar-editor" ||
+    currentView === "create-type" ||
+    currentView === "folders" ||
+    currentView === "quiz-sessions"
       ? "dashboard"
       : currentView.startsWith("class-")
         ? "classes"
@@ -126,8 +124,8 @@ export function Sidebar({ currentView, onNavigate, onCreateFolder }: SidebarProp
       <div className="hq-sidebar-divider" />
 
       <div className="hq-sidebar-section">
-        <span className="hq-sidebar-label">Mở rộng</span>
-        {toolsNav.map((item) => (
+        <span className="hq-sidebar-label">Tài nguyên</span>
+        {resourcesNav.map((item) => (
           <button
             key={item.id}
             className={`hq-sidebar-link${activeId === item.id ? " active" : ""}`}
@@ -157,14 +155,17 @@ export function Sidebar({ currentView, onNavigate, onCreateFolder }: SidebarProp
         </>
       )}
 
-      <div className="hq-sidebar-divider" />
-
-      <button className="hq-sidebar-new-folder" onClick={onCreateFolder}>
-        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-          <path strokeLinecap="round" d="M12 5v14M5 12h14" />
-        </svg>
-        Thư mục mới
-      </button>
+      {onCreateFolder && (
+        <>
+          <div className="hq-sidebar-divider" />
+          <button className="hq-sidebar-new-folder" onClick={onCreateFolder}>
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
+              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+            </svg>
+            Thư mục mới
+          </button>
+        </>
+      )}
     </aside>
   );
 }

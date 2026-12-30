@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQuizlet — Design System &amp; 16 Production Screens Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --surface-2: #f1f4fa;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4255ff;
+      --primary-hover: #3344e6;
+      --primary-soft: rgba(66, 85, 255, 0.1);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --cyan: #0891b2;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --shadow-primary: 0 8px 22px rgba(66, 85, 255, 0.25);
+    }
+    .dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2742;
+      --border: #263352;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary-soft: rgba(99, 118, 255, 0.2);
+      --violet-soft: rgba(167, 139, 250, 0.2);
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --amber-soft: rgba(251, 191, 36, 0.18);
+      --rose-soft: rgba(251, 113, 133, 0.18);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Studio Chrome */
+    .studio { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+    .studio-rail {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .studio-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 15px; color: var(--primary); }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #4255ff, #6366f1);
+      color: #fff; display: grid; place-items: center; font-weight: 900; box-shadow: var(--shadow-primary);
+    }
+    .theme-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .rail-group-title {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); padding: 6px 10px 2px;
+    }
+    .rail-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; border: 0; background: transparent; color: var(--text);
+      padding: 8px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      text-align: left; cursor: pointer; transition: all 0.14s;
+    }
+    .rail-btn:hover { background: var(--surface-2); }
+    .rail-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 800; }
+    .rail-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+      background: var(--emerald-soft); color: var(--emerald);
+    }
+
+    .studio-canvas { padding: 28px 34px 64px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .canvas-topbar {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .canvas-topbar h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; }
+    .canvas-topbar p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+
+    /* Mockup Browser Frame */
+    .device-frame {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 20px;
+      overflow: hidden; box-shadow: var(--shadow-md);
+    }
+    .device-bar {
+      height: 36px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ef4444; } .dot-y { background: #f59e0b; } .dot-g { background: #10b981; }
+    .url-pill {
+      margin-left: 10px; background: var(--surface-2); border-radius: 999px;
+      padding: 3px 14px; font-size: 11px; color: var(--muted); font-weight: 600;
+    }
+
+    /* App Shell inside Mockup */
+    .app-nav {
+      height: 58px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 20px; gap: 14px;
+    }
+    .app-search {
+      flex: 1; max-width: 380px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 14px; font-size: 12.5px; color: var(--muted);
+    }
+    .app-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 620px; }
+    .app-side {
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 16px 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .side-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); padding: 8px 10px 4px; text-transform: uppercase; }
+    .side-item {
+      padding: 8px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .side-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 800; }
+    .app-main { padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+
+    /* Shared UI Primitives */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; padding: 0 15px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: var(--shadow-primary); }
+    .btn-secondary { background: var(--primary-soft); color: var(--primary); }
+    .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-danger { background: var(--rose-soft); color: var(--rose); border-color: rgba(225,29,72,0.22); }
+    .btn-google { background: var(--surface); color: var(--text); border-color: var(--border); width: 100%; height: 42px; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .b-fc { background: var(--primary-soft); color: var(--primary); }
+    .b-qz { background: var(--violet-soft); color: var(--violet); }
+    .b-gr { background: var(--emerald-soft); color: var(--emerald); }
+    .b-am { background: var(--amber-soft); color: var(--amber); }
+    .b-rs { background: var(--rose-soft); color: var(--rose); }
+    .b-mu { background: var(--surface-2); color: var(--muted); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; box-shadow: var(--shadow-sm);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .row-start { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .muted { color: var(--muted); }
+    .eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--primary); text-transform: uppercase; }
+    .h1 { font-size: 22px; font-weight: 900; letter-spacing: -0.025em; margin: 0; }
+    .h2 { font-size: 16px; font-weight: 800; margin: 0; }
+    .h3 { font-size: 14px; font-weight: 800; margin: 0; }
+
+    .pill-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 11px; }
+    .pill-tab { padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .pill-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+    .filter-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 700; color: var(--muted); }
+    .filter-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .set-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 158px;
+      box-shadow: var(--shadow-sm); transition: border-color 0.15s, transform 0.15s;
+    }
+    .set-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .set-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+
+    .input-mock {
+      height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+      padding: 0 12px; display: flex; align-items: center; color: var(--muted); font-size: 13px;
+    }
+    .otp-cell {
+      flex: 1; height: 48px; border-radius: 11px; border: 1.5px solid var(--primary);
+      background: var(--surface); display: grid; place-items: center; font-size: 19px; font-weight: 900;
+    }
+
+    /* Interactive Flip Card */
+    .flip-card {
+      cursor: pointer; background: linear-gradient(145deg, var(--surface), var(--surface-2));
+      border: 1.5px solid var(--border); border-radius: 20px; padding: 36px 28px;
+      text-align: center; min-height: 220px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; box-shadow: var(--shadow-md);
+      user-select: none;
+    }
+    .flip-card:hover { border-color: var(--primary); }
+
+    /* Swatch Grid */
+    .swatch { border-radius: 12px; border: 1px solid var(--border); background: var(--surface); padding: 10px; cursor: pointer; }
+    .swatch-box { height: 48px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.06); margin-bottom: 8px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+    .progress-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #4255ff, #7c3aed); border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    @media (max-width: 960px) {
+      .studio { grid-template-columns: 1fr; }
+      .studio-rail { position: static; height: auto; }
+      .app-body { grid-template-columns: 1fr; }
+      .app-side { display: none; }
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <aside class="studio-rail">
+      <div class="studio-brand">
+        <div class="brand-left"><span class="brand-logo">H</span> HQuizlet Studio</div>
+        <button class="theme-btn" id="themeBtn" type="button">🌙 Dark</button>
+      </div>
+
+      <div class="rail-group-title">Design System</div>
+      <div id="nav-ds"></div>
+
+      <div class="rail-group-title">Core Screens (01–08)</div>
+      <div id="nav-core"></div>
+
+      <div class="rail-group-title">Màn hình mở rộng (09–16)</div>
+      <div id="nav-more"></div>
+    </aside>
+
+    <main class="studio-canvas">
+      <div class="canvas-topbar">
+        <div>
+          <span class="eyebrow" id="pageEyebrow">HQUIZLET DESIGN STUDIO</span>
+          <h1 id="pageTitle">Design Tokens &amp; Foundations</h1>
+          <p id="pageDesc">Bấm vào từng mục bên trái để duyệt toàn bộ Design System và 16 màn hình chuẩn Production.</p>
+        </div>
+        <div class="row-start">
+          <span class="badge b-fc">Offline 100%</span>
+          <span class="badge b-gr">Light &amp; Dark Tokens</span>
+        </div>
+      </div>
+      <div id="stage"></div>
+    </main>
+  </div>
+  <div class="toast" id="toast">Đã copy!</div>
+
+  <script>
+    const toast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 1800);
+    };
+
+    const appShell = (url, activeNav, content) => `
+      <div class="device-frame">
+        <div class="device-bar">
+          <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+          <span class="url-pill">https://hquizlet.vn${url}</span>
+        </div>
+        <div class="app-nav">
+          <div class="brand-left"><span class="brand-logo" style="width:28px;height:28px;font-size:13px;">H</span> HQuizlet</div>
+          <div class="app-search">🔍 Tìm kiếm học phần, thư mục, bài giảng...</div>
+          <div class="row-start">
+            <span class="btn btn-primary" style="height:32px;border-radius:999px;padding:0 13px;">+ Tạo</span>
+            <span class="btn btn-ghost" style="height:32px;width:32px;padding:0;">🔔</span>
+            <span style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;">ML</span>
+          </div>
+        </div>
+        <div class="app-body">
+          <div class="app-side">
+            <div class="side-lbl">Học tập</div>
+            ${[
+              ["home", "🏠 Trang chủ"],
+              ["lib", "📚 Thư viện"],
+              ["review", "✨ Ôn tập thông minh"],
+              ["classes", "👥 Lớp học"],
+              ["live", "⚡ Live Quiz"],
+              ["stats", "📈 Tiến độ học tập"],
+            ].map(([k, l]) => `<div class="side-item ${activeNav === k ? "active" : ""}">${l}</div>`).join("")}
+            <div class="side-lbl" style="margin-top:8px;">Tài nguyên</div>
+            ${[
+              ["manga", "📖 Truyện (Manga)"],
+              ["video", "🎬 Video học tập"],
+              ["posts", "💬 Bài đăng"],
+              ["wallet", "💳 Ví & Cài đặt"],
+              ["admin", "🛡️ Quản trị"],
+            ].map(([k, l]) => `<div class="side-item ${activeNav === k ? "active" : ""}">${l}</div>`).join("")}
+          </div>
+          <div class="app-main">${content}</div>
+        </div>
+      </div>`;
+
+    const setCard = (type, title, desc, meta, action = "Mở →") => {
+      const cls = type === "Flashcard" ? "b-fc" : type === "Quiz" ? "b-qz" : "b-gr";
+      return `
+        <div class="set-card">
+          <div class="row"><span class="badge ${cls}">${type}</span></div>
+          <div class="h3">${title}</div>
+          <div class="muted" style="font-size:12px;">${desc}</div>
+          <div class="set-foot"><span>${meta}</span><span style="color:var(--primary);">${action}</span></div>
+        </div>`;
+    };
+
+    const views = {
+      tokens: {
+        group: "ds", label: "🎨 Design Tokens", eyebrow: "DESIGN SYSTEM · FOUNDATIONS",
+        title: "Design Tokens (Click để copy CSS Variable)",
+        desc: "Hệ màu Light/Dark, Typography Inter, Spacing 4px và Radius đồng bộ 1-1 với design-system.css.",
+        render: () => {
+          const colors = [
+            ["Primary", "#4255FF", "var(--primary)"],
+            ["Primary Hover", "#3344E6", "var(--hq-accent-hover)"],
+            ["Quiz Violet", "#7C3AED", "var(--violet)"],
+            ["Grammar Emerald", "#059669", "var(--emerald)"],
+            ["Warning Amber", "#D97706", "var(--amber)"],
+            ["Danger Rose", "#E11D48", "var(--rose)"],
+            ["Canvas Light", "#F6F8FC", "var(--background)"],
+            ["Canvas Dark", "#0B1120", ".dark --background"],
+          ];
+          return `
+            <div class="stack">
+              <div class="card">
+                <div class="h2" style="margin-bottom:14px;">1. Bảng màu Semantic (Bấm thẻ để copy)</div>
+                <div class="grid-4">
+                  ${colors.map(([n, h, c]) => `
+                    <div class="swatch" onclick="navigator.clipboard?.writeText('${c}'); toast('Đã copy ${c} (${h})')">
+                      <div class="swatch-box" style="background:${h};"></div>
+                      <div class="h3">${n}</div>
+                      <div class="muted" style="font-size:11.5px;">${h} · ${c}</div>
+                    </div>`).join("")}
+                </div>
+              </div>
+              <div class="card">
+                <div class="h2" style="margin-bottom:14px;">2. Typography Scale (Inter) &amp; Spacing Grid (4px)</div>
+                <div class="grid-2">
+                  <div class="stack">
+                    <div><span class="eyebrow">EYEBROW · 11PX EXTRA BOLD</span></div>
+                    <div style="font-size:28px;font-weight:900;letter-spacing:-0.03em;">Display / H1 — 28px</div>
+                    <div style="font-size:20px;font-weight:800;">Heading H2 — 20px Bold</div>
+                    <div style="font-size:16px;font-weight:800;">Heading H3 — 16px Bold</div>
+                    <div style="font-size:14px;">Body Default — 14px Regular (Tiếng Việt rõ dấu, dễ đọc)</div>
+                    <div class="muted" style="font-size:12px;">Caption Meta — 12px Medium</div>
+                  </div>
+                  <div class="stack">
+                    ${[4,8,12,16,20,24,32].map(v => `
+                      <div class="row-start">
+                        <span class="muted" style="width:92px;font-size:12px;font-weight:700;">space-${v} (${v}px)</span>
+                        <div style="height:12px;width:${v*7}px;border-radius:4px;background:var(--primary);"></div>
+                      </div>`).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        },
+      },
+      components: {
+        group: "ds", label: "🧩 UI Components", eyebrow: "DESIGN SYSTEM · COMPONENT LIBRARY",
+        title: "Interactive UI Components (Storybook-style)",
+        desc: "Thử tương tác trực tiếp các component cốt lõi: Buttons, Badges, StudySetCard, Flashcard 3D lật mặt.",
+        render: () => `
+          <div class="stack">
+            <div class="card">
+              <div class="h2" style="margin-bottom:12px;">Buttons &amp; Badges</div>
+              <div class="row-start" style="margin-bottom:14px;">
+                <button class="btn btn-primary" onclick="toast('Primary Clicked')">+ Tạo học phần</button>
+                <button class="btn btn-secondary" onclick="toast('Secondary Clicked')">Ôn tập hôm nay</button>
+                <button class="btn btn-ghost">Hủy bỏ</button>
+                <button class="btn btn-danger">Xóa thư mục</button>
+              </div>
+              <div class="row-start">
+                <span class="badge b-fc">Flashcard</span>
+                <span class="badge b-qz">Quiz</span>
+                <span class="badge b-gr">Ngữ pháp</span>
+                <span class="badge b-am">Đang diễn ra</span>
+                <span class="badge b-rs">Cần ôn lại</span>
+                <span class="filter-pill active">Tất cả</span>
+                <span class="filter-pill">Flashcard</span>
+                <span class="filter-pill">Quiz</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="h2" style="margin-bottom:12px;">StudySetCard (Thống nhất toàn hệ thống)</div>
+              <div class="grid-3">
+                ${setCard("Flashcard", "KANJI N3 — Tổng hợp", "3.188 chữ Hán trọng tâm kèm âm Hán Việt", "3.188 thẻ")}
+                ${setCard("Quiz", "Test JLPT N3 12/2025", "Đề Vocabulary & Grammar kèm giải thích", "40 câu hỏi")}
+                ${setCard("Ngữ pháp", "Shinkanzen Master N3", "110 mẫu ngữ pháp kèm ví dụ hội thoại", "110 mẫu")}
+              </div>
+            </div>
+            <div class="card">
+              <div class="h2" style="margin-bottom:12px;">Interactive Flashcard (Bấm vào thẻ để lật!)</div>
+              <div class="flip-card" id="demoFlip" data-flipped="0" onclick="
+                const f = this.dataset.flipped === '1';
+                this.dataset.flipped = f ? '0' : '1';
+                this.querySelector('#flipTop').textContent = f ? 'THUẬT NGỮ · MẶT TRƯỚC' : 'ĐỊNH NGHĨA · MẶT SAU';
+                this.querySelector('#flipMain').textContent = f ? '経験 (けいけん)' : 'Kinh nghiệm';
+                this.querySelector('#flipSub').textContent = f ? 'Chạm vào thẻ để lật xem nghĩa tiếng Việt' : 'Ví dụ: 日本で働いた経験があります。';
+              ">
+                <span class="eyebrow" id="flipTop">THUẬT NGỮ · MẶT TRƯỚC</span>
+                <div style="font-size:32px;font-weight:900;" id="flipMain">経験 (けいけん)</div>
+                <div class="muted" id="flipSub">Chạm vào thẻ để lật xem nghĩa tiếng Việt</div>
+              </div>
+            </div>
+          </div>`,
+      },
+
+      // CORE SCREENS 01-08
+      s01: {
+        group: "core", label: "01 · Auth (Google Login)", eyebrow: "SCREEN 01 · AUTHENTICATION",
+        title: "Đăng nhập & Google OAuth", desc: "Split-screen hiện đại với nút Google OAuth nổi bật và form email/password.",
+        render: () => `
+          <div class="device-frame">
+            <div class="device-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="url-pill">https://hquizlet.vn/login</span></div>
+            <div style="padding:48px 56px;display:grid;grid-template-columns:1.15fr 400px;gap:48px;align-items:center;">
+              <div class="stack" style="gap:16px;">
+                <div class="brand-left"><span class="brand-logo">H</span> HQuizlet Platform</div>
+                <div style="font-size:34px;font-weight:900;line-height:1.12;letter-spacing:-0.03em;">Học thông minh hơn.<br/>Ghi nhớ bền lâu hơn.</div>
+                <div class="muted">Tổ chức Flashcard, luyện đề Quiz JLPT/TOEIC, học ngữ pháp và tham gia lớp học tương tác trong một không gian gọn gàng.</div>
+                <div class="grid-2">
+                  <div class="card" style="padding:14px;"><div class="h3">Thư viện &amp; Thư mục</div><div class="muted" style="font-size:12px;">Phân loại khoa học, không trùng lặp</div></div>
+                  <div class="card" style="padding:14px;"><div class="h3">Ôn tập thông minh</div><div class="muted" style="font-size:12px;">Gom câu sai &amp; Spaced Repetition</div></div>
+                  <div class="card" style="padding:14px;"><div class="h3">Lớp học &amp; Live Quiz</div><div class="muted" style="font-size:12px;">Thi đấu realtime qua SSE</div></div>
+                  <div class="card" style="padding:14px;"><div class="h3">Truyện &amp; Video</div><div class="muted" style="font-size:12px;">Tra từ trực tiếp theo ngữ cảnh</div></div>
+                </div>
+              </div>
+              <div class="card stack" style="padding:24px;border-radius:20px;box-shadow:var(--shadow-md);">
+                <div class="pill-tabs" style="width:100%;"><div class="pill-tab active" style="flex:1;text-align:center;">Đăng nhập</div><div class="pill-tab" style="flex:1;text-align:center;">Đăng ký</div></div>
+                <button class="btn btn-google">🔵 Đăng nhập bằng Google</button>
+                <div style="text-align:center;font-size:11.5px;" class="muted">── hoặc dùng email ──</div>
+                <div><div style="font-size:12px;font-weight:700;margin-bottom:4px;">Email</div><div class="input-mock">hocvien@hquizlet.vn</div></div>
+                <div><div style="font-size:12px;font-weight:700;margin-bottom:4px;">Mật khẩu</div><div class="input-mock">••••••••••••</div></div>
+                <button class="btn btn-primary" style="width:100%;height:42px;">Đăng nhập</button>
+              </div>
+            </div>
+          </div>`,
+      },
+      s02: {
+        group: "core", label: "02 · Auth (OTP Email)", eyebrow: "SCREEN 02 · EMAIL VERIFICATION",
+        title: "Đăng ký 2 bước — Xác thực mã OTP 6 số", desc: "Chống tài khoản ảo: gửi mã 6 chữ số qua Resend/SMTP, đếm ngược gửi lại mã và khóa sau 5 lần sai.",
+        render: () => `
+          <div class="device-frame">
+            <div class="device-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="url-pill">https://hquizlet.vn/register</span></div>
+            <div style="padding:52px 24px;display:grid;place-items:center;">
+              <div class="card stack" style="width:440px;max-width:100%;padding:28px;border-radius:20px;box-shadow:var(--shadow-md);">
+                <div class="pill-tabs" style="width:100%;"><div class="pill-tab" style="flex:1;text-align:center;">Đăng nhập</div><div class="pill-tab active" style="flex:1;text-align:center;">Đăng ký</div></div>
+                <div style="padding:14px;border-radius:14px;background:var(--primary-soft);border:1px solid rgba(66,85,255,0.24);">
+                  <div class="h3">Xác thực email của bạn</div>
+                  <div class="muted" style="font-size:12.5px;margin-top:4px;">Mã gồm 6 chữ số đã được gửi tới <strong>hocvien@gmail.com</strong> (hết hạn sau 10 phút).</div>
+                </div>
+                <div class="row-start" style="gap:8px;">
+                  ${["4","8","2","9","1","0"].map(d => `<div class="otp-cell">${d}</div>`).join("")}
+                </div>
+                <div class="row" style="font-size:12px;">
+                  <span style="color:var(--primary);font-weight:700;">← Sửa thông tin</span>
+                  <span class="muted">Gửi lại mã sau 54s</span>
+                </div>
+                <button class="btn btn-primary" style="width:100%;height:42px;">Xác nhận &amp; Tạo tài khoản</button>
+              </div>
+            </div>
+          </div>`,
+      },
+      s03: {
+        group: "core", label: "03 · Trang chủ (Home)", eyebrow: "SCREEN 03 · HOME WORKSPACE",
+        title: "Trang chủ gọn gàng (Hết lặp 3 lần)", desc: "Welcome Hero + 4 Lối tắt nhanh + 4 Học phần gần đây + 2 cột Thư mục & Tài nguyên.",
+        render: () => appShell("/", "home", `
+          <div class="card row" style="background:linear-gradient(135deg, var(--primary-soft), var(--violet-soft));border-color:rgba(66,85,255,0.22);">
+            <div><span class="eyebrow">Mỗi ngày một chút tiến bộ</span><div class="h1">Xin chào, Mỹ Lam</div><div class="muted">Tiếp tục phiên học gần nhất hoặc ôn lại 12 câu sắp quên hôm nay.</div></div>
+            <div class="row-start"><span class="btn btn-primary">+ Tạo học phần</span><span class="btn btn-secondary">Ôn tập hôm nay</span></div>
+          </div>
+          <div class="grid-4">
+            <div class="card"><div class="h3">📚 Thư viện</div><div class="muted" style="font-size:12px;">24 học phần</div></div>
+            <div class="card"><div class="h3">✨ Ôn tập thông minh</div><div class="muted" style="font-size:12px;">12 câu cần ôn</div></div>
+            <div class="card"><div class="h3">👥 Lớp học</div><div class="muted" style="font-size:12px;">3 lớp tham gia</div></div>
+            <div class="card"><div class="h3">⚡ Live Quiz</div><div class="muted" style="font-size:12px;">Thi đấu realtime</div></div>
+          </div>
+          <div class="row"><div class="h2">Tiếp tục gần đây</div><span style="color:var(--primary);font-weight:700;font-size:12.5px;">Xem tất cả (24) →</span></div>
+          <div class="grid-3">
+            ${setCard("Flashcard", "KANJI N3 — Tổng hợp", "3.188 chữ Hán trọng tâm JLPT N3", "3.188 thẻ")}
+            ${setCard("Quiz", "Test JLPT N3 12/2025", "Đề Vocabulary & Grammar kèm giải thích", "40 câu hỏi")}
+            ${setCard("Ngữ pháp", "Shinkanzen Master N3", "110 mẫu ngữ pháp kèm ví dụ", "110 mẫu")}
+          </div>
+        `),
+      },
+      s04: {
+        group: "core", label: "04 · Thư viện (Học phần)", eyebrow: "SCREEN 04 · LIBRARY SETS",
+        title: "Thư viện học liệu — Tab Học phần", desc: "Tách riêng Tab Học phần và Tab Thư mục; bổ sung đủ bộ lọc Ngữ pháp.",
+        render: () => appShell("/library", "lib", `
+          <div class="row"><div><div class="h1">Thư viện học liệu</div><div class="muted">Quản lý toàn bộ Flashcard, Quiz, Ngữ pháp và thư mục của bạn.</div></div><span class="btn btn-primary">+ Tạo học phần</span></div>
+          <div class="pill-tabs"><div class="pill-tab active">Học phần (24)</div><div class="pill-tab">Thư mục (4)</div></div>
+          <div class="row">
+            <div class="row-start"><span class="filter-pill active">Tất cả</span><span class="filter-pill">Flashcard</span><span class="filter-pill">Quiz</span><span class="filter-pill">Ngữ pháp</span></div>
+            <div class="input-mock" style="width:240px;height:34px;">Tìm học phần...</div>
+          </div>
+          <div class="grid-3">
+            ${setCard("Flashcard", "KANJI N3 — Tổng hợp", "Từ vựng Kanji trọng tâm JLPT N3", "3.188 thẻ")}
+            ${setCard("Quiz", "Test JLPT N3 12/2025", "Đề thi thử Vocabulary & Grammar", "40 câu hỏi")}
+            ${setCard("Ngữ pháp", "Ngữ pháp Shinkanzen N3", "110 mẫu ngữ pháp N3 chi tiết", "110 mẫu")}
+            ${setCard("Quiz", "Test JLPT N3 07/2023", "Đề đọc hiểu & ngữ pháp N3", "35 câu hỏi")}
+            ${setCard("Flashcard", "Mimikara Oboeru N3", "Từ vựng kèm audio phát âm chuẩn", "880 thẻ")}
+            ${setCard("Quiz", "Test JLPT N3 07/2017", "Đề thi chính thức kỳ 7/2017", "40 câu hỏi")}
+          </div>
+        `),
+      },
+      s05: {
+        group: "core", label: "05 · Thư viện (Thư mục)", eyebrow: "SCREEN 05 · LIBRARY FOLDERS",
+        title: "Thư viện — Tab Thư mục", desc: "Danh sách thư mục sạch sẽ, bấm vào mở chế độ xem tập trung.",
+        render: () => appShell("/folders", "lib", `
+          <div class="row"><div><div class="h1">Thư viện học liệu</div><div class="muted">Nhóm các học phần cùng chủ đề để học tập trung và tự động liên kết từ vựng.</div></div><span class="btn btn-primary">+ Tạo thư mục</span></div>
+          <div class="pill-tabs"><div class="pill-tab">Học phần (24)</div><div class="pill-tab active">Thư mục (4)</div></div>
+          <div class="grid-3">
+            ${[
+              ["N3", "Tiếng Nhật — Đề thi JLPT, Kanji & Ngữ pháp", "11 học phần"],
+              ["TOEIC 750+", "Listening Part 1-4 & Reading Part 5-7", "8 học phần"],
+              ["Giao tiếp thực tế", "Mẫu câu phản xạ & từ vựng đời sống", "5 học phần"],
+              ["IELTS Writing", "Từ vựng học thuật & cấu trúc nâng band", "4 học phần"],
+            ].map(([t,d,c]) => `
+              <div class="card stack" style="gap:10px;">
+                <div class="row"><span class="badge b-fc">📁 Thư mục</span><span class="badge b-mu">${c}</span></div>
+                <div class="h2">${t}</div>
+                <div class="muted" style="font-size:12.5px;">${d}</div>
+              </div>`).join("")}
+          </div>
+        `),
+      },
+      s06: {
+        group: "core", label: "06 · Chi tiết Thư mục N3", eyebrow: "SCREEN 06 · FOCUSED FOLDER DETAIL",
+        title: "Chi tiết Thư mục (Chế độ tập trung — Đã sửa lỗi lặp)", desc: "Ẩn hoàn toàn danh sách thẻ ngoài thư mục, gom hành động gọn trong 1 header + bộ lọc riêng.",
+        render: () => appShell("/folders/n3", "lib", `
+          <div class="muted" style="font-size:12px;">Thư viện / Tất cả thư mục / <strong style="color:var(--text);">N3</strong></div>
+          <div class="card row">
+            <div><div class="h1">📁 N3</div><div class="muted">11 học phần · Tiếng Nhật luyện thi JLPT N3</div></div>
+            <div class="row-start"><span class="btn btn-primary">+ Thêm học phần</span><span class="btn btn-secondary">Liên kết bộ học (2)</span><span class="btn btn-ghost">Sửa</span><span class="btn btn-danger">Xóa</span></div>
+          </div>
+          <div class="row">
+            <div class="row-start"><span class="filter-pill active">Tất cả (11)</span><span class="filter-pill">Flashcard (2)</span><span class="filter-pill">Quiz (8)</span><span class="filter-pill">Ngữ pháp (1)</span></div>
+            <div class="input-mock" style="width:220px;height:34px;">Tìm trong N3...</div>
+          </div>
+          <div class="grid-3">
+            ${setCard("Flashcard", "[Temp] N3", "Bộ từ vựng tạm tạo tự động khi phân tích Quiz", "42 thẻ", "Gỡ")}
+            ${setCard("Quiz", "Test JLPT N3 12/2025", "Đề Vocabulary & Grammar kỳ 12/2025", "40 câu hỏi", "Gỡ")}
+            ${setCard("Ngữ pháp", "Ngữ pháp tổng hợp N3", "Liên kết tự động khi xem giải thích Quiz", "110 mẫu", "Gỡ")}
+          </div>
+        `),
+      },
+      s07: {
+        group: "core", label: "07 · Chi tiết Học phần", eyebrow: "SCREEN 07 · STUDY DETAIL",
+        title: "Chi tiết Học phần & 4 Chế độ học", desc: "Chuyển nhanh Flashcard / Học / Kiểm tra / Ghép thẻ, sân khấu lật thẻ lớn và danh sách thuật ngữ.",
+        render: () => appShell("/study-sets/101", "lib", `
+          <div class="row">
+            <div><div class="row-start"><span class="h1">KANJI N3 — Tổng hợp</span><span class="badge b-fc">Flashcard</span></div><div class="muted">3.188 thẻ · Công khai · Tiếng Nhật → Tiếng Việt</div></div>
+            <div class="row-start"><span class="btn btn-primary">⚡ Tổ chức Live</span><span class="btn btn-secondary">Chuyển sang Quiz</span><span class="btn btn-ghost">Chỉnh sửa</span></div>
+          </div>
+          <div class="grid-4">
+            <div class="card" style="background:var(--primary);color:#fff;border-color:var(--primary);"><div class="h3">🃏 Thẻ ghi nhớ</div><div style="font-size:11.5px;opacity:0.9;">Lật thẻ &amp; phát âm</div></div>
+            <div class="card"><div class="h3">🎓 Chế độ Học</div><div class="muted" style="font-size:11.5px;">Trắc nghiệm thích ứng</div></div>
+            <div class="card"><div class="h3">📝 Kiểm tra</div><div class="muted" style="font-size:11.5px;">Đề thi tổng hợp</div></div>
+            <div class="card"><div class="h3">🎯 Ghép thẻ</div><div class="muted" style="font-size:11.5px;">Thử thách tốc độ</div></div>
+          </div>
+          <div class="flip-card">
+            <span class="eyebrow">THẺ 1 / 3.188 · 🔊 PHÁT ÂM · ★</span>
+            <div style="font-size:34px;font-weight:900;">経験 (けいけん)</div>
+            <div class="muted">Nhấn Space hoặc chạm thẻ để xem nghĩa</div>
+            <div class="row-start" style="margin-top:8px;"><span class="btn btn-ghost">← Trước</span><span class="btn btn-secondary">Lật thẻ</span><span class="btn btn-primary">Tiếp theo →</span></div>
+          </div>
+        `),
+      },
+      s08: {
+        group: "core", label: "08 · Không gian Lớp học", eyebrow: "SCREEN 08 · CLASSES HUB",
+        title: "Không gian Lớp học (Classes Hub)", desc: "KPI lớp học, lọc vai trò Dạy/Học và thẻ lớp học kèm mã mời copy nhanh.",
+        render: () => appShell("/classes", "classes", `
+          <div class="row"><div><span class="eyebrow">Không gian lớp học</span><div class="h1">Lớp học</div></div><div class="row-start"><span class="btn btn-ghost">Tham gia bằng mã</span><span class="btn btn-primary">+ Tạo lớp học</span></div></div>
+          <div class="grid-4">
+            <div class="card"><div class="muted" style="font-size:11.5px;">Tổng số lớp</div><div class="h1">4 lớp</div></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Đang giảng dạy</div><div class="h1">2 lớp</div></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Tổng học viên</div><div class="h1">68</div></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Học phần đã giao</div><div class="h1">19 bộ</div></div>
+          </div>
+          <div class="grid-3">
+            ${[
+              ["JL", "Luyện thi JLPT N3 — K12", "Chủ lớp", "28 thành viên · 9 bộ", "N3K12A", "#4255ff"],
+              ["TO", "TOEIC 750+ Intensive", "Giáo viên", "22 thành viên · 6 bộ", "TC750B", "#7c3aed"],
+              ["GT", "Tiếng Nhật Giao Tiếp", "Học viên", "18 thành viên · 4 bộ", "GTJP26", "#059669"],
+            ].map(([i,t,r,s,c,bg]) => `
+              <div class="card" style="padding:0;overflow:hidden;">
+                <div style="background:${bg};color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="background:rgba(255,255,255,0.2);padding:8px 11px;border-radius:10px;">${i}</strong>
+                  <span style="background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;">${r}</span>
+                </div>
+                <div style="padding:16px;" class="stack">
+                  <div class="h3">${t}</div>
+                  <div class="muted" style="font-size:12px;">${s}</div>
+                  <div class="row" style="border-top:1px solid var(--border);padding-top:10px;"><span class="badge b-mu">Mã: ${c}</span><strong style="color:var(--primary);font-size:12px;">Vào lớp →</strong></div>
+                </div>
+              </div>`).join("")}
+          </div>
+        `),
+      },
+
+      // NEW MISSING SCREENS 09-16
+      s09: {
+        group: "more", isNew: true, label: "09 · Ôn tập thông minh", eyebrow: "SCREEN 09 · SMART REVIEW CENTER",
+        title: "Trung tâm Ôn tập thông minh", desc: "Tự động gom câu Quiz từng sai + thẻ Spaced Repetition đến hạn → biến thành bộ Flashcard/Quiz ôn lại chỉ bằng 1 click.",
+        render: () => appShell("/review", "review", `
+          <div class="row">
+            <div><span class="eyebrow">Ôn tập thông minh</span><div class="h1">Trung tâm ôn tập cá nhân</div></div>
+            <div class="row-start"><span class="btn btn-primary">⚡ Tạo Flashcard ôn câu sai</span><span class="btn btn-secondary">Thi lại 18 câu Quiz sai</span></div>
+          </div>
+          <div class="grid-3">
+            <div class="card" style="border-color:var(--rose);"><span class="badge b-rs">Câu Quiz từng sai</span><div class="h1" style="margin-top:8px;">18 câu</div><div class="muted" style="font-size:12px;">Chuyển thành Flashcard hoặc làm lại</div></div>
+            <div class="card"><span class="badge b-fc">Thẻ đến hạn hôm nay</span><div class="h1" style="margin-top:8px;">34 thẻ</div><div class="muted" style="font-size:12px;">Theo lịch Spaced Repetition</div></div>
+            <div class="card"><span class="badge b-am">Từ vựng hay nhầm</span><div class="h1" style="margin-top:8px;">12 từ</div><div class="muted" style="font-size:12px;">Từ các phiên Học &amp; Ghép thẻ</div></div>
+          </div>
+          <div class="card stack">
+            <div class="h3">Chọn câu hỏi đưa vào phiên ôn tập</div>
+            ${[
+              ["Câu 14 · Đề JLPT N3 12/2025", "日本の生活に＿＿＿、毎日が楽しい。", "Sai 3/4 lần", "Từ vựng: 慣れる, につれて"],
+              ["Câu 22 · Đề JLPT N3 12/2025", "雨が降っている＿＿＿、出かけることにした。", "Sai 2/3 lần", "Ngữ pháp: にもかかわらず"],
+              ["Câu 08 · TOEIC Part 5", "The quarterly report must be submitted ___ Friday.", "Sai 2/2 lần", "Từ vựng: submit, quarterly"],
+            ].map(([m, q, w, l]) => `
+              <div class="row" style="padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);">
+                <div><div style="font-size:11.5px;" class="muted">☑ ${m}</div><div class="h3" style="margin:3px 0;">${q}</div><div style="font-size:11.5px;color:var(--primary);">${l}</div></div>
+                <span class="badge b-rs">${w}</span>
+              </div>`).join("")}
+          </div>
+        `),
+      },
+      s10: {
+        group: "more", isNew: true, label: "10 · Exam / Quiz Player", eyebrow: "SCREEN 10 · PROTECTED EXAM PLAYER",
+        title: "Trình làm bài Quiz & Đề thi (JLPT / TOEIC + Tra từ tự động)", desc: "Đồng hồ đếm ngược server-side, bảng nhảy câu hỏi, giải thích chi tiết kèm tab Từ vựng & Ngữ pháp liên kết từ Thư mục.",
+        render: () => `
+          <div class="device-frame">
+            <div class="device-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="url-pill">https://hquizlet.vn/study-sets/204/play</span></div>
+            <div class="app-nav">
+              <div class="row-start"><span class="btn btn-ghost" style="height:32px;">← Thoát</span><strong>Test JLPT Vocabulary &amp; Grammar N3 12/2025</strong></div>
+              <div class="row-start"><span class="badge b-am" style="font-size:13px;padding:6px 12px;">⏱ 42:18</span><span class="btn btn-primary" style="height:34px;">Nộp bài (14/40)</span></div>
+            </div>
+            <div style="padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;">
+              <div class="stack">
+                <div class="card stack">
+                  <div class="row"><span class="badge b-qz">Câu 14 / 40 · Ngữ pháp</span><span class="badge b-mu">🔊 Nghe lại (2/2)</span></div>
+                  <div style="font-size:18px;font-weight:800;line-height:1.5;">日本の生活に＿＿＿＿＿、毎日がとても楽しくなってきた。</div>
+                  <div class="grid-2">
+                    <div class="card" style="border-color:var(--emerald);background:var(--emerald-soft);"><strong>A. 慣れるにつれて</strong> ✓</div>
+                    <div class="card"><strong>B. 慣れたばかり</strong></div>
+                    <div class="card"><strong>C. 慣れるうちに</strong></div>
+                    <div class="card"><strong>D. 慣れたところで</strong></div>
+                  </div>
+                </div>
+                <div class="card stack" style="border-left:4px solid var(--emerald);">
+                  <div class="row-start"><span class="filter-pill active">Giải thích</span><span class="filter-pill">Từ vựng liên kết (2)</span><span class="filter-pill">Ngữ pháp (1)</span></div>
+                  <div style="font-size:13px;"><strong>「〜につれて」</strong> diễn tả sự thay đổi kéo theo: <em>"Càng quen với cuộc sống ở Nhật, mỗi ngày càng trở nên vui hơn."</em></div>
+                  <div class="row-start"><span class="badge b-fc">+ 慣れる (なれる) · Quen với</span><span class="badge b-gr">Ngữ pháp: 〜につれて</span></div>
+                </div>
+              </div>
+              <div class="card stack">
+                <div class="h3">Danh sách câu hỏi</div>
+                <div class="progress-bar"><div class="progress-fill" style="width:35%;"></div></div>
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+                  ${Array.from({length:20}, (_,i) => `<div style="height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;${i===13?'background:var(--primary);color:#fff;':i<13?'background:var(--emerald-soft);color:var(--emerald);':'background:var(--surface-2);color:var(--muted);'}">${i+1}</div>`).join("")}
+                </div>
+                <div class="row" style="margin-top:auto;"><span class="btn btn-ghost">← Trước</span><span class="btn btn-primary">Sau →</span></div>
+              </div>
+            </div>
+          </div>`,
+      },
+      s11: {
+        group: "more", isNew: true, label: "11 · Live Quiz Arena", eyebrow: "SCREEN 11 · REALTIME LIVE QUIZ (SSE)",
+        title: "Đấu trường Live Quiz (Host Lobby + Bảng xếp hạng Realtime)", desc: "Tạo phòng với mã 6 ký tự + QR, cập nhật điểm và bảng xếp hạng tức thì qua NATS + SSE.",
+        render: () => appShell("/live-quiz", "live", `
+          <div class="card row" style="background:linear-gradient(135deg,#1e1b4b,#4255ff);color:#fff;border:0;padding:24px;">
+            <div>
+              <span style="font-size:11px;font-weight:800;letter-spacing:0.12em;opacity:0.8;">PHÒNG LIVE ĐANG MỞ · SSE CONNECTED ●</span>
+              <div style="font-size:28px;font-weight:900;margin:4px 0;">Mã tham gia: <span style="letter-spacing:0.14em;background:rgba(255,255,255,0.18);padding:4px 14px;border-radius:10px;">HQ8492</span></div>
+              <div style="opacity:0.85;">Bộ học: KANJI N3 — Tổng hợp · 15 câu · 20 giây/câu</div>
+            </div>
+            <div class="row-start"><span class="btn" style="background:#fff;color:#4255ff;">▶ Bắt đầu ngay (24 người)</span></div>
+          </div>
+          <div class="grid-2">
+            <div class="card stack">
+              <div class="row"><div class="h2">Người chơi đã vào phòng (24)</div><span class="badge b-gr">Sẵn sàng</span></div>
+              <div class="row-start" style="gap:8px;">
+                ${["Minh Anh","Gia Huy","Mỹ Lam","Tuấn Kiệt","Khánh Linh","Bảo Ngọc","Quốc Bảo","Thảo Vy","Đức Anh","Hoài Nam"].map(n => `<span class="badge b-mu" style="padding:6px 12px;font-size:12px;">👤 ${n}</span>`).join("")}
+              </div>
+            </div>
+            <div class="card stack">
+              <div class="h2">🏆 Bảng xếp hạng trực tiếp (Top 3)</div>
+              ${[
+                ["🥇 1. Minh Anh", "14/15 đúng · 1.8s TB", "13.420 điểm"],
+                ["🥈 2. Gia Huy", "13/15 đúng · 2.1s TB", "12.180 điểm"],
+                ["🥉 3. Mỹ Lam", "13/15 đúng · 2.4s TB", "11.890 điểm"],
+              ].map(([p,st,sc]) => `<div class="row" style="padding:10px 12px;border-radius:10px;background:var(--surface-2);"><div><strong>${p}</strong><div class="muted" style="font-size:11.5px;">${st}</div></div><span class="badge b-am">${sc}</span></div>`).join("")}
+            </div>
+          </div>
+        `),
+      },
+      s12: {
+        group: "more", isNew: true, label: "12 · Tạo & Import Học phần", eyebrow: "SCREEN 12 · CREATE & EXCEL IMPORT",
+        title: "Chọn loại Học phần & Trình soạn thảo + Import Excel", desc: "Hỗ trợ tạo 3 loại (Flashcard, Quiz, Ngữ pháp) và nhập hàng loạt hàng nghìn thẻ từ file .xlsx.",
+        render: () => appShell("/create", "lib", `
+          <div class="row"><div><div class="h1">Tạo bộ học mới</div><div class="muted">Chọn loại nội dung phù hợp hoặc nhập nhanh từ file Excel mẫu.</div></div><span class="btn btn-secondary">📥 Import từ Excel (.xlsx)</span></div>
+          <div class="grid-3">
+            <div class="card stack" style="border:2px solid var(--primary);"><span class="badge b-fc" style="width:fit-content;">Phổ biến</span><div class="h2">🃏 Thẻ học (Flashcard)</div><div class="muted" style="font-size:12.5px;">Thuật ngữ, định nghĩa, ví dụ, từ đồng nghĩa, hình ảnh &amp; TTS phát âm.</div><span class="btn btn-primary" style="margin-top:auto;">Tạo Flashcard</span></div>
+            <div class="card stack"><span class="badge b-qz" style="width:fit-content;">Luyện thi</span><div class="h2">📝 Bộ câu hỏi Quiz</div><div class="muted" style="font-size:12.5px;">Trắc nghiệm, Đúng/Sai, Tự luận, Đoạn văn đọc hiểu &amp; Audio nghe.</div><span class="btn btn-secondary" style="margin-top:auto;">Tạo Quiz</span></div>
+            <div class="card stack"><span class="badge b-gr" style="width:fit-content;">Chuyên sâu</span><div class="h2">📖 Bộ Ngữ pháp</div><div class="muted" style="font-size:12.5px;">Mẫu câu, ý nghĩa, cách dùng, ví dụ minh họa &amp; tự động liên kết với Quiz.</div><span class="btn btn-ghost" style="margin-top:auto;">Tạo Ngữ pháp</span></div>
+          </div>
+          <div class="card stack">
+            <div class="row"><div class="h3">Xem nhanh trình soạn thẻ (Inline Editor)</div><span class="badge b-mu">Tự động lưu nháp</span></div>
+            <div class="grid-2">
+              <div class="input-mock">Thuật ngữ: 経験 (けいけん)</div>
+              <div class="input-mock">Định nghĩa: Kinh nghiệm</div>
+            </div>
+          </div>
+        `),
+      },
+      s13: {
+        group: "more", isNew: true, label: "13 · Chi tiết Lớp học (LMS)", eyebrow: "SCREEN 13 · CLASSROOM LMS",
+        title: "Chi tiết Lớp học — Modules, Bài tập, Bảng điểm & Mục tiêu XP", desc: "Không gian học tập đầy đủ cho giáo viên & học viên: lộ trình theo tuần, nộp bài tập, video bài giảng và bảng xếp hạng tuần.",
+        render: () => appShell("/classes/12", "classes", `
+          <div class="card row" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;border:0;">
+            <div><span style="font-size:11px;font-weight:800;opacity:0.85;">MÃ MỜI: N3K12A · 28 THÀNH VIÊN</span><div class="h1" style="color:#fff;">Luyện thi JLPT N3 — Khóa K12</div></div>
+            <div class="row-start"><span class="btn" style="background:#fff;color:#059669;">⚡ Mở Live Quiz</span><span class="btn" style="background:rgba(255,255,255,0.2);color:#fff;">📊 Dashboard lớp</span></div>
+          </div>
+          <div class="pill-tabs"><div class="pill-tab">Bảng tin</div><div class="pill-tab active">Modules lộ trình</div><div class="pill-tab">Học phần (9)</div><div class="pill-tab">Bài tập (4)</div><div class="pill-tab">Video</div><div class="pill-tab">Bảng điểm</div></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;">
+            <div class="card stack">
+              <div class="row"><div class="h2">Module 1: Tuần 1 — Nền tảng Kanji &amp; Ngữ pháp</div><span class="badge b-gr">Đã hoàn thành 2/3</span></div>
+              <div class="row" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;"><span>✅ <strong>[Flashcard]</strong> 300 Kanji N3 Tuần 1</span><span class="badge b-fc">95%</span></div>
+              <div class="row" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;"><span>✅ <strong>[Video]</strong> Bài giảng phân biệt 〜につれて / 〜にしたがって</span><span class="badge b-mu">18:40</span></div>
+              <div class="row" style="padding:10px 12px;border:1px solid var(--amber);border-radius:10px;background:var(--amber-soft);"><span>⏳ <strong>[Bài tập]</strong> Dịch 10 câu ngữ pháp bài 1</span><span class="badge b-am">Hạn: Thứ 6</span></div>
+            </div>
+            <div class="card stack">
+              <div class="h3">🎯 Mục tiêu tuần này</div>
+              <div class="row"><span class="muted">Tiến độ XP</span><strong>450 / 500 XP</strong></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:90%;"></div></div>
+              <div class="h3" style="margin-top:8px;">🏆 Top chăm chỉ tuần</div>
+              <div class="muted" style="font-size:12.5px;">1. Minh Anh — 620 XP<br/>2. Gia Huy — 540 XP<br/>3. Mỹ Lam — 450 XP</div>
+            </div>
+          </div>
+        `),
+      },
+      s14: {
+        group: "more", isNew: true, label: "14 · Truyện Manga & Video", eyebrow: "SCREEN 14 · IMMERSION RESOURCES",
+        title: "Học qua Truyện Manga (OCR Mokuro) & Video Phụ đề", desc: "Chạm trực tiếp vào khung thoại tiếng Nhật trong truyện hoặc dòng phụ đề video để tra từ và lưu ngay vào bộ Flashcard.",
+        render: () => appShell("/manga", "manga", `
+          <div class="row"><div><div class="h1">Kho Truyện &amp; Video học tập</div><div class="muted">Chạm vào bất kỳ từ nào trong truyện hoặc phụ đề để lưu nhanh về bộ từ vựng.</div></div><span class="btn btn-primary">+ Tải tập truyện / Video</span></div>
+          <div class="grid-2">
+            <div class="card stack">
+              <div class="row"><span class="badge b-fc">📖 Manga OCR Reader</span><span class="badge b-gr">Yotsuba&amp; Vol.01 · Trang 14/180</span></div>
+              <div style="background:var(--surface-2);border:1px dashed var(--border);border-radius:14px;padding:24px;text-align:center;">
+                <div style="display:inline-block;background:var(--surface);border:2px solid var(--primary);border-radius:12px;padding:12px 18px;font-weight:800;font-size:16px;">「今日は<span style="background:var(--amber-soft);padding:2px 4px;border-radius:4px;">特別</span>な日だね！」</div>
+                <div class="card" style="margin-top:14px;text-align:left;">
+                  <div class="row"><strong>特別 (とくべつ)</strong><span class="btn btn-primary" style="height:28px;font-size:11px;">+ Lưu vào [Temp] N3</span></div>
+                  <div class="muted" style="font-size:12px;">Đặc biệt (Tính từ -na) · Xuất hiện 14 lần trong thư viện truyện của bạn</div>
+                </div>
+              </div>
+            </div>
+            <div class="card stack">
+              <div class="row"><span class="badge b-qz">🎬 Video Phụ đề tương tác</span><span class="badge b-mu">HLS Private Stream</span></div>
+              <div style="background:#0f172a;color:#fff;border-radius:14px;padding:34px 20px;text-align:center;">
+                <div style="font-size:24px;">▶ 08:24 / 22:15</div>
+                <div style="margin-top:10px;background:rgba(0,0,0,0.65);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">試験の<strong>準備</strong>はもう終わりましたか？</div>
+              </div>
+              <div class="muted" style="font-size:12px;">• Bấm vào dòng phụ đề để tua chính xác câu nói (Shadowing loop)<br/>• Bôi đen từ bất kỳ để mở Quick Vocab Capture</div>
+            </div>
+          </div>
+        `),
+      },
+      s15: {
+        group: "more", isNew: true, label: "15 · Ví SePay & Cài đặt", eyebrow: "SCREEN 15 · WALLET & SETTINGS",
+        title: "Ví tiền VND (SePay QR) & Hồ sơ / Cài đặt cá nhân", desc: "Nạp tiền tự động qua VietQR SePay Webhook, lịch sử giao dịch minh bạch và chỉnh sửa hồ sơ cá nhân.",
+        render: () => appShell("/wallet", "wallet", `
+          <div class="grid-2">
+            <div class="card stack" style="background:linear-gradient(135deg,#1e1b4b,#4255ff);color:#fff;border:0;">
+              <span style="font-size:11px;font-weight:800;opacity:0.8;">HQUIZLET WALLET · SEPAY VIETQR</span>
+              <div class="muted" style="color:rgba(255,255,255,0.8);">Số dư khả dụng</div>
+              <div style="font-size:32px;font-weight:900;">250.000₫</div>
+              <div class="row"><span style="font-size:12px;opacity:0.85;">Tự động cộng sau 5–15 giây</span><span class="btn" style="background:#fff;color:#4255ff;">+ Nạp tiền QR</span></div>
+            </div>
+            <div class="card stack">
+              <div class="h2">Hồ sơ tài khoản</div>
+              <div class="muted" style="font-size:12.5px;">Email: <strong>nh2515901.1@gmail.com</strong> <span class="badge b-gr">✓ Đã xác thực</span></div>
+              <div class="input-mock">Tên hiển thị: Mỹ Lam Trương</div>
+              <div class="row"><span class="badge b-fc">Liên kết Google OAuth</span><span class="btn btn-primary" style="height:34px;">Lưu hồ sơ</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="h3" style="margin-bottom:10px;">Lịch sử giao dịch gần đây</div>
+            <table>
+              <thead><tr><th>Thời gian</th><th>Nội dung</th><th>Loại</th><th>Số tiền</th></tr></thead>
+              <tbody>
+                <tr><td>30/12/2026</td><td>Nạp tiền qua VietQR (Mã: HQ20261230)</td><td><span class="badge b-gr">Nạp tiền</span></td><td style="color:var(--emerald);font-weight:800;">+300.000₫</td></tr>
+                <tr><td>29/12/2026</td><td>Mở khóa bộ đề JLPT N3 VIP 2010–2025</td><td><span class="badge b-qz">Mua học phần</span></td><td style="color:var(--rose);font-weight:800;">-50.000₫</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `),
+      },
+      s16: {
+        group: "more", isNew: true, label: "16 · Quản trị (Admin)", eyebrow: "SCREEN 16 · ADMIN CONSOLE (IAM & AUDIT)",
+        title: "Bảng điều khiển Quản trị Hệ thống (Admin Console)", desc: "Giám sát tăng trưởng người dùng, phân quyền IAM RBAC, đơn nạp SePay và Nhật ký kiểm toán (Audit Log).",
+        render: () => appShell("/admin", "admin", `
+          <div class="row"><div><span class="eyebrow">HỆ THỐNG · PLATFORM ADMIN</span><div class="h1">Tổng quan quản trị</div></div><div class="pill-tabs"><div class="pill-tab active">Tổng quan</div><div class="pill-tab">Người dùng</div><div class="pill-tab">IAM Roles</div><div class="pill-tab">Thanh toán</div><div class="pill-tab">Audit Log</div></div></div>
+          <div class="grid-4">
+            <div class="card"><div class="muted" style="font-size:11.5px;">Tổng người dùng</div><div class="h1">1.284</div><span class="badge b-gr">+18% tuần này</span></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Active 7 ngày</div><div class="h1">412</div><span class="badge b-fc">32% MAU</span></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Doanh thu tháng</div><div class="h1">18,4M₫</div><span class="badge b-am">SePay Auto</span></div>
+            <div class="card"><div class="muted" style="font-size:11.5px;">Cảnh báo bảo mật</div><div class="h1">0</div><span class="badge b-gr">Rate limit OK</span></div>
+          </div>
+          <div class="card">
+            <div class="h3" style="margin-bottom:10px;">Nhật ký kiểm toán (Audit Log mới nhất)</div>
+            <table>
+              <thead><tr><th>Thời gian</th><th>Actor</th><th>Hành động</th><th>Tài nguyên</th><th>Kết quả</th></tr></thead>
+              <tbody>
+                <tr><td>19:45:12</td><td>Admin #1</td><td>iam:AssignRole</td><td>user:42 (Teacher)</td><td><span class="badge b-gr">ALLOW</span></td></tr>
+                <tr><td>19:32:04</td><td>System</td><td>auth:GoogleOAuth</td><td>user:89</td><td><span class="badge b-gr">ALLOW</span></td></tr>
+                <tr><td>19:10:55</td><td>User #51</td><td>dashboard:ViewAdmin</td><td>platform</td><td><span class="badge b-rs">DENY</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `),
+      },
+    };
+
+    let current = "tokens";
+    function renderNav() {
+      const groups = { ds: "", core: "", more: "" };
+      for (const [key, v] of Object.entries(views)) {
+        groups[v.group] += `<button class="rail-btn ${current === key ? "active" : ""}" onclick="selectView('${key}')"><span>${v.label}</span>${v.isNew ? '<span class="rail-tag">Mới</span>' : ""}</button>`;
+      }
+      document.getElementById("nav-ds").innerHTML = groups.ds;
+      document.getElementById("nav-core").innerHTML = groups.core;
+      document.getElementById("nav-more").innerHTML = groups.more;
+    }
+
+    function selectView(key) {
+      current = key;
+      const v = views[key];
+      document.getElementById("pageEyebrow").textContent = v.eyebrow;
+      document.getElementById("pageTitle").textContent = v.title;
+      document.getElementById("pageDesc").textContent = v.desc;
+      document.getElementById("stage").innerHTML = v.render();
+      renderNav();
+    }
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      document.getElementById("themeBtn").textContent = dark ? "☀️ Light" : "🌙 Dark";
+    });
+
+    selectView("tokens");
+  </script>
+</body>
+</html>

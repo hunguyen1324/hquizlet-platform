@@ -61,7 +61,8 @@ export function AppShell({ currentView, onNavigate, onCreateFolder, onSelectSet,
       <Navbar
         user={user}
         onSearch={() => onNavigate("dashboard")}
-        onCreateSet={() => onNavigate("editor")}
+        onCreateSet={() => onNavigate("create-type")}
+        onCreateFolder={onCreateFolder}
         onLogout={() => void logout()}
         onNavigate={navigate}
         navigationOpen={navigationOpen}

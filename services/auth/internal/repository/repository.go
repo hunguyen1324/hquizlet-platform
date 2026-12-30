@@ -61,9 +61,9 @@ func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (mode
 func (r *AuthRepository) GetUserByID(ctx context.Context, id int64) (model.User, error) {
 	var u model.User
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, name, email, image, role, created_at FROM users WHERE id = $1`,
+		`SELECT id, name, email, image, role, disabled, created_at FROM users WHERE id = $1`,
 		id,
-	).Scan(&u.ID, &u.Name, &u.Email, &u.Image, &u.Role, &u.CreatedAt)
+	).Scan(&u.ID, &u.Name, &u.Email, &u.Image, &u.Role, &u.Disabled, &u.CreatedAt)
 	if err != nil {
 		return model.User{}, ErrNotFound
 	}

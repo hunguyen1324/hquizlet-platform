@@ -217,9 +217,11 @@ func (f *failureTracker) reset(key string) {
 
 var (
 	// Public (unauthenticated) rules, keyed by client IP.
-	ruleAuthLogin    = Rule{Name: "auth.login.ip", Limit: 10, Window: time.Minute}
-	ruleAuthRegister = Rule{Name: "auth.register.ip", Limit: 5, Window: time.Hour}
-	ruleAuthReauth   = Rule{Name: "auth.reauth.ip", Limit: 10, Window: time.Minute}
+	ruleAuthLogin          = Rule{Name: "auth.login.ip", Limit: 10, Window: time.Minute}
+	ruleAuthRegister       = Rule{Name: "auth.register.ip", Limit: 5, Window: time.Hour}
+	ruleAuthSendCode       = Rule{Name: "auth.send_code.ip", Limit: 10, Window: time.Hour}
+	ruleAuthGoogleExchange = Rule{Name: "auth.google_exchange.ip", Limit: 20, Window: time.Minute}
+	ruleAuthReauth         = Rule{Name: "auth.reauth.ip", Limit: 10, Window: time.Minute}
 	ruleLiveJoinIP   = Rule{Name: "live.join.ip", Limit: 20, Window: time.Minute}
 	// One join request may use several room codes; this stops code enumeration.
 	ruleLiveJoinCode = Rule{Name: "live.join.code", Limit: 10, Window: time.Minute}
@@ -254,6 +256,8 @@ func exactPath(method, path string) func(string, string) bool {
 var publicRules = []publicRule{
 	{&ruleAuthLogin, exactPath(http.MethodPost, "/v1/auth/login")},
 	{&ruleAuthRegister, exactPath(http.MethodPost, "/v1/auth/register")},
+	{&ruleAuthSendCode, exactPath(http.MethodPost, "/v1/auth/register/send-code")},
+	{&ruleAuthGoogleExchange, exactPath(http.MethodPost, "/v1/auth/google/exchange")},
 	{&ruleAuthReauth, exactPath(http.MethodPost, "/v1/auth/reauth")},
 }
 

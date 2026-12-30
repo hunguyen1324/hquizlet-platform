@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { studySetApi } from "../../lib/api";
+import { authApi, studySetApi } from "../../lib/api";
 import { mediaApi, type MediaItem } from "../../lib/api/media";
 import type { StudySet, Visibility } from "../../types";
+import { useAuth } from "../auth/AuthContext";
 import {
   personalContentLabels,
   readVisibilityDefault,
@@ -84,6 +85,12 @@ function ContentPermission({ item, token }: { item: StudySet | MediaItem; token:
 }
 
 export function PersonalSettings({ userId, token }: { userId: number; token: string }) {
+  const { user, updateUser } = useAuth();
+  const [profileName, setProfileName] = useState(user?.name ?? "");
+  const [profileImage, setProfileImage] = useState(user?.image ?? "");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [profileError, setProfileError] = useState("");
   const [kind, setKind] = useState<PersonalContentKind>("study");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
@@ -104,9 +111,59 @@ export function PersonalSettings({ userId, token }: { userId: number; token: str
     },
   });
 
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (profileBusy) return;
+    setProfileBusy(true);
+    setProfileError("");
+    setProfileNotice("");
+    try {
+      const updated = await authApi.updateProfile(token, { name: profileName.trim(), image: profileImage.trim() });
+      updateUser(updated);
+      setProfileNotice("Đã cập nhật hồ sơ cá nhân.");
+    } catch (err) {
+      setProfileError(errorText(err));
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
   return (
     <div className="workspace-page personal-settings">
       <header><h1>Cài đặt cá nhân</h1></header>
+      <section className="personal-permission-panel">
+        <h2>Hồ sơ tài khoản</h2>
+        <p>Email đăng nhập: <strong>{user?.email || "—"}</strong></p>
+        <form className="stack" style={{ maxWidth: 480 }} onSubmit={saveProfile}>
+          <label>
+            Tên hiển thị
+            <input
+              value={profileName}
+              onChange={(e) => { setProfileName(e.target.value); setProfileNotice(""); }}
+              placeholder="Tên của bạn"
+              required
+              disabled={profileBusy}
+            />
+          </label>
+          <label>
+            Ảnh đại diện (URL)
+            <input
+              type="url"
+              value={profileImage}
+              onChange={(e) => { setProfileImage(e.target.value); setProfileNotice(""); }}
+              placeholder="https://..."
+              disabled={profileBusy}
+            />
+          </label>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button type="submit" className="primary-button" disabled={profileBusy || !profileName.trim()}>
+              {profileBusy ? "Đang lưu…" : "Lưu hồ sơ"}
+            </button>
+            {profileNotice && <span role="status">{profileNotice}</span>}
+            {profileError && <span role="alert" style={{ color: "#dc2626" }}>{profileError}</span>}
+          </div>
+        </form>
+      </section>
       <section className="personal-permission-panel">
         <h2>Phân quyền mặc định</h2>
         <p>Áp dụng khi tạo nội dung mới trên trình duyệt này.</p>

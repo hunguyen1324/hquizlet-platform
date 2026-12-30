@@ -1,0 +1,114 @@
+{
+  "core": {
+    "spacing": {
+      "xs": { "$value": "4px", "$type": "spacing" },
+      "sm": { "$value": "8px", "$type": "spacing" },
+      "md": { "$value": "12px", "$type": "spacing" },
+      "lg": { "$value": "16px", "$type": "spacing" },
+      "xl": { "$value": "20px", "$type": "spacing" },
+      "2xl": { "$value": "24px", "$type": "spacing" },
+      "3xl": { "$value": "32px", "$type": "spacing" }
+    },
+    "radius": {
+      "sm": { "$value": "8px", "$type": "borderRadius" },
+      "md": { "$value": "10px", "$type": "borderRadius" },
+      "lg": { "$value": "12px", "$type": "borderRadius" },
+      "xl": { "$value": "16px", "$type": "borderRadius" },
+      "2xl": { "$value": "20px", "$type": "borderRadius" },
+      "full": { "$value": "999px", "$type": "borderRadius" }
+    },
+    "fontSizes": {
+      "eyebrow": { "$value": "11px", "$type": "fontSizes" },
+      "caption": { "$value": "12px", "$type": "fontSizes" },
+      "label": { "$value": "13px", "$type": "fontSizes" },
+      "body": { "$value": "14px", "$type": "fontSizes" },
+      "h3": { "$value": "16px", "$type": "fontSizes" },
+      "h2": { "$value": "20px", "$type": "fontSizes" },
+      "h1": { "$value": "28px", "$type": "fontSizes" },
+      "display": { "$value": "36px", "$type": "fontSizes" }
+    }
+  },
+  "light": {
+    "color": {
+      "bg": {
+        "canvas": { "$value": "#f7f8fc", "$type": "color" },
+        "surface": { "$value": "#ffffff", "$type": "color" },
+        "muted": { "$value": "#f0f2f8", "$type": "color" },
+        "accent": { "$value": "#eef0ff", "$type": "color" },
+        "primary": { "$value": "#4255ff", "$type": "color" },
+        "primary-hover": { "$value": "#3446e5", "$type": "color" },
+        "danger": { "$value": "#fff0f1", "$type": "color" }
+      },
+      "text": {
+        "primary": { "$value": "#25304b", "$type": "color" },
+        "secondary": { "$value": "#69748b", "$type": "color" },
+        "accent": { "$value": "#4255ff", "$type": "color" },
+        "inverse": { "$value": "#ffffff", "$type": "color" },
+        "danger": { "$value": "#ba3449", "$type": "color" }
+      },
+      "border": {
+        "default": { "$value": "#e3e7ef", "$type": "color" },
+        "focus": { "$value": "#4255ff", "$type": "color" },
+        "danger": { "$value": "#f5d7dc", "$type": "color" }
+      },
+      "type": {
+        "flashcard-bg": { "$value": "#eef0ff", "$type": "color" },
+        "flashcard-fg": { "$value": "#3446e5", "$type": "color" },
+        "quiz-bg": { "$value": "#f3e8ff", "$type": "color" },
+        "quiz-fg": { "$value": "#6d28d9", "$type": "color" },
+        "grammar-bg": { "$value": "#d1fae5", "$type": "color" },
+        "grammar-fg": { "$value": "#047857", "$type": "color" }
+      }
+    }
+  },
+  "dark": {
+    "color": {
+      "bg": {
+        "canvas": { "$value": "#111622", "$type": "color" },
+        "surface": { "$value": "#1a2130", "$type": "color" },
+        "muted": { "$value": "#242d3e", "$type": "color" },
+        "accent": { "$value": "#262d50", "$type": "color" },
+        "primary": { "$value": "#4255ff", "$type": "color" },
+        "primary-hover": { "$value": "#5868ff", "$type": "color" },
+        "danger": { "$value": "#3b1721", "$type": "color" }
+      },
+      "text": {
+        "primary": { "$value": "#e6ebf5", "$type": "color" },
+        "secondary": { "$value": "#a5b0c4", "$type": "color" },
+        "accent": { "$value": "#bdc5ff", "$type": "color" },
+        "inverse": { "$value": "#ffffff", "$type": "color" },
+        "danger": { "$value": "#fda4af", "$type": "color" }
+      },
+      "border": {
+        "default": { "$value": "#303b4e", "$type": "color" },
+        "focus": { "$value": "#6875d9", "$type": "color" },
+        "danger": { "$value": "#6e2534", "$type": "color" }
+      },
+      "type": {
+        "flashcard-bg": { "$value": "#262d50", "$type": "color" },
+        "flashcard-fg": { "$value": "#a5b4fc", "$type": "color" },
+        "quiz-bg": { "$value": "#2e1f47", "$type": "color" },
+        "quiz-fg": { "$value": "#c4b5fd", "$type": "color" },
+        "grammar-bg": { "$value": "#13392e", "$type": "color" },
+        "grammar-fg": { "$value": "#6ee7b7", "$type": "color" }
+      }
+    }
+  },
+  "$themes": [
+    {
+      "id": "hquizlet-light",
+      "name": "Light",
+      "group": "Theme",
+      "selectedTokenSets": { "core": "enabled", "light": "enabled", "dark": "disabled" }
+    },
+    {
+      "id": "hquizlet-dark",
+      "name": "Dark",
+      "group": "Theme",
+      "selectedTokenSets": { "core": "enabled", "light": "disabled", "dark": "enabled" }
+    }
+  ],
+  "$metadata": {
+    "tokenSetOrder": ["core", "light", "dark"]
+  }
+}

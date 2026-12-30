@@ -20,6 +20,7 @@ import (
 var (
 	ErrEmailTaken        = errors.New("email already registered")   // 409
 	ErrInvalidCredential = errors.New("invalid email or password")  // 401
+	ErrOAuthAccountOnly  = errors.New("account uses google sign-in") // 401
 	ErrInvalidSession    = errors.New("invalid or expired session") // 401
 	ErrExpiredSession    = errors.New("expired session")            // 401
 	ErrRevokedSession    = errors.New("revoked session")            // 401
@@ -31,14 +32,30 @@ var emailRE = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 
 // AuthService holds a Repository interface so it can be tested with a mock. P2-AUTH-05.
 type AuthService struct {
-	repo       Repository
-	sessionTTL time.Duration
-	overview   repository.OverviewStore
+	repo                     Repository
+	sessionTTL               time.Duration
+	overview                 repository.OverviewStore
+	mailer                   EmailSender
+	googleOAuth              GoogleOAuthClient
+	requireEmailVerification bool
 }
 
 // WithOverview wires the admin overview aggregation (GET /v1/admin/overview).
 func (s *AuthService) WithOverview(o repository.OverviewStore) *AuthService {
 	s.overview = o
+	return s
+}
+
+// WithEmailVerification enables email OTP verification for registration.
+func (s *AuthService) WithEmailVerification(mailer EmailSender, required bool) *AuthService {
+	s.mailer = mailer
+	s.requireEmailVerification = required
+	return s
+}
+
+// WithGoogleOAuth enables Google OAuth2 sign-in.
+func (s *AuthService) WithGoogleOAuth(client GoogleOAuthClient) *AuthService {
+	s.googleOAuth = client
 	return s
 }
 
@@ -62,17 +79,36 @@ func (s *AuthService) Register(ctx context.Context, input model.RegisterInput) (
 		return model.SessionResponse{}, err
 	}
 
+	var verificationCodeID int64
+	if s.requireEmailVerification {
+		id, err := s.verifyRegistrationCode(ctx, input.Email, input.VerificationCode)
+		if err != nil {
+			return model.SessionResponse{}, err
+		}
+		verificationCodeID = id
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return model.SessionResponse{}, err
 	}
 
-	created, err := s.repo.CreateUser(ctx, input.Name, input.Email, string(hash))
+	var created model.User
+	if flowStore, ok := s.repo.(AuthFlowStore); ok && s.requireEmailVerification {
+		created, err = flowStore.CreateUserWithImage(ctx, input.Name, input.Email, string(hash), "", true)
+	} else {
+		created, err = s.repo.CreateUser(ctx, input.Name, input.Email, string(hash))
+	}
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") || errors.Is(err, repository.ErrEmailTaken) {
 			return model.SessionResponse{}, ErrEmailTaken
 		}
 		return model.SessionResponse{}, err
+	}
+	if verificationCodeID > 0 {
+		if flowStore, ok := s.repo.(AuthFlowStore); ok {
+			_ = flowStore.ConsumeVerificationCode(ctx, verificationCodeID)
+		}
 	}
 	roleKey := platformRoleForRegistration(input.AccountType)
 	if err := s.repo.CreatePlatformAssignment(ctx, created.ID, roleKey, created.ID); err != nil {
@@ -90,6 +126,9 @@ func (s *AuthService) Login(ctx context.Context, input model.LoginInput) (model.
 	u, hash, err := s.repo.GetUserByEmail(ctx, input.Email)
 	if err != nil {
 		return model.SessionResponse{}, ErrInvalidCredential
+	}
+	if strings.TrimSpace(hash) == "" {
+		return model.SessionResponse{}, ErrOAuthAccountOnly
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(input.Password)); err != nil {
 		return model.SessionResponse{}, ErrInvalidCredential

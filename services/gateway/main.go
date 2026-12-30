@@ -44,6 +44,9 @@ var internalSigningKey = env("INTERNAL_SIGNING_KEY", "")
 // MaxIdleConnsPerHost=2, which causes TCP churn when serving parallel manga
 // spreads, prefetches, and concurrent users.
 var upstreamClient = &http.Client{
+	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
 	Transport: &http.Transport{
 		DialContext: (&net.Dialer{
 			Timeout:   10 * time.Second,
@@ -480,7 +483,16 @@ func sseProxy(authTarget, serviceTarget string) http.HandlerFunc {
 		// Replace any client-supplied forwarding chain with the resolved client IP.
 		req.Header.Set("X-Forwarded-For", clientIPFromRequest(r))
 		req.Header.Del("X-Real-IP")
-		req.Header.Set("X-Forwarded-Host", r.Host)
+		if r.Header.Get("X-Forwarded-Host") == "" {
+			req.Header.Set("X-Forwarded-Host", r.Host)
+		}
+		if r.Header.Get("X-Forwarded-Proto") == "" {
+			if r.TLS != nil {
+				req.Header.Set("X-Forwarded-Proto", "https")
+			} else {
+				req.Header.Set("X-Forwarded-Proto", "http")
+			}
+		}
 
 		// Don't use default client timeout for SSE
 		client := &http.Client{Timeout: 0}
@@ -659,7 +671,16 @@ func reverseProxy(target string) http.HandlerFunc {
 		// Replace any client-supplied forwarding chain with the resolved client IP.
 		req.Header.Set("X-Forwarded-For", clientIPFromRequest(r))
 		req.Header.Del("X-Real-IP")
-		req.Header.Set("X-Forwarded-Host", r.Host)
+		if r.Header.Get("X-Forwarded-Host") == "" {
+			req.Header.Set("X-Forwarded-Host", r.Host)
+		}
+		if r.Header.Get("X-Forwarded-Proto") == "" {
+			if r.TLS != nil {
+				req.Header.Set("X-Forwarded-Proto", "https")
+			} else {
+				req.Header.Set("X-Forwarded-Proto", "http")
+			}
+		}
 		resp, err := upstreamClient.Do(req)
 		if err != nil {
 			writeGatewayError(w, r, http.StatusBadGateway, "UPSTREAM_UNAVAILABLE", "upstream unavailable")
