@@ -25,6 +25,8 @@ test("proxy preserves upload and auth, overwrites secret and rewrites redirects"
       assert.equal(options.method, "POST");
       assert.equal(options.headers.get("Authorization"), "Bearer test");
       assert.equal(options.headers.get("X-Origin-Proxy-Secret"), "trusted");
+      assert.equal(options.headers.get("X-Forwarded-Host"), "app.workers.dev");
+      assert.equal(options.headers.get("X-Forwarded-Proto"), "https");
       assert.equal(await new Response(options.body).text(), "upload");
       return new Response(null, { status: 302, headers: { Location: "/login" } });
     };

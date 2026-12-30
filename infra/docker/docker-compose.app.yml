@@ -69,6 +69,19 @@ services:
       DATABASE_URL: "postgres://${POSTGRES_USER:-hquizlet}:${POSTGRES_PASSWORD}@${DATA_HOST}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-hquizlet}?sslmode=disable"
       SESSION_TTL:  "${SESSION_TTL:-1h}"
       JWT_SECRET:   "${JWT_SECRET:?JWT_SECRET is required}"
+      GOOGLE_CLIENT_ID:           "${GOOGLE_CLIENT_ID:-${AUTH_GOOGLE_ID:-}}"
+      GOOGLE_CLIENT_SECRET:       "${GOOGLE_CLIENT_SECRET:-${AUTH_GOOGLE_SECRET:-}}"
+      GOOGLE_REDIRECT_URI:        "${GOOGLE_REDIRECT_URI:-}"
+      FRONTEND_URL:               "${FRONTEND_URL:-http://localhost:5173}"
+      ALLOWED_FRONTEND_ORIGINS:   "${ALLOWED_FRONTEND_ORIGINS:-}"
+      RESEND_API_KEY:             "${RESEND_API_KEY:-}"
+      AUTH_EMAIL_FROM:            "${AUTH_EMAIL_FROM:-${ALERT_FROM_EMAIL:-}}"
+      SMTP_HOST:                  "${SMTP_HOST:-}"
+      SMTP_PORT:                  "${SMTP_PORT:-587}"
+      SMTP_USER:                  "${SMTP_USER:-}"
+      SMTP_PASS:                  "${SMTP_PASS:-}"
+      REQUIRE_EMAIL_VERIFICATION: "${REQUIRE_EMAIL_VERIFICATION:-true}"
+      AUTH_DEV_LOG_OTP:           "${AUTH_DEV_LOG_OTP:-false}"
     expose: ["8081"]
     restart: on-failure
     healthcheck:

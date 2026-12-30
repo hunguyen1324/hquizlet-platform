@@ -44,6 +44,8 @@ export default {
     const headers = new Headers(request.headers);
     headers.delete("host");
     headers.delete("x-origin-proxy-secret");
+    headers.set("X-Forwarded-Host", publicUrl.host);
+    headers.set("X-Forwarded-Proto", publicUrl.protocol.replace(/:$/, ""));
     if (env.ORIGIN_PROXY_SECRET) {
       headers.set("X-Origin-Proxy-Secret", env.ORIGIN_PROXY_SECRET);
     }

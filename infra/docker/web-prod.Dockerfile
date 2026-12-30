@@ -1,10 +1,10 @@
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm install -g pnpm && pnpm install
-COPY . .
+FROM node:22-alpine AS builder
+WORKDIR /app/apps/web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY apps/web ./
 ARG VITE_GATEWAY_URL=/api
-RUN cd apps/web && VITE_GATEWAY_URL="$VITE_GATEWAY_URL" pnpm run build
+RUN VITE_GATEWAY_URL="$VITE_GATEWAY_URL" npm run build
 
 FROM nginx:1.27-alpine
 LABEL org.opencontainers.image.source="https://github.com/hunguyen1324/hquizlet-platform"
