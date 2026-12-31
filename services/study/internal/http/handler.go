@@ -73,6 +73,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// Dashboard (Phase 2): personal study statistics & smart review queue.
 	mux.HandleFunc("GET /v1/me/study-stats", h.studyStats)
 	mux.HandleFunc("GET /v1/me/readings", h.readings)
+	mux.HandleFunc("GET /v1/me/reading-quiz", h.readingQuiz)
+	mux.HandleFunc("POST /v1/me/reading-quiz", h.readingQuiz)
 	mux.HandleFunc("GET /v1/me/review-queue", h.personalReviewQueue)
 	mux.HandleFunc("POST /v1/me/review-queue/create-set", h.createPersonalReviewSet)
 	mux.HandleFunc("GET /v1/study-sets", h.listStudySets)

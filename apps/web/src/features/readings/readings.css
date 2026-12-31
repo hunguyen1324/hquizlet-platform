@@ -224,3 +224,105 @@
     gap: 4px;
   }
 }
+.rq {
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: 20px;
+  margin: 0 0 24px;
+  display: grid;
+  gap: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.rq-heading,
+.rq fieldset label,
+.rq-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.rq-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rq-heading strong {
+  font-size: 19px;
+}
+.rq-heading span {
+  background: var(--soft);
+  color: var(--green);
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 16px;
+}
+.rq select {
+  display: block;
+  padding: 12px;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.rq .rd-tools {
+  margin: 0;
+}
+.rq fieldset {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+.rq legend {
+  font-weight: 650;
+}
+.rq input[type="radio"],
+.rq input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+  margin: 0;
+}
+.rq fieldset label {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.rq fieldset label:has(input:checked),
+.rq-feedback {
+  background: var(--soft);
+}
+.rq .rq-main {
+  background: #096456;
+  color: white;
+}
+.rq fieldset label.rq-wrong,
+.rq [role="alert"] {
+  color: #a43228;
+  background: #ffebe9;
+}
+.rq fieldset label.rq-right {
+  color: var(--green);
+  border-color: var(--green);
+}
+.rq-feedback {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.rq blockquote {
+  margin: 8px 0 0;
+}
+.rq-check {
+  font-size: 14px;
+  align-items: flex-start;
+}
+.rq-key {background:#f1f8f7;border:1px solid #cde6e1;padding:14px;border-radius:14px;color:#164b48}
+.rq-key summary {cursor:pointer;font-weight:650}
+.rq-key p {font-size:14px;line-height:1.5}
+.rq-key input[type=password] {flex:1 1 200px;min-width:0;padding:12px;border-radius:10px;border:1px solid #b8d3d0;background:white;color:#163b39}

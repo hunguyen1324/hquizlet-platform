@@ -140,10 +140,12 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	studyhttp.New(setSvc, cardSvc, folderSvc, progressSvc, quizSvc, importSvc, importJobSvc, db).WithSTT(os.Getenv("STT_API_URL"), os.Getenv("STT_API_TOKEN")).WithCache(redisCache).WithStats(statsSvc).WithAdmin(service.NewAdminService(repository.NewAdminRepository(db))).WithProtectedQuiz(
+	readerHandler := studyhttp.New(setSvc, cardSvc, folderSvc, progressSvc, quizSvc, importSvc, importJobSvc, db).WithSTT(os.Getenv("STT_API_URL"), os.Getenv("STT_API_TOKEN")).WithCache(redisCache).WithStats(statsSvc).WithAdmin(service.NewAdminService(repository.NewAdminRepository(db))).WithProtectedQuiz(
 		quizSvcProtected,
 		quizAudio,
-	).WithViewerMarkSecret(os.Getenv("WATERMARK_SECRET")).Register(mux)
+	).WithViewerMarkSecret(os.Getenv("WATERMARK_SECRET"))
+	readerHandler.Register(mux)
+	go readerHandler.RunDailyReadings(context.Background())
 
 	// All /v1 study resources require a user identity. Health remains public.
 	handler := middleware.Chain(mux,

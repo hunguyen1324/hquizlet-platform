@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -18,12 +19,13 @@ const FeedURL = "https://1minute-neta.com/feed/"
 const maxSize = 8 << 20
 
 type Article struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	URL         string    `json:"url"`
-	PublishedAt time.Time `json:"publishedAt"`
-	Categories  []string  `json:"categories"`
-	Text        string    `json:"text"`
+	Lesson      *[4]string `json:"lesson,omitempty"`
+	ID          string     `json:"id"`
+	Title       string     `json:"title"`
+	URL         string     `json:"url"`
+	PublishedAt time.Time  `json:"publishedAt"`
+	Categories  []string   `json:"categories"`
+	Text        string     `json:"text"`
 }
 type Feed struct {
 	raw      []byte
@@ -32,8 +34,22 @@ type Feed struct {
 }
 
 func Fetch(ctx context.Context) (Feed, error) {
+	if os.Getenv("NETA_VIDEO_CACHE") == "true" {
+		c, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if feed, err := fetchURL(c, "http://100.95.74.107:8941/feed/"); err == nil {
+			return feed, nil
+		}
+	}
+	return fetchURL(ctx, FeedURL)
+}
+func DownloadRSS(ctx context.Context) ([]byte, error) {
+	f, err := fetchURL(ctx, FeedURL)
+	return f.raw, err
+}
+func fetchURL(ctx context.Context, source string) (Feed, error) {
 	client := http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, FeedURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
 	if err != nil {
 		return Feed{}, err
 	}
@@ -104,7 +120,7 @@ func parse(r io.Reader) (Feed, error) {
 			continue
 		}
 		seen[id], seen[u.String()] = true, true
-		out.Articles = append(out.Articles, Article{id, title, u.String(), date.UTC(), it.Categories, body})
+		out.Articles = append(out.Articles, Article{ID: id, Title: title, URL: u.String(), PublishedAt: date.UTC(), Categories: it.Categories, Text: body})
 		out.Skipped--
 	}
 	if len(out.Articles) == 0 {

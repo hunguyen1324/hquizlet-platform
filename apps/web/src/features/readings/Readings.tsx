@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api/client";
 import { useAuth } from "../auth/AuthContext";
-import { practice } from "./practice";
+import ReadingQuiz, { useReadingProfile } from "./ReadingQuiz";
 import "./readings.css";
 
 type Article = {
+  lesson?: [string, string, string, string];
   id: string;
   title: string;
   publishedAt: string;
@@ -13,13 +14,14 @@ type Article = {
   text: string;
 };
 function lesson(a: Article) {
-  return practice[a.id.match(/[?&]p=(\d+)$/)?.[1] ?? ""];
+  return a.lesson;
 }
 function date(a: Article) {
   return new Date(a.publishedAt).toLocaleDateString("vi-VN");
 }
 export default function Readings() {
   const { user, token } = useAuth();
+  const profile = useReadingProfile();
   const [query, search] = useState("");
   const [selected, select] = useState("");
   const [size, zoom] = useState(22);
@@ -102,7 +104,12 @@ export default function Readings() {
                     <b lang="ja">{title.slice(0, 1)}</b>
                     <span>
                       <strong lang="ja">{title}</strong>
-                      <small>{pair?.[1] ?? date(a)}</small>
+                      <small>
+                        {profile.data?.ready?.includes(a.id) && a.text
+                          ? "● Có bài ôn mới · "
+                          : ""}
+                        {pair?.[1] ?? date(a)}
+                      </small>
                     </span>
                   </button>
                 );
@@ -142,9 +149,13 @@ export default function Readings() {
               <div className="rd-body">
                 {entry && !current.text && (
                   <div className="rd-vi">
-                    Tài khoản #{user?.id} chưa có quyền xem toàn văn RSS tại đây.
-                    Đây là bài luyện tập riêng.{" "}
-                    <a href={current.url} target="_blank" rel="noopener noreferrer">
+                    Tài khoản #{user?.id} chưa có quyền xem toàn văn RSS tại
+                    đây. Đây là bài luyện tập riêng.{" "}
+                    <a
+                      href={current.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       Đọc bài gốc trên 1minute-neta.com ↗
                     </a>
                   </div>
@@ -207,6 +218,14 @@ export default function Readings() {
                   {entry && !showSource ? "Chủ đề tham khảo" : "Đọc bài gốc"} ·
                   1minute-neta.com ↗
                 </a>
+                {text && (
+                  <ReadingQuiz
+                    key={current.id + String(showSource)}
+                    source={current.id}
+                    variant={showSource ? "rss" : "practice"}
+                    text={text}
+                  />
+                )}
                 <footer>
                   <button
                     disabled={index <= 0}

@@ -2,14 +2,12 @@ package http
 
 import (
 	"net/http"
-	"os"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/hunguyen1324/hquizlet-platform/packages/authz"
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/neta"
+	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/readingquiz"
 )
 
 func netaReadings() http.HandlerFunc {
@@ -51,12 +49,7 @@ func canReadNetaOriginal(p authz.Principal) bool {
 	if authz.Can(p, authz.ActionDashboardViewAdmin, authz.Resource{Type: "platform"}) {
 		return true
 	}
-	for _, id := range strings.Split(os.Getenv("NETA_PRIVATE_READER_IDS"), ",") {
-		if strings.TrimSpace(id) == strconv.FormatInt(p.UserID, 10) {
-			return true
-		}
-	}
-	return false
+	return readingquiz.PrivateReader(p.UserID)
 }
 
 func (h *Handler) readings(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +73,7 @@ func (h *Handler) readings(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, 500, "reading error")
 			return
 		}
+		a.Lesson = readingquiz.Lesson(a.ID)
 		items = append(items, a)
 	}
 	if rows.Err() != nil {

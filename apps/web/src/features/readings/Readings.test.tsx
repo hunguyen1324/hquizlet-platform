@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import Readings from "./Readings";
-import { practice } from "./practice";
+import { orderQuiz } from "./ReadingQuiz";
 
 const state = vi.hoisted(() => ({
   rows: [] as {
+    lesson?: string[];
     id: string;
     title: string;
     text: string;
@@ -19,6 +20,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: state.rows }),
 }));
 const sample = {
+  lesson: ["雪の朝", "Buổi sáng", "雪が降る。", "Tuyết rơi."],
   url: "https://1minute-neta.com/",
   title: "Sample",
   id: "https://1minute-neta.com/?p=11666",
@@ -33,8 +35,10 @@ describe("Reading library", () => {
     expect(result).toContain("Dịch nghĩa");
     expect(result).toContain("chưa có quyền xem toàn văn RSS");
     expect(result).not.toContain("Bản RSS");
-    for (const [, , jp, vi] of Object.values(practice))
-      expect(jp.split("\n").length).toBe(vi.split("\n").length);
+    const q = orderQuiz("朝です。日が出た。学校へ行く。");
+    expect(q.questions).toHaveLength(3);
+    for (const item of q.questions)
+      expect(item.choices[item.answer!]).toEqual(item.evidence);
   });
   it("offers an original only when supplied by the server", () => {
     state.rows = [{ ...sample, text: "original" }];
@@ -45,7 +49,7 @@ describe("Reading library", () => {
     expect(html).not.toContain("Dịch nghĩa");
   });
   it("links new topics to the publisher", () => {
-    state.rows = [{ ...sample, id: "new" }];
+    state.rows = [{ ...sample, lesson: undefined, id: "new" }];
     expect(renderToStaticMarkup(<Readings />)).toContain("Đọc bài gốc");
   });
 });
