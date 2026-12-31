@@ -19,7 +19,14 @@ if [[ -n "${1:-}" ]]; then
   export GATEWAY_IMAGE=
 fi
 "${compose[@]}" config --quiet
-"${compose[@]}" pull nginx gateway auth study quiz class payment file
+for attempt in 1 2 3; do
+  if "${compose[@]}" pull nginx gateway auth study quiz class payment file; then break; fi
+  if (( attempt == 3 )); then
+    echo "Image pull failed for ${IMAGE_TAG:-default}; running containers unchanged" >&2
+    exit 1
+  fi
+  sleep "$((attempt * 10))"
+done
 if ! "${compose[@]}" up -d --wait --wait-timeout 180 nginx gateway auth study quiz class payment file; then
   echo "Deployment failed; Nginx startup and healthcheck diagnostics:" >&2
   "${compose[@]}" ps || true

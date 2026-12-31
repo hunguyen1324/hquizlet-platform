@@ -13,7 +13,8 @@ if ($Service -eq 'web') {
     $file = 'infra/docker/web-prod.Dockerfile'
     $argument = 'VITE_GATEWAY_URL=/api'
 }
-$flags = @('buildx','build','-f',$file,'--build-arg',$argument)
+# This fleet is amd64 only. Publish one image manifest without an attestation index.
+$flags = @('buildx','build','--platform=linux/amd64','--provenance=false','--sbom=false','-f',$file,'--build-arg',$argument)
 if ($LocalOnly) {
     docker @flags --load -t "local/hquizlet-$Service`:check" .
     if ($LASTEXITCODE -ne 0) { throw "Local build failed for $Service" }
@@ -21,9 +22,13 @@ if ($LocalOnly) {
 }
 for ($attempt = 1; $attempt -le 4; $attempt++) {
     docker @flags --push -t "${image}:$Commit" -t "${image}:latest" .
-    if ($LASTEXITCODE -eq 0) { return }
+    if ($LASTEXITCODE -eq 0) {
+        # Verify the SHA tag through the registry before allowing deploy-app.
+        docker pull --platform=linux/amd64 "${image}:$Commit"
+        if ($LASTEXITCODE -eq 0) { return }
+    }
     if ($attempt -eq 4) { throw "Failed to publish ${image}:$Commit after $attempt attempts" }
     $delay = 10 * [math]::Pow(2, $attempt - 1)
-    Write-Warning "Buildx failed for $Service (attempt $attempt). Retrying in $delay seconds."
+    Write-Warning "Publish or pull verification failed for $Service (attempt $attempt). Retrying in $delay seconds."
     Start-Sleep -Seconds $delay
 }
