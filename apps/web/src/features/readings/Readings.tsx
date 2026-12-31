@@ -24,7 +24,7 @@ export default function Readings() {
   const [selected, select] = useState("");
   const [size, zoom] = useState(22);
   const [translate, toggle] = useState(false);
-  const [original, source] = useState(false);
+  const [original, source] = useState(true);
   const {
     data = [],
     isPending,
@@ -51,7 +51,7 @@ export default function Readings() {
   const index = rows.indexOf(current);
   function open(a: Article) {
     select(a.id);
-    source(false);
+    source(true);
     toggle(false);
   }
   return (
@@ -83,23 +83,25 @@ export default function Readings() {
               value={query}
               onChange={(e) => {
                 search(e.target.value);
-                source(false);
+                source(true);
                 toggle(false);
               }}
             />
             <div className="rd-count">{rows.length} bài · Mới nhất trước</div>
             <div className="rd-items">
               {rows.map((a) => {
-                const pair = lesson(a);
+                const pair = a.text ? undefined : lesson(a);
+                const title =
+                  pair?.[0] ?? a.title.replace(/^1分間スピーチ[：:]/, "");
                 return (
                   <button
                     key={a.id}
                     aria-pressed={current.id === a.id}
                     onClick={() => open(a)}
                   >
-                    <b lang="ja">{(pair?.[0] ?? a.title).slice(0, 1)}</b>
+                    <b lang="ja">{title.slice(0, 1)}</b>
                     <span>
-                      <strong lang="ja">{pair?.[0] ?? a.title}</strong>
+                      <strong lang="ja">{title}</strong>
                       <small>{pair?.[1] ?? date(a)}</small>
                     </span>
                   </button>
@@ -135,7 +137,7 @@ export default function Readings() {
                 <h2 lang="ja">
                   {showSource ? current.title : (entry?.[0] ?? current.title)}
                 </h2>
-                {!showSource && entry && <div>{entry[1]}</div>}
+                {!showSource && entry && <div>{entry[1]} · Bài tự soạn</div>}
               </div>
               <div className="rd-body">
                 {text && (
@@ -164,8 +166,13 @@ export default function Readings() {
                         </button>
                       )}
                       {entry && current.text && (
-                        <button onClick={() => source(!showSource)}>
-                          {showSource ? "Bài luyện tập" : "Bản RSS"}
+                        <button
+                          onClick={() => {
+                            source(!showSource);
+                            toggle(false);
+                          }}
+                        >
+                          {showSource ? "Bài luyện riêng" : "Bài gốc"}
                         </button>
                       )}
                     </div>

@@ -37,7 +37,10 @@ describe("Reading library", () => {
   });
   it("offers an original only when supplied by the server", () => {
     state.rows = [{ ...sample, text: "original" }];
-    expect(renderToStaticMarkup(<Readings />)).toContain("Bản RSS");
+    const html = renderToStaticMarkup(<Readings />);
+    expect(html).toContain("original");
+    expect(html).toContain("Bài luyện riêng");
+    expect(html).not.toContain("Dịch nghĩa");
   });
   it("links new topics to the publisher", () => {
     state.rows = [{ ...sample, id: "new" }];

@@ -3,6 +3,7 @@ package http
 import (
 	"database/sql"
 	"encoding/json"
+	"github.com/hunguyen1324/hquizlet-platform/packages/authz"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"net/http/httptest"
 	"os"
@@ -59,5 +60,18 @@ func TestReadingsPostgres(t *testing.T) {
 			}
 		}
 		t.Log(role, len(rows))
+	}
+}
+
+func TestPrivateNetaReader(t *testing.T) {
+	t.Setenv("NETA_PRIVATE_READER_IDS", " 82, 9 ")
+	for id, allowed := range map[int64]bool{0: false, 8: false, 82: true, 9: true, 19: false} {
+		if canReadNetaOriginal(authz.Principal{UserID: id}) != allowed {
+			t.Errorf("unexpected access for %d", id)
+		}
+	}
+	t.Setenv("NETA_PRIVATE_READER_IDS", "")
+	if canReadNetaOriginal(authz.Principal{UserID: 9}) {
+		t.Fatal("reader should lose access")
 	}
 }

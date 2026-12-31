@@ -2,6 +2,9 @@ package http
 
 import (
 	"net/http"
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -41,15 +44,30 @@ func netaReadings() http.HandlerFunc {
 	}
 }
 
+func canReadNetaOriginal(p authz.Principal) bool {
+	if p.UserID <= 0 {
+		return false
+	}
+	if authz.Can(p, authz.ActionDashboardViewAdmin, authz.Resource{Type: "platform"}) {
+		return true
+	}
+	for _, id := range strings.Split(os.Getenv("NETA_PRIVATE_READER_IDS"), ",") {
+		if strings.TrimSpace(id) == strconv.FormatInt(p.UserID, 10) {
+			return true
+		}
+	}
+	return false
+}
+
 func (h *Handler) readings(w http.ResponseWriter, r *http.Request) {
 	p := principalFromRequest(r)
 	if p.UserID <= 0 {
 		WriteError(w, 401, "login required")
 		return
 	}
-	admin := authz.Can(p, authz.ActionDashboardViewAdmin, authz.Resource{Type: "platform"})
+	includeBody := canReadNetaOriginal(p)
 	w.Header().Set("Cache-Control", "private, no-store")
-	rows, err := h.db.QueryContext(r.Context(), `SELECT source_id,title,source_url,published_at,CASE WHEN $1 THEN body ELSE '' END FROM neta_readings ORDER BY published_at DESC,source_id LIMIT 100`, admin)
+	rows, err := h.db.QueryContext(r.Context(), `SELECT source_id,title,source_url,published_at,CASE WHEN $1 THEN body ELSE '' END FROM neta_readings ORDER BY published_at DESC,source_id LIMIT 100`, includeBody)
 	if err != nil {
 		WriteError(w, 503, "reading library unavailable")
 		return
