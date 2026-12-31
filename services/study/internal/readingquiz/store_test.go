@@ -37,14 +37,6 @@ func TestValidation(t *testing.T) {
 	if _, err := generate(context.Background(), c, "mock", "雪の朝", "", nil, nil); !errors.Is(err, ErrProvider) {
 		t.Fatal("unsupported evidence accepted")
 	}
-	if len(lessons) != 10 {
-		t.Fatal(len(lessons))
-	}
-	for id, l := range lessons {
-		if strings.Count(l[2], "\n") != strings.Count(l[3], "\n") {
-			t.Fatal(id)
-		}
-	}
 }
 func TestReadingQuizPostgres(t *testing.T) {
 	dsn := os.Getenv("READINGS_TEST_DSN")
@@ -108,6 +100,9 @@ func TestReadingQuizPostgres(t *testing.T) {
 	}
 	if _, err = s.Create(ctx, 2, "one", "rss", "part3", false); !errors.Is(err, ErrInvalid) {
 		t.Fatal(err)
+	}
+	if _, err := s.Create(ctx, 1, "one", "practice", "part3", true); !errors.Is(err, ErrInvalid) {
+		t.Fatal("practice accepted")
 	}
 	q, err := s.Create(ctx, 1, "one", "rss", "part3", true)
 	if err != nil || q.Questions[0].Answer != nil || q.Questions[0].Why != "" {

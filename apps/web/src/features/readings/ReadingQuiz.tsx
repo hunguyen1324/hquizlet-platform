@@ -68,7 +68,7 @@ export default function ReadingQuiz({
   text,
 }: {
   source: string;
-  variant: "rss" | "practice";
+  variant: "rss";
   text: string;
 }) {
   const { token } = useAuth();

@@ -28,12 +28,12 @@ const sample = {
   text: "",
 };
 describe("Reading library", () => {
-  it("matches the practice lesson and offers translation", () => {
+  it("ignores legacy lessons even without RSS text", () => {
     state.rows = [sample];
     const result = renderToStaticMarkup(<Readings />);
-    expect(result).toContain("雪の朝");
-    expect(result).toContain("Dịch nghĩa");
-    expect(result).toContain("chưa có quyền xem toàn văn RSS");
+    expect(result).not.toContain("雪の朝");
+    expect(result).not.toContain("Dịch nghĩa");
+    expect(result).not.toContain("chưa có quyền xem toàn văn RSS");
     expect(result).not.toContain("Bản RSS");
     const q = orderQuiz("朝です。日が出た。学校へ行く。");
     expect(q.questions).toHaveLength(3);
@@ -45,7 +45,7 @@ describe("Reading library", () => {
     const html = renderToStaticMarkup(<Readings />);
     expect(html).toContain("original");
     expect(html).not.toContain("chưa có quyền xem toàn văn RSS");
-    expect(html).toContain("Bài luyện riêng");
+    expect(html).not.toContain("Bài luyện riêng");
     expect(html).not.toContain("Dịch nghĩa");
   });
   it("links new topics to the publisher", () => {

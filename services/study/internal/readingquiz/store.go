@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	_ "embed"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,22 +15,6 @@ import (
 	"time"
 )
 
-//go:embed lessons.json
-var rawLessons []byte
-var lessons map[string][4]string
-
-func init() {
-	if err := json.Unmarshal(rawLessons, &lessons); err != nil {
-		panic(err)
-	}
-}
-func Lesson(id string) *[4]string {
-	l, ok := lessons[strings.TrimPrefix(id, "https://1minute-neta.com/?p=")]
-	if !ok {
-		return nil
-	}
-	return &l
-}
 func PrivateReader(id int64) bool {
 	if id <= 0 {
 		return false
@@ -178,7 +162,7 @@ func hide(q Quiz) Quiz {
 }
 func (s Service) Create(ctx context.Context, uid int64, source, variant, tag string, allowRSS bool) (Quiz, error) {
 	q := Quiz{Tag: tag}
-	if variant != "practice" && variant != "rss" || variant == "rss" && !allowRSS {
+	if variant != "rss" || !allowRSS {
 		return q, ErrInvalid
 	}
 	var target string
@@ -188,13 +172,6 @@ func (s Service) Create(ctx context.Context, uid int64, source, variant, tag str
 	}
 	if err != nil {
 		return q, err
-	}
-	if variant == "practice" {
-		l := Lesson(source)
-		if l == nil {
-			return q, ErrInvalid
-		}
-		target = l[2]
 	}
 	if len(target) > 16000 || strings.TrimSpace(target) == "" {
 		return q, ErrInvalid
@@ -223,7 +200,7 @@ func (s Service) Create(ctx context.Context, uid int64, source, variant, tag str
 		return q, err
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT left(j.item->>'stem',240) FROM reading_quizzes r CROSS JOIN LATERAL jsonb_array_elements(questions) WITH ORDINALITY j(item,idx)
- WHERE user_id=$1 AND ($2='' OR tag=$2) AND answered_at IS NOT NULL AND (answers->>((idx-1)::int)) IS DISTINCT FROM j.item->>'answer'
+ WHERE variant='rss' AND user_id=$1 AND ($2='' OR tag=$2) AND answered_at IS NOT NULL AND (answers->>((idx-1)::int)) IS DISTINCT FROM j.item->>'answer'
  ORDER BY answered_at DESC LIMIT 3`, uid, tag)
 	if err != nil {
 		return q, err
@@ -268,7 +245,7 @@ func (s Service) Grade(ctx context.Context, uid, id int64, answers []int, allowR
 	a, _ := json.Marshal(answers)
 	var body, stored []byte
 	err := s.DB.QueryRowContext(ctx, `UPDATE reading_quizzes SET answers=coalesce(answers,$3::jsonb),answered_at=coalesce(answered_at,now())
- WHERE id=$1 AND user_id=$2 AND (variant='practice' OR $4) RETURNING id,tag,questions,answers`, id, uid, a, allowRSS).Scan(&q.ID, &q.Tag, &body, &stored)
+ WHERE id=$1 AND user_id=$2 AND variant='rss' AND $4 RETURNING id,tag,questions,answers`, id, uid, a, allowRSS).Scan(&q.ID, &q.Tag, &body, &stored)
 	if errors.Is(err, sql.ErrNoRows) {
 		return q, ErrInvalid
 	}

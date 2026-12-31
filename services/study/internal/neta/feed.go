@@ -19,13 +19,12 @@ const FeedURL = "https://1minute-neta.com/feed/"
 const maxSize = 8 << 20
 
 type Article struct {
-	Lesson      *[4]string `json:"lesson,omitempty"`
-	ID          string     `json:"id"`
-	Title       string     `json:"title"`
-	URL         string     `json:"url"`
-	PublishedAt time.Time  `json:"publishedAt"`
-	Categories  []string   `json:"categories"`
-	Text        string     `json:"text"`
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	URL         string    `json:"url"`
+	PublishedAt time.Time `json:"publishedAt"`
+	Categories  []string  `json:"categories"`
+	Text        string    `json:"text"`
 }
 type Feed struct {
 	raw      []byte

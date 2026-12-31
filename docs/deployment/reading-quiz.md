@@ -15,7 +15,7 @@ docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --no-dep
 ## Kiểm tra
 
 - Mở quiz tự tạo. Gắn tag cho câu hỏi dạng đoạn văn, ví dụ N3 hoặc suy-luận. Các câu con dùng tag của đoạn. Chỉ quiz của chủ tài khoản và không bị ẩn mới được lấy làm ví dụ.
-- Mở /readings và chọn bài gốc hoặc bài luyện riêng. Chọn tag, xem số lần sai trong 90 ngày, kiểm tra quyền sử dụng nội dung trước khi đồng ý. Chỉ dùng những đoạn được phép xử lý qua dịch vụ bên ngoài.
+- Mở /readings và chọn bài gốc từ RSS. Chọn tag, xem số lần sai trong 90 ngày, kiểm tra quyền sử dụng nội dung trước khi đồng ý. Chỉ dùng những đoạn được phép xử lý qua dịch vụ bên ngoài.
 - Lệnh tạo gửi bài đọc đang chọn, tag, tối đa ba trích đoạn và câu hỏi mẫu, số lần sai, dạng câu và tối đa ba câu AI từng làm sai. Không gửi ID tài khoản, email đăng nhập hay đáp án của quiz mẫu. Văn bản tự nhập có thể chứa thông tin riêng tư. Không nhập thông tin nhạy cảm.
 - Mỗi bộ gồm ba câu trắc nghiệm. Chỉ sau khi nộp mới nhận đáp án, giải thích và trích dẫn. Bộ đã tạo được dùng lại cho cùng người dùng, bài, phiên bản nội dung và tag. Lần nộp đầu tiên được lưu. Kiểm tra dẫn chứng tự động không bảo đảm đáp án luôn đúng.
 - Bật lịch riêng cho RSS khi tài khoản nằm trong NETA_PRIVATE_READER_IDS và có quyền xử lý nội dung. Lịch chạy từ 07:00 giờ Việt Nam, quét 15 phút một lần và chọn bài mới nhất chưa tạo với tag đã đăng ký. Bài tạo tự động được đánh dấu trong danh sách. Không có bài phù hợp thì bỏ qua. Nếu thất bại có thể tạo thủ công. Muốn đổi tag tự động, tắt lịch rồi bật lại.

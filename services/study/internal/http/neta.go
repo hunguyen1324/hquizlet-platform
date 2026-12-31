@@ -73,7 +73,7 @@ func (h *Handler) readings(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, 500, "reading error")
 			return
 		}
-		a.Lesson = readingquiz.Lesson(a.ID)
+
 		items = append(items, a)
 	}
 	if rows.Err() != nil {
