@@ -140,6 +140,15 @@ export default function Readings() {
                 {!showSource && entry && <div>{entry[1]} · Bài tự soạn</div>}
               </div>
               <div className="rd-body">
+                {entry && !current.text && (
+                  <div className="rd-vi">
+                    Tài khoản #{user?.id} chưa có quyền xem toàn văn RSS tại đây.
+                    Đây là bài luyện tập riêng.{" "}
+                    <a href={current.url} target="_blank" rel="noopener noreferrer">
+                      Đọc bài gốc trên 1minute-neta.com ↗
+                    </a>
+                  </div>
+                )}
                 {text && (
                   <>
                     <div className="rd-tools">

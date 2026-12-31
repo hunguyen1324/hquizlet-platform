@@ -1,10 +1,11 @@
 [Unit]
-Description=HQuizlet Whisper STT Worker
+Description=HQuizlet STT Worker
 After=network-online.target
 Wants=network-online.target
 [Service]
 User=hqstt
 Group=hqstt
+Environment=STT_ENGINE=tinyasr
 EnvironmentFile=/etc/hquizlet-stt/service.env
 Environment=OPENBLAS_NUM_THREADS=1
 Environment=OMP_NUM_THREADS=1

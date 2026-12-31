@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 /stt
 /stt.exe
+/tinyasr/dist/
+/tinyasr/windows/

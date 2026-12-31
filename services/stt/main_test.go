@@ -138,3 +138,29 @@ func TestWorkerBusyAndAuthentication(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+func TestRecognizerArgs(t *testing.T) {
+	a := &app{}
+	if !strings.Contains(strings.Join(a.recognizerArgs("tmp", "in.wav", "vi"), " "), "ggml-base-q5_1.bin") {
+		t.Fatal("legacy model unavailable")
+	}
+	a.tinyASR = t.TempDir()
+	if checkTinyASR(a.tinyASR) == nil {
+		t.Fatal("empty model directory accepted")
+	}
+	for _, lang := range []string{"auto", "ja", "vi", "en"} {
+		args := a.recognizerArgs("tmp", "in.pcm", lang)
+		if len(args) != 9 || args[4] != filepath.Join(a.tinyASR, "hq-tinyasr") || args[6] != lang || args[7] != "in.pcm" || args[8] != filepath.Join("tmp", "result.srt") {
+			t.Fatal(args)
+		}
+	}
+}
+
+func TestTinyASRHealth(t *testing.T) {
+	a := fixture(t)
+	a.tinyASR = "/opt/hquizlet-stt/tinyasr"
+	w := httptest.NewRecorder()
+	a.worker().ServeHTTP(w, request(a, "GET", "/healthz", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"engine":"tinyasr"`) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}

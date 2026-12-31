@@ -1,6 +1,6 @@
-# API audio → SRT trên App và hai VPS Whisper
+# API audio → SRT trên App và hai VPS
 
-App chạy coordinator `http://127.0.0.1:8091`. Hai worker HTTPS dùng `base Q5_1` và OpenBLAS:
+App chạy coordinator `http://127.0.0.1:8091`. Hai worker HTTPS ban đầu dùng Whisper `base Q5_1` và OpenBLAS. Xem [chuyển worker sang TinyASR](../../services/stt/tinyasr/README.md) để cài engine mới và kiểm tra engine thực tế trên từng máy.
 
 | Worker | Endpoint |
 | --- | --- |

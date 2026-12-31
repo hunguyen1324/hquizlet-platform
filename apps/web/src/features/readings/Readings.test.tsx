@@ -31,6 +31,7 @@ describe("Reading library", () => {
     const result = renderToStaticMarkup(<Readings />);
     expect(result).toContain("雪の朝");
     expect(result).toContain("Dịch nghĩa");
+    expect(result).toContain("chưa có quyền xem toàn văn RSS");
     expect(result).not.toContain("Bản RSS");
     for (const [, , jp, vi] of Object.values(practice))
       expect(jp.split("\n").length).toBe(vi.split("\n").length);
@@ -39,6 +40,7 @@ describe("Reading library", () => {
     state.rows = [{ ...sample, text: "original" }];
     const html = renderToStaticMarkup(<Readings />);
     expect(html).toContain("original");
+    expect(html).not.toContain("chưa có quyền xem toàn văn RSS");
     expect(html).toContain("Bài luyện riêng");
     expect(html).not.toContain("Dịch nghĩa");
   });

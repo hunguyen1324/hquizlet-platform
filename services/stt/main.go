@@ -1,4 +1,4 @@
-// STT provides a durable App-side queue and single-job HTTPS Whisper workers.
+// STT provides a durable App-side queue and single-job HTTPS speech workers.
 package main
 
 import (
@@ -48,6 +48,7 @@ type job struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 type app struct {
+	tinyASR                  string
 	root, token, workerToken string
 	mu                       sync.Mutex
 	jobs                     map[string]job
@@ -396,7 +397,11 @@ func (b *boundedLog) Write(p []byte) (int, error) {
 func (a *app) worker() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		respond(w, 200, map[string]any{"status": "ok", "busy": len(a.busy) > 0})
+		engine := "whisper"
+		if a.tinyASR != "" {
+			engine = "tinyasr"
+		}
+		respond(w, 200, map[string]any{"status": "ok", "busy": len(a.busy) > 0, "engine": engine})
 	})
 	mux.HandleFunc("POST /internal/transcribe", func(w http.ResponseWriter, r *http.Request) {
 		lang, ok := language(r)
@@ -434,7 +439,11 @@ func (a *app) worker() http.Handler {
 		}
 		// Only local audio demuxers are allowed: playlists cannot fetch network URLs.
 		wav := filepath.Join(dir, "input.wav")
-		convert := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", formats, "-threads", "1", "-i", audio, "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav)
+		format := "wav"
+		if a.tinyASR != "" {
+			format, wav = "s16le", filepath.Join(dir, "input.pcm")
+		}
+		convert := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", formats, "-threads", "1", "-i", audio, "-vn", "-t", "1200", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", "-f", format, wav)
 		configureProcess(convert)
 		if err = convert.Run(); err != nil {
 			fail(w, 422, "audio conversion failed")
@@ -442,7 +451,7 @@ func (a *app) worker() http.Handler {
 		}
 		// Keep every temporary file inside dir, including on timeout/process kill.
 		// flock shares the same lock as the manual transcribe command.
-		cmd := exec.CommandContext(ctx, "flock", "-n", "-E", "75", "/opt/whisper/transcribe.lock", "/opt/whisper/whisper.cpp/build/bin/whisper-cli", "-m", "/opt/whisper/models/ggml-base-q5_1.bin", "-f", wav, "-l", lang, "-t", "1", "-otxt", "-osrt", "-of", filepath.Join(dir, "result"))
+		cmd := exec.CommandContext(ctx, "flock", a.recognizerArgs(dir, wav, lang)...)
 		configureProcess(cmd)
 		output := &boundedLog{}
 		cmd.Stdout = output
@@ -546,6 +555,18 @@ func main() {
 		handler = a.coordinator()
 		listen = env("STT_LISTEN", "127.0.0.1:8091")
 	} else if role == "worker" {
+		switch env("STT_ENGINE", "whisper") {
+		case "tinyasr":
+			a.tinyASR = env("STT_TINYASR_DIR", "/opt/hquizlet-stt/tinyasr")
+			if err := checkTinyASR(a.tinyASR); err != nil {
+				log.Fatal(err)
+			}
+			log.Print("STT engine: TinyASR")
+		case "whisper":
+			log.Print("STT engine: whisper.cpp base Q5_1")
+		default:
+			log.Fatal("STT_ENGINE must be tinyasr or whisper")
+		}
 		handler = a.worker()
 	} else {
 		log.Fatal("invalid role")
