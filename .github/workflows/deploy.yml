@@ -60,9 +60,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Login GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          if ($LASTEXITCODE -ne 0) { throw "GHCR login failed" }
+          . ./.github/workflows/ghcr-login.ps1
+          Invoke-GhcrLogin { $env:GHCR_TOKEN | docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin }
 
       - name: Build & push ${{ matrix.service }}
         run: |
@@ -74,9 +76,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Login GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          if ($LASTEXITCODE -ne 0) { throw "GHCR login failed" }
+          . ./.github/workflows/ghcr-login.ps1
+          Invoke-GhcrLogin { $env:GHCR_TOKEN | docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin }
       - name: Build & push web
         run: |
           ./.github/workflows/publish-image.ps1 -Service web -Owner ${{ github.repository_owner }} -Commit ${{ github.sha }}
@@ -125,8 +129,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Deployment command failed" }
           $target = "${{ secrets.APP_SERVER_USER }}@${{ secrets.APP_SERVER_HOST }}"
           $port   = "${{ secrets.APP_SERVER_PORT }}"
-          $env:GHCR_TOKEN | ssh -i $keyPath -p $port -o StrictHostKeyChecking=accept-new $target "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
-          if ($LASTEXITCODE -ne 0) { throw "Server GHCR login failed" }
+          . ./.github/workflows/ghcr-login.ps1
+          Invoke-GhcrLogin {
+            $env:GHCR_TOKEN | ssh -i $keyPath -p $port -o StrictHostKeyChecking=accept-new $target "docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin"
+          }
           ssh -i $keyPath -p $port -o StrictHostKeyChecking=accept-new $target "cd /opt/hquizlet && test -f .env && mkdir -p deploy-backups/${{ github.sha }} && cp infra/docker/docker-compose.app.yml infra/nginx/nginx.conf deploy-backups/${{ github.sha }}/"
           if ($LASTEXITCODE -ne 0) { throw "Deployment command failed" }
           scp -i $keyPath -P $port -o StrictHostKeyChecking=accept-new setup-nat-mini.sh "${target}:/opt/hquizlet/setup-nat-mini.sh"
