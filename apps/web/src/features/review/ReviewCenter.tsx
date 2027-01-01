@@ -77,27 +77,33 @@ export function ReviewCenter({ onOpenSet, onNavigate }: Props) {
 
   return (
     <div className="rc-page workspace-page">
-      <header className="workspace-heading">
-        <div>
-          <p className="eyebrow">ÔN TẬP THÔNG MINH</p>
-          <h1>Trung tâm ôn tập cá nhân</h1>
-          <p className="workspace-description">
+      <section className="rc-hero-banner" aria-label="Phiên ôn tập đề xuất">
+        <div className="rc-hero-copy">
+          <span className="rc-hero-eyebrow">ÔN TẬP THÔNG MINH · SPACED REPETITION</span>
+          <h1>
+            {queueQuery.isLoading
+              ? "Đang chuẩn bị danh sách ôn tập…"
+              : totalToReview > 0
+                ? `${totalToReview} mục đến hạn ôn tập hôm nay`
+                : "Trung tâm ôn tập cá nhân"}
+          </h1>
+          <p>
             Tự động tổng hợp thẻ đến hạn, từ hay nhầm và các câu Quiz bạn từng trả lời sai để ôn lại bằng Flashcard hoặc kiểm tra lại ngay.
           </p>
         </div>
-        <div className="workspace-heading-actions">
+        <div className="rc-hero-actions">
           <button
             type="button"
-            className="primary-button"
+            className="rc-hero-btn-white"
             disabled={createMutation.isPending || totalToReview === 0}
             onClick={buildFlashcardReview}
           >
-            {createMutation.isPending ? "Đang tạo bộ ôn…" : "⚡ Tạo Flashcard ôn câu sai"}
+            {createMutation.isPending ? "Đang tạo bộ ôn…" : "Ôn ngay bằng Flashcard"}
           </button>
           {missedQuestions.length > 0 && (
             <button
               type="button"
-              className="secondary-button"
+              className="rc-hero-btn-soft"
               disabled={createMutation.isPending}
               onClick={buildQuizRetest}
             >
@@ -105,7 +111,7 @@ export function ReviewCenter({ onOpenSet, onNavigate }: Props) {
             </button>
           )}
         </div>
-      </header>
+      </section>
 
       <section className="rc-summary-grid" aria-label="Tổng quan ôn tập">
         <button type="button" className={`rc-stat-card${tab === "missed" ? " rc-stat-card--active" : ""}`} onClick={() => setTab("missed")}>

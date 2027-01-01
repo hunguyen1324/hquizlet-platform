@@ -1,27 +1,27 @@
 /* Class workspace: scoped to avoid changing forms elsewhere in the app. */
 .group-detail-page {
-  --class-ink: var(--foreground, #202747);
-  --class-muted: var(--muted-foreground, #697386);
-  --class-line: var(--border, #e3e7f1);
-  --class-card: var(--card, #fff);
-  max-width: 1180px;
-  padding: 16px 8px 64px;
+  --class-ink: var(--foreground, #17254b);
+  --class-muted: var(--muted-foreground, #546481);
+  --class-line: var(--border, #dfe5f1);
+  --class-card: var(--card, #ffffff);
+  max-width: 1220px;
+  padding: 8px 0 64px;
   color: var(--class-ink);
 }
-.group-detail-page .group-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; border: 0; background: transparent; color: var(--class-muted); padding: 8px 0; font-size: 13px; }
+.group-detail-page .group-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; border: 0; background: transparent; color: var(--class-muted); padding: 8px 0; font-size: 13.5px; font-weight: 700; }
 .group-detail-page .group-detail-hero {
   position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 22px;
-  padding: 32px;
+  padding: 28px 32px;
   border: 1px solid var(--class-line);
   border-radius: 22px;
-  background: linear-gradient(115deg, var(--accent, #f0f2ff), var(--class-card) 75%);
-  box-shadow: 0 8px 28px rgba(42, 53, 105, .04);
+  background: var(--class-card);
+  box-shadow: var(--ui-shadow);
 }
-.group-detail-page .group-avatar-large { width: 80px; height: 80px; border: 4px solid var(--class-card); border-radius: 24px; background: linear-gradient(145deg, #7466ff, #4255ff); color: white; font-size: 28px; box-shadow: 0 8px 20px #4255ff24; }
+.group-detail-page .group-avatar-large { width: 76px; height: 76px; border: 0; border-radius: 20px; background: linear-gradient(135deg, #3654de, #6833bd); color: white; font-family: var(--font-display); font-size: 26px; font-weight: 800; box-shadow: 0 8px 20px rgba(54, 84, 222, 0.24); }
 .group-detail-page .group-detail-copy { flex: 1 1 240px; }
 .group-detail-page .group-detail-copy .group-eyebrow { font-size: 10px !important; letter-spacing: .14em; }
 .group-detail-page .group-detail-copy h1 { margin: 4px 0 6px; font-size: clamp(26px, 3vw, 36px); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
@@ -42,12 +42,12 @@
 .group-detail-page button:disabled { opacity: .55; cursor: not-allowed; }
 .group-detail-page :is(button, input, select):focus-visible { outline: 3px solid #a6aeff; outline-offset: 3px; }
 .group-detail-page .group-code { cursor: copy; padding: 5px 10px; }
-.group-detail-page .class-tabs { display: flex; align-items: center; gap: 12px; overflow-x: auto; margin: 26px 0 0; padding: 0 4px; border: 0; border-bottom: 1px solid var(--class-line); background: transparent; }
-.group-detail-page .class-tabs button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 0 0 auto; padding: 15px 18px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--class-muted); font-size: 14px; font-weight: 650; }
-.group-detail-page .class-tabs button:hover { color: #4255ff; background: var(--accent); border-radius: 10px 10px 0 0; }
-.group-detail-page .class-tabs button.active { color: #4255ff; border-bottom-color: #4255ff; }
+.group-detail-page .class-tabs { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: 22px 0 0; padding: 8px; border: 1px solid var(--class-line); border-radius: 16px; background: var(--class-card); }
+.group-detail-page .class-tabs button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 0 0 auto; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 11px; background: transparent; color: var(--class-muted); font-size: 14px; font-weight: 700; }
+.group-detail-page .class-tabs button:hover { color: var(--primary, #3654de); background: var(--accent, #e9eeff); }
+.group-detail-page .class-tabs button.active { color: var(--primary, #3654de); background: var(--accent, #e9eeff); }
 .group-detail-page .class-tab-count { min-width: 23px; padding: 2px 7px; border-radius: 6px; background: var(--muted); color: var(--class-muted); font-size: 11px; }
-.group-detail-page .class-tabs .active .class-tab-count { background: var(--accent); color: #4255ff; }
+.group-detail-page .class-tabs .active .class-tab-count { background: #ffffff; color: var(--primary, #3654de); }
 .group-detail-page .tab-content { padding: 28px 0; border: 0; border-radius: 0; background: transparent; }
 .group-detail-page .class-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .group-detail-page h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.4; font-weight: 800; letter-spacing: -.025em; }

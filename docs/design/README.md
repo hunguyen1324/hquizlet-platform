@@ -37,18 +37,20 @@ Thay vì bị giới hạn 3 trang / 1 mode của gói Figma Starter, mở thẳ
 ### 3. Penpot Self-Hosted (`infra/penpot/` & `docs/design/penpot/`)
 Penpot đã được cài đặt sẵn bằng Docker ngay trên máy ở cổng **`9010`** (tránh trùng cổng `9001` của MinIO trong HQuizlet):
 - **Địa chỉ truy cập:** `http://localhost:9010`
-- **Link mở thẳng Workspace HQuizlet:** `http://localhost:9010/#/workspace?team-id=9974c212-19f7-8047-8009-2d18c391e30c&file-id=9974c212-19f7-8047-8009-2d1a9f03b552&page-id=9974c212-19f7-8047-8009-2d1a9f03b553`
+- **Link mở thẳng Workspace v2 Soft UI (CodePen YzyaRPN Redesign — Khuyến nghị):** `http://localhost:9010/#/workspace?team-id=9974c212-19f7-8047-8009-2d18c391e30c&file-id=c66179ad-bb09-80e3-8009-2e8b63a86850&page-id=c66179ad-bb09-80e3-8009-2e8b63a88329`
+- **Link Workspace v1 (bản đối chiếu cũ):** `http://localhost:9010/#/workspace?team-id=9974c212-19f7-8047-8009-2d18c391e30c&file-id=9974c212-19f7-8047-8009-2d1a9f03b552&page-id=9974c212-19f7-8047-8009-2d1a9f03b553`
 - **Tài khoản local (chỉ dùng thiết kế offline trên localhost):**
   - Email: `admin@hquizlet.local`
   - Mật khẩu: `HQuizlet2026!`
-- **Nội dung đã đẩy native vào file `HQuizlet — Design System & 16 Screens` (Shared Library):**
-  - **Assets Library:** 20 Colors (`Brand`, `Surface`, `Text`, `Border`, `ContentType`, `Semantic`) + 9 Typographies (`Inter`).
-  - **5 Trang (18 bảng, 1.347 layer chỉnh sửa trực tiếp):**
-    1. `🎨 00 · Foundations & Components` (`00 · Foundations & Design Tokens`, `00b · UI Component Library`)
-    2. `🔐 01 · Auth & Home (01–03)`
-    3. `📚 02 · Library & Folders (04–06)`
-    4. `🎓 03 · Study, Review, Exam & Live (07, 09–12)`
-    5. `🏫 04 · Classes, Media, Wallet & Admin (08, 13–16)`
+- **Nội dung trong file `HQuizlet v2 · Soft UI (CodePen Redesign)` (Shared Library):**
+  - **Assets Library:** 24 Soft UI Colors (`#ECF0F3`, `#D1D9E6`, `#F9F9F9`, `#4B70E2`, High-Contrast Ink, Semantic & Dark Arena) + 10 Typographies (`Montserrat` + `Inter`).
+  - **6 Trang (20 bảng thiết kế, 1.998 layer có đổ bóng kép Neumorphism, hình tròn cắt khung & gradient thật):**
+    1. `🔐 01 · Auth (CodePen YzyaRPN)` — 3 trạng thái thẻ trượt Đăng nhập / Đăng ký Bước 1 / OTP 6 số
+    2. `🎨 00 · Soft UI System & IA v2.0` — Palette & Shadow Physics, Component Library, Sơ đồ tái cấu trúc tính năng Trước & Sau
+    3. `🏠 02 · Trang chủ & Ôn tập SRS` — Action-First Home + Smart Review Queue & Heatmap
+    4. `📚 03 · Thư viện, Thư mục & Tạo mới` — Thư viện gọn, Tab Thư mục, Thư mục N3 Tập trung (không lặp thẻ), Creator & Excel Import
+    5. `🎓 04 · Flashcard 3D, Thi & Live Quiz` — Focus Mode tự ẩn Sidebar (Flashcard 3D, Protected Exam Player, Live Quiz Arena Dark Glass-Neumorphism)
+    6. `🏫 05 · Lớp học, Ngữ cảnh, Ví & Admin` — Classes Hub, LMS 4 Tabs, Truyện Manga OCR & Video Song ngữ (đã gộp), Hồ sơ & Ví SePay VietQR, Admin Console IAM
 - **Bật / tắt Penpot khi cần:**
   ```bash
   # Bật Penpot
@@ -57,8 +59,8 @@ Penpot đã được cài đặt sẵn bằng Docker ngay trên máy ở cổng 
   # Tắt Penpot (giữ nguyên toàn bộ dữ liệu trong Docker volumes)
   docker compose -f infra/penpot/docker-compose.yml down
 
-  # Nạp lại (re-seed) toàn bộ Design System & 16 màn hình vào file mới
-  node tools/penpot/seed-hquizlet.mjs
+  # Nạp lại bản thiết kế v2 Soft UI (CodePen Redesign)
+  node tools/penpot/seed-v2-redesign.mjs
   ```
 - **Import W3C Design Tokens (Light / Dark theme):** Trong Penpot Workspace, mở tab **Tokens** (bên trái) → **Tools** → **Import** → chọn file `docs/design/penpot/hquizlet-tokens.json`.
 - **Bộ SVG phân lớp dự phòng:** `docs/design/penpot/svgs/` (17 file SVG có thể kéo-thả trực tiếp vào bất kỳ trang Penpot nào).

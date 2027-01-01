@@ -135,7 +135,7 @@ jobs:
           }
           ssh -i $keyPath -p $port -o StrictHostKeyChecking=accept-new $target "cd /opt/hquizlet && test -f .env && mkdir -p deploy-backups/${{ github.sha }} && cp infra/docker/docker-compose.app.yml infra/nginx/nginx.conf deploy-backups/${{ github.sha }}/"
           if ($LASTEXITCODE -ne 0) { throw "Deployment command failed" }
-          scp -i $keyPath -P $port -o StrictHostKeyChecking=accept-new setup-nat-mini.sh "${target}:/opt/hquizlet/setup-nat-mini.sh"
+          scp -i $keyPath -P $port -o StrictHostKeyChecking=accept-new setup-nat-mini.sh infra/scripts/retain-app-images.py "${target}:/opt/hquizlet/"
           if ($LASTEXITCODE -ne 0) { throw "Deployment command failed" }
           scp -i $keyPath -P $port -o StrictHostKeyChecking=accept-new infra/docker/docker-compose.app.yml "${target}:/opt/hquizlet/infra/docker/docker-compose.app.yml"
           if ($LASTEXITCODE -ne 0) { throw "Deployment command failed" }

@@ -59,16 +59,17 @@
 }
 
 .sd-title {
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
-  font-weight: 900;
-  color: #2e3856;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  color: var(--foreground, #17254b);
   letter-spacing: -0.025em;
-  line-height: 1.1;
+  line-height: 1.15;
   margin: 0 0 10px;
 }
 
 .sd-description {
-  color: #586380;
+  color: var(--muted-foreground, #546481);
   font-size: 0.95rem;
   line-height: 1.55;
   margin: 0;
@@ -85,19 +86,20 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 0;
-  border-radius: 8px;
+  min-height: 42px;
+  border: 1px solid var(--border, #dfe5f1);
+  border-radius: 12px;
   font-size: 0.875rem;
-  font-weight: 800;
-  padding: 10px 16px;
+  font-weight: 700;
+  padding: 9px 16px;
   cursor: pointer;
-  transition: background 0.14s, transform 0.1s;
+  transition: background-color 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
 }
 .sd-action-btn:hover { transform: translateY(-1px); }
-.sd-action-btn--secondary { background: #f0f2ff; color: #4255ff; }
-.sd-action-btn--secondary:hover { background: #e5e8ff; }
-.sd-action-btn--danger { background: #fee2e2; color: #991b1b; }
-.sd-action-btn--danger:hover { background: #fecaca; }
+.sd-action-btn--secondary { background: var(--card, #ffffff); color: var(--foreground, #17254b); }
+.sd-action-btn--secondary:hover { background: var(--accent, #e9eeff); border-color: var(--primary, #3654de); color: var(--primary, #3654de); }
+.sd-action-btn--danger { background: var(--rose-bg, #fbe3e8); border-color: #f5cdd6; color: var(--rose, #a62d4b); }
+.sd-action-btn--danger:hover { background: #fbd2dc; }
 
 /* ── Mode hub: one card per way to study, with the learner's own progress ── */
 .sd-mode-hub {
@@ -148,33 +150,36 @@
   width: 100%;
   min-height: 88px;
   text-align: left;
-  background: #fff;
-  border: 1px solid #d9dde8;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(46, 56, 86, 0.06);
-  padding: 14px;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, #dfe5f1);
+  border-radius: 15px;
+  box-shadow: var(--ui-shadow);
+  padding: 14px 16px;
   cursor: pointer;
-  color: #2e3856;
-  transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
+  color: var(--foreground, #17254b);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
 .sd-mode-card:hover {
-  border-color: #c5cce0;
-  box-shadow: 0 4px 12px rgba(46, 56, 86, 0.1);
+  border-color: #c5d0ff;
+  box-shadow: 0 6px 16px rgba(54, 84, 222, 0.08);
 }
 
 .sd-mode-card:hover .sd-mode-card-icon,
 .sd-mode-card--active .sd-mode-card-icon {
-  color: #4255ff;
+  color: var(--primary, #3654de);
+  background: rgba(54, 84, 222, 0.12);
 }
 
 .sd-mode-card--active {
-  border-color: #4255ff;
-  box-shadow: 0 0 0 1px #4255ff, 0 4px 12px rgba(66, 85, 255, 0.15);
+  background: var(--accent, #e5eaff);
+  border-color: #c5d0ff;
+  color: var(--primary, #3654de);
+  box-shadow: 0 0 0 1px rgba(54, 84, 222, 0.25), 0 6px 16px rgba(54, 84, 222, 0.12);
 }
 
 .sd-mode-card:focus-visible {
-  outline: 3px solid rgba(66, 85, 255, 0.45);
+  outline: 3px solid rgba(54, 84, 222, 0.45);
   outline-offset: 2px;
 }
 
@@ -183,12 +188,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #f0f2ff;
-  color: #586380;
-  transition: color 0.25s;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--muted, #eef2fa);
+  color: var(--muted-foreground, #546481);
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .sd-mode-card-body {

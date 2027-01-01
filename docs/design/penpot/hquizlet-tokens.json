@@ -1,114 +1,85 @@
 {
   "core": {
-    "spacing": {
-      "xs": { "$value": "4px", "$type": "spacing" },
-      "sm": { "$value": "8px", "$type": "spacing" },
-      "md": { "$value": "12px", "$type": "spacing" },
-      "lg": { "$value": "16px", "$type": "spacing" },
-      "xl": { "$value": "20px", "$type": "spacing" },
-      "2xl": { "$value": "24px", "$type": "spacing" },
-      "3xl": { "$value": "32px", "$type": "spacing" }
+    "color": {
+      "brand": {
+        "royal-blue": { "$value": "#4b70e2", "$type": "color" },
+        "royal-deep": { "$value": "#395bd0", "$type": "color" },
+        "royal-glow": { "$value": "#6384f0", "$type": "color" },
+        "royal-soft": { "$value": "#e4ebfd", "$type": "color" },
+        "indigo": { "$value": "#5b5ce6", "$type": "color" }
+      },
+      "neumorphism": {
+        "canvas": { "$value": "#ecf0f3", "$type": "color" },
+        "surface-soft": { "$value": "#f3f6f9", "$type": "color" },
+        "shadow-dark": { "$value": "#d1d9e6", "$type": "color" },
+        "shadow-deep": { "$value": "#c1ccdc", "$type": "color" },
+        "shadow-light": { "$value": "#f9f9f9", "$type": "color" }
+      },
+      "semantic": {
+        "emerald": { "$value": "#10b981", "$type": "color" },
+        "emerald-dark": { "$value": "#047857", "$type": "color" },
+        "emerald-bg": { "$value": "#dff7ee", "$type": "color" },
+        "violet": { "$value": "#7c3aed", "$type": "color" },
+        "violet-bg": { "$value": "#ede9fe", "$type": "color" },
+        "amber": { "$value": "#f59e0b", "$type": "color" },
+        "amber-bg": { "$value": "#fef3c7", "$type": "color" },
+        "rose": { "$value": "#e11d48", "$type": "color" },
+        "rose-bg": { "$value": "#ffe4e8", "$type": "color" }
+      }
     },
     "radius": {
-      "sm": { "$value": "8px", "$type": "borderRadius" },
-      "md": { "$value": "10px", "$type": "borderRadius" },
-      "lg": { "$value": "12px", "$type": "borderRadius" },
-      "xl": { "$value": "16px", "$type": "borderRadius" },
-      "2xl": { "$value": "20px", "$type": "borderRadius" },
-      "full": { "$value": "999px", "$type": "borderRadius" }
-    },
-    "fontSizes": {
-      "eyebrow": { "$value": "11px", "$type": "fontSizes" },
-      "caption": { "$value": "12px", "$type": "fontSizes" },
-      "label": { "$value": "13px", "$type": "fontSizes" },
-      "body": { "$value": "14px", "$type": "fontSizes" },
-      "h3": { "$value": "16px", "$type": "fontSizes" },
-      "h2": { "$value": "20px", "$type": "fontSizes" },
-      "h1": { "$value": "28px", "$type": "fontSizes" },
-      "display": { "$value": "36px", "$type": "fontSizes" }
+      "sm": { "$value": "12px", "$type": "borderRadius" },
+      "md": { "$value": "18px", "$type": "borderRadius" },
+      "lg": { "$value": "24px", "$type": "borderRadius" },
+      "pill": { "$value": "9999px", "$type": "borderRadius" }
     }
   },
   "light": {
-    "color": {
-      "bg": {
-        "canvas": { "$value": "#f7f8fc", "$type": "color" },
-        "surface": { "$value": "#ffffff", "$type": "color" },
-        "muted": { "$value": "#f0f2f8", "$type": "color" },
-        "accent": { "$value": "#eef0ff", "$type": "color" },
-        "primary": { "$value": "#4255ff", "$type": "color" },
-        "primary-hover": { "$value": "#3446e5", "$type": "color" },
-        "danger": { "$value": "#fff0f1", "$type": "color" }
-      },
-      "text": {
-        "primary": { "$value": "#25304b", "$type": "color" },
-        "secondary": { "$value": "#69748b", "$type": "color" },
-        "accent": { "$value": "#4255ff", "$type": "color" },
-        "inverse": { "$value": "#ffffff", "$type": "color" },
-        "danger": { "$value": "#ba3449", "$type": "color" }
-      },
-      "border": {
-        "default": { "$value": "#e3e7ef", "$type": "color" },
-        "focus": { "$value": "#4255ff", "$type": "color" },
-        "danger": { "$value": "#f5d7dc", "$type": "color" }
-      },
-      "type": {
-        "flashcard-bg": { "$value": "#eef0ff", "$type": "color" },
-        "flashcard-fg": { "$value": "#3446e5", "$type": "color" },
-        "quiz-bg": { "$value": "#f3e8ff", "$type": "color" },
-        "quiz-fg": { "$value": "#6d28d9", "$type": "color" },
-        "grammar-bg": { "$value": "#d1fae5", "$type": "color" },
-        "grammar-fg": { "$value": "#047857", "$type": "color" }
-      }
+    "surface": {
+      "canvas": { "$value": "{core.color.neumorphism.canvas}", "$type": "color" },
+      "card": { "$value": "{core.color.neumorphism.canvas}", "$type": "color" },
+      "elevated": { "$value": "#ffffff", "$type": "color" }
+    },
+    "text": {
+      "primary": { "$value": "#181818", "$type": "color" },
+      "secondary": { "$value": "#334155", "$type": "color" },
+      "muted": { "$value": "#64748b", "$type": "color" },
+      "hint": { "$value": "#a0a5a8", "$type": "color" }
+    },
+    "accent": {
+      "primary": { "$value": "{core.color.brand.royal-blue}", "$type": "color" },
+      "primary-tint": { "$value": "{core.color.brand.royal-soft}", "$type": "color" }
     }
   },
   "dark": {
-    "color": {
-      "bg": {
-        "canvas": { "$value": "#111622", "$type": "color" },
-        "surface": { "$value": "#1a2130", "$type": "color" },
-        "muted": { "$value": "#242d3e", "$type": "color" },
-        "accent": { "$value": "#262d50", "$type": "color" },
-        "primary": { "$value": "#4255ff", "$type": "color" },
-        "primary-hover": { "$value": "#5868ff", "$type": "color" },
-        "danger": { "$value": "#3b1721", "$type": "color" }
-      },
-      "text": {
-        "primary": { "$value": "#e6ebf5", "$type": "color" },
-        "secondary": { "$value": "#a5b0c4", "$type": "color" },
-        "accent": { "$value": "#bdc5ff", "$type": "color" },
-        "inverse": { "$value": "#ffffff", "$type": "color" },
-        "danger": { "$value": "#fda4af", "$type": "color" }
-      },
-      "border": {
-        "default": { "$value": "#303b4e", "$type": "color" },
-        "focus": { "$value": "#6875d9", "$type": "color" },
-        "danger": { "$value": "#6e2534", "$type": "color" }
-      },
-      "type": {
-        "flashcard-bg": { "$value": "#262d50", "$type": "color" },
-        "flashcard-fg": { "$value": "#a5b4fc", "$type": "color" },
-        "quiz-bg": { "$value": "#2e1f47", "$type": "color" },
-        "quiz-fg": { "$value": "#c4b5fd", "$type": "color" },
-        "grammar-bg": { "$value": "#13392e", "$type": "color" },
-        "grammar-fg": { "$value": "#6ee7b7", "$type": "color" }
-      }
+    "surface": {
+      "canvas": { "$value": "#0f1629", "$type": "color" },
+      "card": { "$value": "#172038", "$type": "color" },
+      "elevated": { "$value": "#1e2946", "$type": "color" }
+    },
+    "text": {
+      "primary": { "$value": "#f1f5f9", "$type": "color" },
+      "secondary": { "$value": "#cbd5e1", "$type": "color" },
+      "muted": { "$value": "#94a3b8", "$type": "color" },
+      "hint": { "$value": "#64748b", "$type": "color" }
+    },
+    "accent": {
+      "primary": { "$value": "{core.color.brand.royal-glow}", "$type": "color" },
+      "primary-tint": { "$value": "#1e2d5a", "$type": "color" }
     }
   },
   "$themes": [
     {
-      "id": "hquizlet-light",
-      "name": "Light",
+      "id": "soft-ui-light",
+      "name": "Soft UI Light (YzyaRPN)",
       "group": "Theme",
       "selectedTokenSets": { "core": "enabled", "light": "enabled", "dark": "disabled" }
     },
     {
-      "id": "hquizlet-dark",
-      "name": "Dark",
+      "id": "arena-dark",
+      "name": "Arena Dark",
       "group": "Theme",
       "selectedTokenSets": { "core": "enabled", "light": "disabled", "dark": "enabled" }
     }
-  ],
-  "$metadata": {
-    "tokenSetOrder": ["core", "light", "dark"]
-  }
+  ]
 }

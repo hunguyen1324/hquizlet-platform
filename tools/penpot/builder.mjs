@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 const BASE = process.env.PENPOT_URL || "http://localhost:9010";
 const RPC = `${BASE}/api/rpc/command`;
-const EMAIL = process.env.PENPOT_EMAIL || "admin@hquizlet.local";
-const PASSWORD = process.env.PENPOT_PASSWORD || "HQuizlet2026!";
+import { EMAIL, PASSWORD, checkLogin } from "./credentials.mjs";
+
 const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 
 const tmap = (obj) => {
@@ -47,6 +47,7 @@ const T = {
 };
 
 async function rpcJson(cmd, body = {}, cookie = "") {
+  checkLogin(cmd, body);
   const res = await fetch(`${RPC}/${cmd}`, {
     method: "POST",
     headers: {

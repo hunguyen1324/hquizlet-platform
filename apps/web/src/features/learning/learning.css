@@ -24,17 +24,17 @@
 }
 
 .progress-bar-track {
-  height: 4px;
-  background: #e5e7eb;
-  border-radius: 2px;
+  height: 8px;
+  background: var(--border, #dfe5f1);
+  border-radius: 999px;
   margin-top: 1.5rem;
   overflow: hidden;
 }
 .progress-bar-fill {
   height: 100%;
-  background: #4f46e5;
-  border-radius: 2px;
-  transition: width 0.3s ease;
+  background: var(--primary, #3654de);
+  border-radius: 999px;
+  transition: width 0.22s ease;
 }
 
 .keyboard-hint {
@@ -71,23 +71,23 @@
   background: #ede9fe;
 }
 
-/* Flip card */
+/* Flip card — Penpot Board 08 (Studio 2 Elevated 28px Flashcard with subtle stacked deck shadow) */
 .flip-card {
-  perspective: 1000px;
+  perspective: 1100px;
   cursor: pointer;
-  min-height: 220px;
+  min-height: 290px;
   outline: none;
-  border-radius: 12px;
+  border-radius: 26px;
 }
 .flip-card:focus-visible {
-  box-shadow: 0 0 0 3px #6366f1;
+  box-shadow: 0 0 0 3px #8c99ff;
 }
 .flip-card-inner {
   position: relative;
   width: 100%;
-  min-height: 220px;
+  min-height: 290px;
   transform-style: preserve-3d;
-  transition: transform 0.5s ease;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .flip-card.flipped .flip-card-inner {
   transform: rotateY(180deg);
@@ -98,40 +98,48 @@
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 2rem;
+  border: 1px solid var(--border, #dfe5f1);
+  border-radius: 26px;
+  padding: 2.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  background: var(--card, #ffffff);
+  box-shadow: 0 10px 28px rgba(36, 57, 118, 0.09), 0 18px 0 -10px #dfe5f6;
+}
+.dark .flip-card-front,
+.dark .flip-card-back {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), 0 18px 0 -10px #1e2946;
 }
 .flip-card-back {
   transform: rotateY(180deg);
-  background: #f5f3ff;
-  border-color: #c4b5fd;
+  background: var(--card, #ffffff);
+  border-color: #c5d0ff;
 }
 .card-side-label {
+  font-family: var(--font-display);
   font-size: 0.75rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: #9ca3af;
-  margin-bottom: 0.75rem;
+  letter-spacing: 0.09em;
+  color: var(--muted-foreground, #546481);
+  margin-bottom: 0.85rem;
 }
 .card-text {
-  font-size: clamp(1.1rem, 3vw, 1.4rem);
-  font-weight: 600;
-  color: #111827;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3.6vw, 2.2rem);
+  font-weight: 700;
+  color: var(--foreground, #17254b);
+  line-height: 1.35;
   word-break: break-word;
 }
 .flip-hint {
-  font-size: 0.75rem;
-  color: #c4b5fd;
-  margin-top: 1rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted-foreground, #546481);
+  margin-top: 1.15rem;
 }
 .starred-badge {
   font-size: 0.8rem;

@@ -1,9 +1,74 @@
-/* Student Smart Review Center */
+/* Student Smart Review Center — Penpot Board 03 (Workspace 3) */
+
+.rc-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 28px 32px;
+  border-radius: 22px;
+  background: #243e92;
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(36, 62, 146, 0.22);
+}
+
+.rc-hero-copy { max-width: 660px; }
+.rc-hero-eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #c6dbff;
+  margin-bottom: 8px;
+}
+.rc-hero-copy h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+}
+.rc-hero-copy p {
+  margin: 10px 0 0;
+  color: #dbe7ff;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.rc-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rc-hero-btn-white {
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #3654de;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rc-hero-btn-white:hover:not(:disabled) { background: #eef2ff; transform: translateY(-1px); }
+.rc-hero-btn-soft {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 13px;
+  background: #3e5cb2;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rc-hero-btn-soft:hover:not(:disabled) { background: #4b6ac2; transform: translateY(-1px); }
 
 .rc-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .rc-stat-card {
@@ -11,36 +76,42 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 20px;
-  border-radius: 16px;
-  border: 1.5px solid var(--border, #e2e6f0);
-  background: var(--card, #ffffff);
-  color: var(--foreground, #1a1f36);
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 .rc-stat-card:hover {
-  border-color: #8c9dff;
+  border-color: var(--primary);
   transform: translateY(-1px);
 }
 .rc-stat-card--active {
-  border-color: #4255ff;
-  background: var(--accent, #eef0ff);
-  box-shadow: 0 4px 14px rgba(66, 85, 255, 0.12);
+  border-color: var(--primary);
+  background: var(--accent);
+  box-shadow: 0 6px 18px rgba(54, 84, 222, 0.12);
 }
 .rc-stat-card > span {
   font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--muted-foreground, #64748b);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
 }
 .rc-stat-card > strong {
-  font-size: 1.9rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
   font-weight: 800;
   line-height: 1.1;
-  color: var(--primary, #4255ff);
+  color: var(--primary);
   font-variant-numeric: tabular-nums;
 }
+.rc-stat-card:nth-child(1) > strong { color: var(--rose); }
+.rc-stat-card:nth-child(2) > strong { color: var(--amber); }
+.rc-stat-card:nth-child(3) > strong { color: var(--violet); }
 .rc-stat-card > small {
   font-size: 0.76rem;
   color: var(--muted-foreground, #64748b);

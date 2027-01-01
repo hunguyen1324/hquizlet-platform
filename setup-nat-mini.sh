@@ -49,3 +49,6 @@ if [[ -n "${1:-}" ]]; then printf 'IMAGE_TAG=%s\n' "$1" > .image_tag.env; fi
 # Query gateway inside Docker so the public Nginx secret gate stays enforced.
 "${compose[@]}" exec -T gateway wget -T 10 -qO- http://127.0.0.1:8080/healthz/services
 echo
+if [[ "${1:-}" =~ ^[0-9a-f]{40}$ && -f retain-app-images.py ]]; then
+  python3 retain-app-images.py "$1" --apply || echo "Image cleanup incomplete" >&2
+fi
