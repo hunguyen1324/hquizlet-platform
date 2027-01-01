@@ -6,6 +6,16 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$engine = docker info --format '{{.OSType}}' 2>$null
+if ($LASTEXITCODE -ne 0 -and $env:OS -eq 'Windows_NT' -and (docker context show) -eq 'desktop-linux') {
+    Write-Host 'Waiting for Docker Desktop Linux Engine...'
+    docker desktop start --timeout 120
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop startup failed. Check Docker Desktop and WSL on the runner.' }
+    $engine = docker info --format '{{.OSType}}'
+}
+if ($LASTEXITCODE -ne 0 -or $engine -ne 'linux') {
+    throw 'Docker Linux Engine is unavailable. Check docker context show and docker info on the runner.'
+}
 $image = "ghcr.io/$($Owner.ToLowerInvariant())/hquizlet-platform-$Service"
 $file = 'infra/docker/go-service.Dockerfile'
 $argument = "SERVICE=$Service"
