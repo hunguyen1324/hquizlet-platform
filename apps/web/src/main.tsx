@@ -253,6 +253,7 @@ function RootApp() {
       onSelectSet={(set) => void handleOpenSet(set.id)}
       currentView={routeView ?? view}
       onNavigate={handleNavigate}
+      onOpenFolder={handleOpenFolder}
       onCreateFolder={() => setCreateFolderOpen(true)}
     >
       {/* Phase 2+: routes owned by react-router. */}
