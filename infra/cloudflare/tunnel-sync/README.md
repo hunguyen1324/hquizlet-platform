@@ -1,6 +1,8 @@
 # Giai đoạn 4: tự đồng bộ URL tunnel
 
-Python 3 standard library, Docker và systemd trên nat-mini. Không cần Node/Wrangler trên server. Script không restart tunnel: phát hiện phiên hiện tại, kiểm tra đủ bảy service bằng secret, cập nhật upstream và xác minh public health. Lỗi sẽ được thử lại ở lần timer tiếp theo.
+Python 3 standard library, Docker và systemd trên nat-mini. Không cần Node/Wrangler trên server. Script kiểm tra đủ bảy service bằng secret, cập nhật upstream và xác minh public health. Lỗi sẽ được thử lại ở lần timer tiếp theo.
+
+Nếu kiểm tra tunnel và API công khai đều thất bại, đồng thời log phiên hiện tại báo `Unauthorized: Tunnel not found` sau lần kết nối thành công gần nhất, script restart riêng Quick Tunnel rồi kiểm tra lại sau 10 giây. Tối đa một lần restart mỗi 10 phút (mốc `last-restart` cạnh file trạng thái). Chế độ `--dry-run` không restart.
 
 Script dùng API riêng cho một secret `UPSTREAM_ORIGIN`, không tải lại Worker code, assets hoặc thay toàn bộ bindings. Trước khi bật, đổi runtime `UPSTREAM_ORIGIN` từ Text sang **Secret** với cùng URL hiện tại trên dashboard (xóa biến Text và thêm Secret, deploy). Giữ `ORIGIN_PROXY_SECRET` là Secret. Không gửi token/secret vào chat hoặc commit.
 

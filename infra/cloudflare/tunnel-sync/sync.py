@@ -66,8 +66,29 @@ def sync(config, state_path, dry_run=False):
     if len(ids) != 1:
         raise RuntimeError("Expected exactly one running Quick Tunnel container")
     started = docker("inspect", "--format", "{{.State.StartedAt}}", ids[0]).strip()
-    origin = tunnel_origin(docker("logs", "--since", started, ids[0]))
-    healthy(origin, config["origin_proxy_secret"])
+    logs = docker("logs", "--since", started, ids[0])
+    try:
+        origin = tunnel_origin(logs)
+        healthy(origin, config["origin_proxy_secret"])
+    except Exception:
+        session = logs.rsplit("Registered tunnel connection", 1)[-1]
+        if dry_run or "Unauthorized: Tunnel not found" not in session:
+            raise
+        try:
+            healthy(config["public_origin"])
+        except Exception:
+            marker = state_path.parent / "last-restart"
+            if marker.exists() and time.time() - marker.stat().st_mtime < 600:
+                raise RuntimeError("Tunnel recovery on cooldown") from None
+            if docker("inspect", "--format", "{{.State.StartedAt}}", ids[0]).strip() != started:
+                raise RuntimeError("Tunnel session changed; retry next cycle")
+            marker.touch()
+            docker("restart", "-t", "5", ids[0])
+            print("Lost Quick Tunnel restarted; verifying new session")
+            time.sleep(10)
+            return sync(config, state_path)
+        print("Public health OK; skipping recovery")
+        return
     previous = json.loads(state_path.read_text()) if state_path.exists() else {}
     if previous.get("origin") == origin:
         try:

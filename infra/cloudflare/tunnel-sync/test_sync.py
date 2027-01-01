@@ -12,6 +12,36 @@ spec.loader.exec_module(module)
 
 
 class SyncTests(unittest.TestCase):
+    def test_lost_tunnel_dry_run_and_healthy_public_never_restart(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(module, "docker") as command, \
+                patch.object(module, "healthy", side_effect=[OSError(), OSError(), None]):
+            command.side_effect = ["container", "start", "https://old.trycloudflare.com Unauthorized: Tunnel not found"] * 2
+            state = Path(directory) / "state.json"
+            with self.assertRaises(OSError):
+                module.sync(self.config(), state, True)
+            module.sync(self.config(), state)
+            self.assertFalse(any(call.args[0] == "restart" for call in command.call_args_list))
+
+    def test_lost_tunnel_restarts_once_and_syncs_new_url(self):
+        def lost(*args):
+            if args[0] == "logs":
+                return "Unauthorized: Tunnel not found"
+            if args[0] == "restart":
+                command.side_effect = self.docker
+                return "container"
+            return self.docker(*args)
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(module, "docker", side_effect=lost) as command, \
+                patch.object(module, "healthy", side_effect=[OSError(), None, None]), \
+                patch.object(module.time, "sleep"), patch.object(module, "set_origin") as update:
+            state = Path(directory) / "state.json"
+            module.sync(self.config(), state)
+            update.assert_called_once_with(self.config(), "https://new.trycloudflare.com")
+            command.side_effect = lost
+            with patch.object(module, "healthy", side_effect=OSError()), self.assertRaisesRegex(RuntimeError, "cooldown"):
+                module.sync(self.config(), state)
+            self.assertEqual(sum(call.args[0] == "restart" for call in command.call_args_list), 1)
+
     def test_health_headers_and_service_validation(self):
         payload = json.dumps({"services": [
             {"name": name, "status": "ok"} for name in module.EXPECTED
