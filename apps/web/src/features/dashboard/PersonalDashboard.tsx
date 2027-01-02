@@ -1,4 +1,4 @@
-// PersonalDashboard — Phase 2 (UI-05/UI-06)
+// PersonalDashboard — Phase 2 (UI-05/UI-06) redesigned with Eduhive-style Bento header
 // Picks the student or teacher layout from the caller's platform roles.
 import React, { useState } from "react";
 import { DateRangePicker, type RangeDays } from "../../components/dashboard";
@@ -8,6 +8,7 @@ import { useStudyStats } from "./useStudyStats";
 import { StudentDashboard } from "./StudentDashboard";
 import { TeacherDashboard } from "./TeacherDashboard";
 import { ClassAttention } from "./ClassAttention";
+import "./student-dashboard.css";
 
 export function PersonalDashboard({
   onOpenSet,
@@ -52,25 +53,27 @@ export function PersonalDashboard({
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-1">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="pd-wrap">
+      <header className="pd-welcome-bar">
         <div>
-          <h1 className="text-xl font-semibold">Xin chào, {user?.name ?? "bạn"}</h1>
-          <p className="text-sm text-[var(--muted-foreground)]">
-            {mode === "teacher" ? "Tổng quan lớp học và học phần của bạn" : "Tiến độ học tập của bạn"}
+          <h1>Xin chào trở lại, {user?.name ?? "bạn"} 👋</h1>
+          <p>
+            {mode === "teacher"
+              ? "Tổng quan lớp học, bài giao và học phần của bạn"
+              : "Hôm nay hãy tiếp tục chinh phục thêm kiến thức mới!"}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="pd-welcome-controls">
           {showToggle && (
-            <div className="inline-flex overflow-hidden rounded-lg border border-[var(--border)] text-xs">
+            <div className="inline-flex overflow-hidden rounded-xl border border-[var(--border)] text-xs">
               {(["teacher", "student"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={mode === m}
                   onClick={() => setMode(m)}
-                  className={`px-3 py-1.5 font-medium ${
-                    mode === m ? "bg-[var(--primary,#0ea5e9)] text-white" : "bg-[var(--card)] hover:bg-[var(--muted)]"
+                  className={`px-3 py-1.5 font-semibold ${
+                    mode === m ? "bg-[var(--primary)] text-white" : "bg-[var(--card)] hover:bg-[var(--muted)]"
                   }`}
                 >
                   {m === "teacher" ? "Giáo viên" : "Học sinh"}

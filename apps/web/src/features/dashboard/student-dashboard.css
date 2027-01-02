@@ -1,0 +1,726 @@
+/* StudentDashboard — Eduhive-inspired Bento Analytics UI harmonized for HQuizlet */
+
+.pd-wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 32px;
+}
+
+/* Top Welcome Header Bar (Eduhive white rounded header strip) */
+.pd-welcome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 24px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 18px rgba(23, 37, 75, 0.04);
+}
+
+.pd-welcome-bar h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-weight: 800;
+  color: var(--foreground);
+  letter-spacing: -0.02em;
+}
+
+.pd-welcome-bar p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted-foreground);
+}
+
+.pd-welcome-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Main 12-Column Bento Grid ── */
+.sd-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.sd-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 20px rgba(23, 37, 75, 0.04);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sd-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sd-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.sd-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 1. Featured Continue Learning Card (top-left, spans 4) */
+.sd-bento-continue {
+  grid-column: span 4;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sd-featured-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--foreground);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sd-featured-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.sd-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sd-meta-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.sd-meta-dot--coral { background: #e86948; }
+.sd-meta-dot--amber { background: #f2b84b; }
+.sd-meta-dot--blue { background: #3654de; }
+
+.sd-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  margin-bottom: 7px;
+}
+
+.sd-progress-row strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-slim-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+
+.sd-slim-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #17254b, #3654de);
+  transition: width 0.25s ease;
+}
+
+.dark .sd-slim-fill {
+  background: linear-gradient(90deg, #6384f0, #a5b4fc);
+}
+
+.sd-continue-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(232, 105, 72, 0.35);
+  background: rgba(232, 105, 72, 0.05);
+  color: #d95838;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.sd-continue-pill-btn:hover {
+  background: #e86948;
+  border-color: #e86948;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.dark .sd-continue-pill-btn {
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(251, 146, 60, 0.1);
+  color: #fdba74;
+}
+.dark .sd-continue-pill-btn:hover {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+/* 2. Progress Summary Card (spans 2.5 -> 3) */
+.sd-bento-progress {
+  grid-column: span 3;
+}
+
+.sd-metric-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.sd-metric-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sd-metric-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sd-metric-ico--rose { background: #ffe4ec; color: #e11d69; }
+.sd-metric-ico--amber { background: #fef3c7; color: #d97706; }
+.sd-metric-ico--coral { background: #ffebe4; color: #e86948; }
+.dark .sd-metric-ico--rose { background: rgba(225, 29, 105, 0.2); color: #fb7185; }
+.dark .sd-metric-ico--amber { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.dark .sd-metric-ico--coral { background: rgba(232, 105, 72, 0.2); color: #fb923c; }
+
+.sd-metric-copy strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--foreground);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-metric-copy span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+}
+
+/* 3. Your Activity Streak + 28-Dot Matrix Card (spans 2 -> 2) */
+.sd-bento-activity {
+  grid-column: span 2;
+  justify-content: space-between;
+}
+
+.sd-streak-big {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.sd-streak-big strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-streak-big span {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.sd-streak-hint {
+  margin: 6px 0 14px;
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+
+.sd-dot-matrix {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: auto;
+}
+
+.sd-dot-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  margin: 0 auto;
+}
+.sd-dot-cell--l1 { background: #fde68a; }
+.sd-dot-cell--l2 { background: #f5b942; }
+.sd-dot-cell--l3 { background: #e86948; }
+
+/* 4. Right Tall Motivational Hero Card (spans 3 cols, 2 rows — matches Eduhive right card!) */
+.sd-bento-hero {
+  grid-column: span 3;
+  grid-row: span 2;
+  position: relative;
+  overflow: hidden;
+  justify-content: space-between;
+  background: linear-gradient(180deg, var(--card) 0%, #fff7f3 100%);
+}
+.dark .sd-bento-hero {
+  background: linear-gradient(180deg, var(--card) 0%, #1c2340 100%);
+}
+
+.sd-hero-heading {
+  margin: 4px 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+}
+
+.sd-hero-desc {
+  margin: 0 0 18px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.sd-hero-dark-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #181c2e;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  width: fit-content;
+  box-shadow: 0 8px 18px rgba(24, 28, 46, 0.2);
+}
+.sd-hero-dark-btn:hover {
+  background: #3654de;
+  transform: translateY(-1px);
+}
+.dark .sd-hero-dark-btn {
+  background: #4b70e2;
+}
+
+.sd-hero-art {
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* 5. Study Statistics Striped Pill Bar Chart (spans 6 cols) */
+.sd-bento-chart {
+  grid-column: span 6;
+}
+
+.sd-chart-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.sd-chart-toggle button {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sd-chart-toggle button.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 6px rgba(23, 37, 75, 0.08);
+}
+
+.sd-bar-stage {
+  position: relative;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.sd-bar-tooltip {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 5;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 24px rgba(23, 37, 75, 0.12);
+  font-size: 0.76rem;
+  pointer-events: none;
+}
+.sd-bar-tooltip strong {
+  display: block;
+  color: var(--foreground);
+  margin-bottom: 2px;
+}
+.sd-bar-tooltip span {
+  display: block;
+  color: var(--muted-foreground);
+}
+
+.sd-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.sd-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sd-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* 6. Learn Tracking Concentric Radial Rings (spans 3 cols) */
+.sd-bento-rings {
+  grid-column: span 3;
+  justify-content: space-between;
+}
+
+.sd-rings-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+}
+
+.sd-rings-float-badge {
+  position: absolute;
+  top: 14px;
+  right: 6px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px rgba(23, 37, 75, 0.1);
+  text-align: center;
+}
+.sd-rings-float-badge strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--foreground);
+  line-height: 1.1;
+}
+.sd-rings-float-badge span {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+}
+
+.sd-rings-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+/* 7. Bottom-Left Learning Progress Semi-Circle Segmented Gauge (spans 5 cols) */
+.sd-bento-gauge {
+  grid-column: span 5;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sd-gauge-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sd-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dff7ee;
+  color: #087760;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.dark .sd-delta-pill {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.sd-gauge-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.sd-gauge-svg-wrap {
+  position: relative;
+  width: 210px;
+  height: 118px;
+  flex-shrink: 0;
+}
+
+.sd-gauge-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8. Bottom-Right Active Sets & Recent Results List (spans 7 cols — Eduhive "Top Mentors" style) */
+.sd-bento-list {
+  grid-column: span 7;
+}
+
+.sd-list-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+
+.sd-list-tab {
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sd-list-tab.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 6px rgba(23, 37, 75, 0.08);
+}
+
+.sd-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sd-row-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.sd-row-item:hover {
+  background: var(--background);
+  border-color: var(--border);
+}
+
+.sd-row-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.sd-row-avatar--0 { background: #e9eeff; color: #3654de; }
+.sd-row-avatar--1 { background: #ffebe4; color: #d95838; }
+.sd-row-avatar--2 { background: #e7f6f2; color: #087760; }
+.sd-row-avatar--3 { background: #f1ecff; color: #7146bd; }
+.dark .sd-row-avatar--0 { background: #1e2d5a; color: #a5b4fc; }
+.dark .sd-row-avatar--1 { background: rgba(232, 105, 72, 0.22); color: #fdba74; }
+.dark .sd-row-avatar--2 { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.dark .sd-row-avatar--3 { background: rgba(113, 70, 189, 0.24); color: #c4b5fd; }
+
+.sd-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-row-name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.sd-row-name:hover { color: var(--primary); }
+
+.sd-row-sub {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+}
+
+.sd-row-score {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sd-row-score--good { color: var(--mint, #087760); }
+
+.sd-row-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sd-row-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+/* Loading skeleton shimmer */
+.sd-skel {
+  border-radius: 10px;
+  background: var(--muted);
+  animation: sd-pulse 1.3s ease-in-out infinite;
+}
+@keyframes sd-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1100px) {
+  .sd-bento-continue { grid-column: span 6; }
+  .sd-bento-progress { grid-column: span 3; }
+  .sd-bento-activity { grid-column: span 3; }
+  .sd-bento-hero { grid-column: span 12; grid-row: auto; flex-direction: row; align-items: center; }
+  .sd-hero-art { margin-top: 0; }
+  .sd-bento-chart { grid-column: span 7; }
+  .sd-bento-rings { grid-column: span 5; }
+  .sd-bento-gauge { grid-column: span 12; }
+  .sd-bento-list { grid-column: span 12; }
+}
+
+@media (max-width: 760px) {
+  .sd-bento { grid-template-columns: 1fr; }
+  .sd-bento > * { grid-column: span 1 !important; grid-row: auto !important; }
+  .sd-bento-hero { flex-direction: column; align-items: flex-start; }
+  .sd-bento-gauge { flex-direction: column; align-items: center; text-align: center; }
+  .sd-gauge-copy { align-items: center; }
+}
