@@ -129,6 +129,9 @@ func main() {
 	mux.HandleFunc("GET /v1/me/readings", authenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("GET /v1/me/review-queue", authenticatedProxy(authURL, studyURL))
 	mux.HandleFunc("POST /v1/me/review-queue/create-set", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("GET /v1/me/kanji-notes", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("PUT /v1/me/kanji-notes", authenticatedProxy(authURL, studyURL))
+	mux.HandleFunc("GET /v1/massif", authenticatedProxy(authURL, studyURL))
 	// Study verifies a scoped, expiring audio ticket for native media Range requests.
 	mux.HandleFunc("GET /v1/quiz-audio", reverseProxy(studyURL))
 	// Class validates a scoped video ticket and current permissions for every Range request.

@@ -39,7 +39,7 @@ export function LearningContainer({ set, mode, cards, totalCount, onExit }: Prop
 
   switch (mode) {
     case "flashcards":
-      return <FlashcardsMode cards={cards} studySetId={set.id} totalCount={totalCount} />;
+      return <FlashcardsMode cards={cards} studySetId={set.id} totalCount={totalCount} termLanguage={set.termLanguage} />;
     case "learn":
       return <LearnMode cards={cards} studySetId={set.id} />;
     case "test":

@@ -36,6 +36,11 @@ type Flashcards interface {
 	NextFlashcardPosition(ctx context.Context, studySetID int64) (int, error)
 }
 
+// FlashcardSearcher is an optional extension implemented by FlashcardRepository for full-set SQL search.
+type FlashcardSearcher interface {
+	SearchByStudySetPaged(ctx context.Context, studySetID int64, search string, page, perPage int) (items []model.Flashcard, total int, err error)
+}
+
 // Folders is the interface for folder data access.
 type Folders interface {
 	List(ctx context.Context, userID int64) ([]model.Folder, error)

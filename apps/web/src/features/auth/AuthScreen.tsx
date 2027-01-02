@@ -276,6 +276,30 @@ export function AuthScreen({ healthStatus }: Props) {
         </button>
       </div>
 
+      {/* Decorative editorial learner illustrations on wide screens (>= 1280px, 0 bytes downloaded on narrow screens) */}
+      <picture className="neu-auth-art neu-auth-art--left" aria-hidden="true">
+        <source media="(min-width: 1280px)" srcSet={`${import.meta.env.BASE_URL}illustrations/auth-learners-left.svg`} />
+        <img
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width="300"
+          height="240"
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+      <picture className="neu-auth-art neu-auth-art--right" aria-hidden="true">
+        <source media="(min-width: 1280px)" srcSet={`${import.meta.env.BASE_URL}illustrations/auth-learners-right.svg`} />
+        <img
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width="300"
+          height="240"
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+
       {/* Main 1000x600 Floating Neumorphism Card (CodePen YzyaRPN) */}
       <section className={`neu-auth-card${isRegister ? " is-register" : ""}`} aria-label="Xác thực tài khoản HQuizlet">
         {/* LEFT PANEL (600px on desktop): Sign In Form */}

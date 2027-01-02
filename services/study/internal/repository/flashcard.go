@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/hunguyen1324/hquizlet-platform/services/study/internal/model"
 )
@@ -227,6 +228,78 @@ func (r *FlashcardRepository) ListByStudySetPaged(ctx context.Context, studySetI
 		ORDER BY position ASC, id ASC
 		LIMIT $2 OFFSET $3
 	`, studySetID, perPage, offset)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+
+	items = []model.Flashcard{}
+	for rows.Next() {
+		c, scanErr := scanCard(rows)
+		if scanErr != nil {
+			err = scanErr
+			return
+		}
+		items = append(items, c)
+	}
+	err = rows.Err()
+	return
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// SearchByStudySetPaged searches ALL flashcards in a study set (term, definition,
+// example_sentence, hint_explanation, synonyms) with pagination.
+func (r *FlashcardRepository) SearchByStudySetPaged(ctx context.Context, studySetID int64, search string, page, perPage int) (items []model.Flashcard, total int, err error) {
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 {
+		perPage = 50
+	}
+	if perPage > 200 {
+		perPage = 200
+	}
+	offset := (page - 1) * perPage
+	escaped := likeEscaper.Replace(strings.TrimSpace(search))
+	pattern := "%" + escaped + "%"
+	prefix := escaped + "%"
+
+	if err = r.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM flashcards
+		WHERE study_set_id = $1
+		  AND (
+		    term ILIKE $2 ESCAPE '\'
+		    OR definition ILIKE $2 ESCAPE '\'
+		    OR COALESCE(example_sentence, '') ILIKE $2 ESCAPE '\'
+		    OR COALESCE(hint_explanation, '') ILIKE $2 ESCAPE '\'
+		    OR COALESCE(synonyms, '') ILIKE $2 ESCAPE '\'
+		  )
+	`, studySetID, pattern).Scan(&total); err != nil {
+		return
+	}
+
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT `+selectCols+`
+		FROM flashcards
+		WHERE study_set_id = $1
+		  AND (
+		    term ILIKE $2 ESCAPE '\'
+		    OR definition ILIKE $2 ESCAPE '\'
+		    OR COALESCE(example_sentence, '') ILIKE $2 ESCAPE '\'
+		    OR COALESCE(hint_explanation, '') ILIKE $2 ESCAPE '\'
+		    OR COALESCE(synonyms, '') ILIKE $2 ESCAPE '\'
+		  )
+		ORDER BY
+		  CASE
+		    WHEN LOWER(term) = LOWER($3) THEN 0
+		    WHEN term ILIKE $4 ESCAPE '\' THEN 1
+		    WHEN definition ILIKE $4 ESCAPE '\' THEN 2
+		    ELSE 3
+		  END,
+		  position ASC, id ASC
+		LIMIT $5 OFFSET $6
+	`, studySetID, pattern, strings.TrimSpace(search), prefix, perPage, offset)
 	if err != nil {
 		return
 	}

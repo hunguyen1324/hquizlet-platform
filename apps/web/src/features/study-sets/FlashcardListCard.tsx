@@ -1,32 +1,36 @@
 import React from "react";
 import type { Flashcard } from "../../types";
 import { useAuth } from "../auth/AuthContext";
+import { isJapaneseLanguage } from "../kanji/KanjiTools";
 import { MangaContextPanel } from "../vocab/MangaContextPanel";
+import { MassifExamples } from "../vocab/MassifExamples";
 
 type Props = {
   card: Flashcard;
+  termLanguage?: string;
   onToggleStar?: (card: Flashcard) => void;
   onEdit?: (card: Flashcard) => void;
   onDelete?: (card: Flashcard) => void;
 };
 
-function speakTerm(text: string) {
+function speakTerm(text: string, termLanguage?: string) {
   if (!window.speechSynthesis || !text.trim()) return;
   window.speechSynthesis.cancel();
   const utt = new SpeechSynthesisUtterance(text);
-  // Detect Japanese characters for cleaner TTS pronunciation on Kanji/Kana sets
-  utt.lang = /[\u3040-\u30ff\u4e00-\u9faf]/.test(text) ? "ja-JP" : "vi-VN";
+  utt.lang = termLanguage?.trim() || (/[\u3040-\u30ff\u4e00-\u9faf]/.test(text) ? "ja-JP" : "vi-VN");
   utt.rate = 0.92;
   window.speechSynthesis.speak(utt);
 }
 
-export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Props) {
+export function FlashcardListCard({ card, termLanguage, onToggleStar, onEdit, onDelete }: Props) {
   const { token } = useAuth();
   const [expanded, setExpanded] = React.useState(false);
   const [showManga, setShowManga] = React.useState(false);
+  const [showMassif, setShowMassif] = React.useState(false);
   const hasExtra = Boolean(
     card.imageUrl || card.exampleSentence || card.hintExplanation,
   );
+  const isJapanese = isJapaneseLanguage(termLanguage, card.term);
 
   return (
     <div className="sd-fc-row-wrap">
@@ -36,11 +40,32 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
           <div className="sd-fc-row-sep" aria-hidden />
           <div className="sd-fc-row-def">{card.definition}</div>
           <div className="sd-fc-row-actions">
+            {token && isJapanese && card.term.trim() && (
+              <button
+                type="button"
+                className={`sd-audio-btn${showMassif ? " active" : ""}`}
+                onClick={() => {
+                  setShowMassif((v) => !v);
+                  setShowManga(false);
+                }}
+                title="Câu ví dụ tiếng Nhật từ Massif"
+                aria-label={`Xem câu ví dụ Massif cho "${card.term}"`}
+                aria-expanded={showMassif}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  <path d="M8 9h8M8 13h5" />
+                </svg>
+              </button>
+            )}
             {token && card.term.trim() && (
               <button
                 type="button"
                 className={`sd-audio-btn${showManga ? " active" : ""}`}
-                onClick={() => setShowManga((v) => !v)}
+                onClick={() => {
+                  setShowManga((v) => !v);
+                  setShowMassif(false);
+                }}
                 title="Xem câu trong truyện & âm thanh video chứa từ này"
                 aria-label={`Xem câu trong truyện và video cho "${card.term}"`}
                 aria-expanded={showManga}
@@ -54,7 +79,7 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
             <button
               type="button"
               className="sd-audio-btn"
-              onClick={() => speakTerm(card.term)}
+              onClick={() => speakTerm(card.term, termLanguage)}
               title="Phát âm"
               aria-label={`Phát âm "${card.term}"`}
             >
@@ -130,6 +155,13 @@ export function FlashcardListCard({ card, onToggleStar, onEdit, onDelete }: Prop
               </div>
             )}
           </div>
+        )}
+        {showMassif && isJapanese && (
+          <MassifExamples
+            term={card.term}
+            variant="inline"
+            onClose={() => setShowMassif(false)}
+          />
         )}
         {showManga && (
           <MangaContextPanel

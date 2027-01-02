@@ -1,19 +1,23 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
+import { kanjiNoteApi } from "../../lib/api";
+import { useAuth } from "../auth/AuthContext";
 import "./kanji.css";
 
-type Component = {
+export type KanjiComponent = {
   char: string | null;
   position: string | null;
   radical: boolean;
   phonetic: boolean;
-  children: Component[];
+  children: KanjiComponent[];
 };
+
 type KanjiData = {
   strokes: string[];
   numbers: { x: number; y: number; n: string }[];
-  tree: Component;
+  tree: KanjiComponent;
 };
+
 const positions: Record<string, string> = {
   left: "trái",
   right: "phải",
@@ -24,6 +28,29 @@ const positions: Record<string, string> = {
   tare: "bao phía trên",
   kamae: "bao quanh",
 };
+
+const NOTE_STORAGE_PREFIX = "hquizlet:kanji-note:";
+
+/**
+ * Returns true ONLY when the study set language is Japanese (ja-JP / ja / jp),
+ * or when termLanguage is unset and the term contains Japanese Kana/Kanji.
+ * Explicitly non-Japanese languages (en-US, vi-VN, zh-CN, ko-KR, etc.) return false.
+ */
+export function isJapaneseLanguage(termLanguage?: string, term = ""): boolean {
+  const lang = termLanguage?.trim().toLowerCase();
+  if (lang) {
+    return (
+      lang === "ja" ||
+      lang.startsWith("ja-") ||
+      lang.startsWith("ja_") ||
+      lang === "jp" ||
+      lang.includes("japan") ||
+      lang.includes("日本語")
+    );
+  }
+  return /[\u3040-\u30ff\u4e00-\u9faf]/.test(term);
+}
+
 export function kanjiCharacters(term: string) {
   return [
     ...new Set(
@@ -32,34 +59,245 @@ export function kanjiCharacters(term: string) {
   ];
 }
 
-function ComponentTree({ node }: { node: Component }) {
-  const children = (
-    <ul>
-      {node.children.map((child, index) => (
-        <li key={index}>
-          <ComponentTree node={child} />
-        </li>
-      ))}
-    </ul>
-  );
-  const label = (
-    <>
-      <strong>{node.char}</strong>
-      {node.radical && <span> · Bộ thủ</span>}
-      {node.phonetic && <span> · Thành phần âm</span>}
-      {node.position && (
-        <small> · {positions[node.position] ?? node.position}</small>
+/**
+ * Extracts ONLY the direct top-level radicals / components of a Kanji
+ * (skipping deep sub-stroke decomposition).
+ */
+export function extractMainComponents(root: KanjiComponent, targetChar?: string): KanjiComponent[] {
+  const direct: KanjiComponent[] = [];
+
+  function collectImmediate(node: KanjiComponent) {
+    for (const child of node.children ?? []) {
+      if (child.char && child.char !== targetChar) {
+        direct.push(child);
+      } else if (!child.char && child.children?.length) {
+        collectImmediate(child);
+      }
+    }
+  }
+
+  // Unwrap wrapper root node if it represents the character itself or an empty group
+  if (!root.char || root.char === targetChar) {
+    collectImmediate(root);
+  } else {
+    direct.push(root);
+  }
+
+  // Deduplicate identical consecutive chars while preserving position/radical info
+  const seen = new Set<string>();
+  const unique: KanjiComponent[] = [];
+  for (const item of direct) {
+    const key = `${item.char ?? ""}:${item.position ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+
+  if (unique.length === 0 && root.char) {
+    return [{ ...root, children: [] }];
+  }
+  return unique;
+}
+
+function readLocalNote(char: string): string {
+  try {
+    return window.localStorage.getItem(NOTE_STORAGE_PREFIX + char) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeLocalNote(char: string, note: string) {
+  try {
+    if (note.trim()) window.localStorage.setItem(NOTE_STORAGE_PREFIX + char, note);
+    else window.localStorage.removeItem(NOTE_STORAGE_PREFIX + char);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function buildMnemonicTemplate(char: string, parts: KanjiComponent[]): string {
+  const partDesc = parts
+    .filter((p) => p.char)
+    .map((p) => {
+      const pos = p.position ? ` ở bên ${positions[p.position] ?? p.position}` : "";
+      return `bộ ${p.char} (...)${pos}`;
+    })
+    .join(" và ");
+  return [
+    `Chữ ${char} (...) mang nghĩa là ...`,
+    `Cấu tạo thành phần. Chữ ${char} được ghép từ ${partDesc || `chính bộ ${char}`}.`,
+    `Câu chuyện ghi nhớ. ...`,
+    `Nguồn gốc chữ gốc. ...`,
+  ].join("\n\n");
+}
+
+function KanjiMnemonicSection({
+  char,
+  parts,
+}: {
+  char: string;
+  parts: KanjiComponent[];
+}) {
+  const { token } = useAuth();
+  const [savedNote, setSavedNote] = React.useState(() => readLocalNote(char));
+  const [draft, setDraft] = React.useState(() => readLocalNote(char));
+  const [editing, setEditing] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const local = readLocalNote(char);
+    setSavedNote(local);
+    setDraft(local);
+    setEditing(false);
+    setFeedback(null);
+    setError(null);
+
+    if (!token) return;
+    const controller = new AbortController();
+    kanjiNoteApi
+      .get(token, char, controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        const remote = res.note ?? "";
+        if (remote) {
+          setSavedNote(remote);
+          setDraft(remote);
+          writeLocalNote(char, remote);
+        }
+      })
+      .catch(() => {
+        // Keep local fallback note if offline or endpoint unavailable
+      });
+    return () => controller.abort();
+  }, [char, token]);
+
+  async function handleSave(nextText: string) {
+    const trimmed = nextText.trim();
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    writeLocalNote(char, trimmed);
+    setSavedNote(trimmed);
+    setDraft(trimmed);
+
+    if (token) {
+      try {
+        await kanjiNoteApi.save(token, char, trimmed);
+      } catch (err) {
+        setError(err instanceof Error ? `${err.message} (đã lưu tạm trên trình duyệt)` : "Đã lưu tạm trên trình duyệt.");
+        setSaving(false);
+        setEditing(false);
+        return;
+      }
+    }
+
+    setSaving(false);
+    setEditing(false);
+    setFeedback(trimmed ? "Đã lưu gợi ý ghi nhớ" : "Đã xóa gợi ý ghi nhớ");
+  }
+
+  const paragraphs = savedNote
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return (
+    <section className="kanji-mnemonic" aria-label="Gợi ý ghi nhớ">
+      <div className="kanji-mnemonic-head">
+        <h3>Gợi ý ghi nhớ cho chữ {char}</h3>
+        {!editing && (
+          <button
+            type="button"
+            className="kanji-mnemonic-edit-btn"
+            onClick={() => {
+              setDraft(savedNote);
+              setEditing(true);
+              setFeedback(null);
+              setError(null);
+            }}
+          >
+            {savedNote ? "Chỉnh sửa" : "+ Thêm gợi ý ghi nhớ"}
+          </button>
+        )}
+      </div>
+
+      {editing ? (
+        <div className="kanji-mnemonic-editor">
+          <div className="kanji-mnemonic-toolbar">
+            <span className="kanji-mnemonic-tip">
+              Nhập cấu tạo bộ thủ, câu chuyện liên tưởng hoặc nguồn gốc chữ để dễ nhớ lâu hơn.
+            </span>
+            <button
+              type="button"
+              className="kanji-template-btn"
+              onClick={() => setDraft((prev) => (prev.trim() ? prev : buildMnemonicTemplate(char, parts)))}
+            >
+              Chèn khung mẫu
+            </button>
+          </div>
+          <textarea
+            className="kanji-mnemonic-textarea"
+            rows={7}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={`Ví dụ:\nChữ ${char} (...) mang nghĩa là...\nCấu tạo thành phần. Ghép từ bộ...\nCâu chuyện ghi nhớ. ...\nNguồn gốc chữ gốc. ...`}
+            disabled={saving}
+            autoFocus
+          />
+          <div className="kanji-mnemonic-actions">
+            {savedNote && (
+              <button
+                type="button"
+                className="kanji-mnemonic-del-btn"
+                disabled={saving}
+                onClick={() => void handleSave("")}
+              >
+                Xóa gợi ý
+              </button>
+            )}
+            <div className="kanji-mnemonic-actions-right">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setEditing(false);
+                  setDraft(savedNote);
+                  setError(null);
+                }}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="kanji-mnemonic-save-btn"
+                disabled={saving}
+                onClick={() => void handleSave(draft)}
+              >
+                {saving ? "Đang lưu…" : "Lưu gợi ý"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : paragraphs.length > 0 ? (
+        <div className="kanji-mnemonic-body">
+          {paragraphs.map((line, i) => (
+            <p key={i}>{line}</p>
+          ))}
+        </div>
+      ) : (
+        <div className="kanji-mnemonic-empty">
+          <p>
+            Chưa có gợi ý ghi nhớ cho chữ <strong>{char}</strong>. Thêm câu chuyện liên tưởng từ các bộ thủ phía trên để nhớ nhanh hơn.
+          </p>
+        </div>
       )}
-    </>
-  );
-  if (!node.char) return children;
-  return node.children.length ? (
-    <details open>
-      <summary>{label}</summary>
-      {children}
-    </details>
-  ) : (
-    <div>{label}</div>
+
+      {feedback && <p className="kanji-mnemonic-status" role="status">{feedback}</p>}
+      {error && <p className="kanji-mnemonic-error" role="alert">{error}</p>}
+    </section>
   );
 }
 
@@ -74,6 +312,7 @@ function KanjiViewer({
   const [playing, setPlaying] = React.useState(false);
   const [speed, setSpeed] = React.useState(1);
   const [numbers, setNumbers] = React.useState(true);
+  const autoPlayedRef = React.useRef(false);
   const shard = char.codePointAt(0)!.toString(16).padStart(5, "0").slice(0, -2);
   const query = useQuery({
     queryKey: ["kanji-data", shard],
@@ -91,6 +330,19 @@ function KanjiViewer({
   });
   const data = query.data?.[char];
   const total = data?.strokes.length ?? 0;
+
+  // Auto-play stroke order immediately when opening the "Cách viết" dialog
+  React.useEffect(() => {
+    autoPlayedRef.current = false;
+  }, [char, mode]);
+
+  React.useEffect(() => {
+    if (mode !== "strokes" || !total || autoPlayedRef.current) return;
+    autoPlayedRef.current = true;
+    setStep(1);
+    setPlaying(true);
+  }, [mode, total]);
+
   React.useEffect(() => {
     if (!playing || !total) return;
     const timer = window.setTimeout(() => {
@@ -99,6 +351,7 @@ function KanjiViewer({
     }, 800 / speed);
     return () => window.clearTimeout(timer);
   }, [playing, step, speed, total]);
+
   if (query.isPending) return <p role="status">Đang tải dữ liệu…</p>;
   if (query.isError)
     return (
@@ -110,13 +363,41 @@ function KanjiViewer({
       </p>
     );
   if (!data) return <p>Chưa có dữ liệu cho chữ {char}.</p>;
-  if (mode === "components")
+
+  if (mode === "components") {
+    const mainParts = extractMainComponents(data.tree, char);
     return (
-      <div className="kanji-tree">
-        <ComponentTree node={data.tree} />
-        <p>Bấm vào thành phần để thu gọn hoặc mở rộng.</p>
+      <div className="kanji-radicals-view">
+        <div className="kanji-equation" aria-label={`Cấu tạo bộ thủ chính của ${char}`}>
+          <div className="kanji-equation-target">
+            <span className="kanji-equation-char">{char}</span>
+            <small>{total} nét</small>
+          </div>
+          <span className="kanji-equation-op" aria-hidden="true">=</span>
+          <div className="kanji-radical-chips">
+            {mainParts.map((part, idx) => (
+              <React.Fragment key={`${part.char ?? "p"}-${idx}`}>
+                {idx > 0 && <span className="kanji-equation-op" aria-hidden="true">+</span>}
+                <div className={`kanji-radical-chip${part.radical ? " is-radical" : ""}`}>
+                  <strong>{part.char}</strong>
+                  <div className="kanji-radical-chip-meta">
+                    {part.radical && <span className="kanji-tag-radical">Bộ thủ</span>}
+                    {part.phonetic && <span className="kanji-tag-phonetic">Âm đọc</span>}
+                    {part.position && (
+                      <small>{positions[part.position] ?? part.position}</small>
+                    )}
+                  </div>
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+
+        <KanjiMnemonicSection char={char} parts={mainParts} />
       </div>
     );
+  }
+
   return (
     <>
       <svg
@@ -144,7 +425,7 @@ function KanjiViewer({
             <path
               key={index === step - 1 ? `active-${step}-${playing}` : index}
               d={d}
-              stroke={index === step - 1 ? "#6366f1" : "currentColor"}
+              stroke={index === step - 1 ? "#3654de" : "currentColor"}
               pathLength="1"
               className={
                 playing && index === step - 1
@@ -175,18 +456,18 @@ function KanjiViewer({
         <button
           type="button"
           onClick={() => {
-            setPlaying(false);
-            setStep(0);
+            setStep(1);
+            setPlaying(true);
           }}
         >
           Viết lại
         </button>
         <button
           type="button"
-          disabled={!step}
+          disabled={step <= 1}
           onClick={() => {
             setPlaying(false);
-            setStep(step - 1);
+            setStep(Math.max(1, step - 1));
           }}
         >
           Nét trước
@@ -195,8 +476,7 @@ function KanjiViewer({
           type="button"
           onClick={() => {
             if (!playing) {
-              if (step >= total) setStep(1);
-              else if (!step) setStep(1);
+              if (step >= total || !step) setStep(1);
             }
             setPlaying(!playing);
           }}
@@ -239,13 +519,15 @@ function KanjiViewer({
   );
 }
 
-export function KanjiTools({ term }: { term: string }) {
-  const chars = kanjiCharacters(term);
+export function KanjiTools({ term, termLanguage }: { term: string; termLanguage?: string }) {
+  const isJa = isJapaneseLanguage(termLanguage, term);
+  const chars = isJa ? kanjiCharacters(term) : [];
   const [selected, setSelected] = React.useState<{
     char: string;
     mode: "components" | "strokes";
   } | null>(null);
   const dialog = React.useRef<HTMLDialogElement>(null);
+
   React.useEffect(() => {
     if (!selected) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -257,11 +539,14 @@ export function KanjiTools({ term }: { term: string }) {
       previous?.focus();
     };
   }, [selected]);
+
   React.useEffect(() => {
     dialog.current?.close();
     setSelected(null);
   }, [term]);
+
   if (!chars.length) return null;
+
   return (
     <div className="kanji-tools" onClick={(event) => event.stopPropagation()}>
       {chars.map((char) => (
@@ -303,7 +588,7 @@ export function KanjiTools({ term }: { term: string }) {
             <header>
               <h2>
                 {selected.mode === "components"
-                  ? "Bộ thủ và thành phần"
+                  ? "Bộ thủ & Gợi ý ghi nhớ"
                   : "Thứ tự nét viết"}
                 : {selected.char}
               </h2>

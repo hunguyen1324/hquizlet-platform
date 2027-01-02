@@ -44,6 +44,31 @@
 .neu-bg-orb--tl { width: 420px; height: 420px; top: -160px; left: -160px; }
 .neu-bg-orb--br { width: 440px; height: 440px; bottom: -170px; right: -150px; }
 
+/* Minimalist editorial line-art learners flanking the card on wide desktop screens */
+.neu-auth-art {
+  display: none;
+  position: fixed;
+  bottom: 8vh;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+}
+.neu-auth-art img {
+  display: block;
+  width: clamp(200px, 19vw, 310px);
+  height: auto;
+  opacity: 0.92;
+}
+.dark .neu-auth-art img {
+  filter: invert(0.88) hue-rotate(180deg);
+  opacity: 0.72;
+}
+@media (min-width: 1280px) {
+  .neu-auth-art { display: block; }
+  .neu-auth-art--left { left: max(12px, calc(50vw - 835px)); }
+  .neu-auth-art--right { right: max(12px, calc(50vw - 835px)); }
+}
+
 .neu-auth-topbar {
   position: fixed;
   top: 0;

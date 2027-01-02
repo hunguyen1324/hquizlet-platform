@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 240" fill="none">
+  <style>
+    .ink { stroke: #181818; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-ink { fill: #181818; stroke: #181818; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-w { fill: #ffffff; stroke: #181818; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-accent { fill: #4b70e2; stroke: #181818; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Subtle ground shadow -->
+  <ellipse cx="78" cy="222" rx="44" ry="5" fill="#d1d9e6" />
+  <ellipse cx="212" cy="222" rx="46" ry="5" fill="#d1d9e6" />
+
+  <!-- Character 1: Learner holding flashcards & coffee/book -->
+  <g transform="translate(18, 22)">
+    <!-- Back leg -->
+    <path class="fill-ink" d="M52 126 L34 176 L46 180 L64 134 Z" />
+    <!-- Back shoe -->
+    <path class="fill-w" d="M29 175 L47 181 L44 191 L16 182 C15 177 22 173 29 175 Z" />
+    <path class="ink" d="M19 182 L44 190" />
+
+    <!-- Front leg -->
+    <path class="fill-ink" d="M62 126 L79 180 L91 177 L75 124 Z" />
+    <!-- Front shoe -->
+    <path class="fill-w" d="M77 180 L94 176 L109 188 C110 193 105 196 98 196 L76 194 Z" />
+    <path class="ink" d="M76 191 L107 192" />
+
+    <!-- Sweater / Torso -->
+    <path class="fill-w" d="M46 66 L76 66 L80 128 L44 128 Z" />
+    <!-- Apron / Overalls dark accent -->
+    <path class="fill-ink" d="M52 66 L68 66 L68 100 L52 100 Z" />
+    <path class="fill-w" d="M48 96 L78 96 L82 132 L44 132 Z" />
+
+    <!-- Back arm -->
+    <path class="fill-w" d="M48 72 L30 100 C27 105 30 112 37 112 L52 108" />
+
+    <!-- Head -->
+    <circle class="fill-w" cx="62" cy="43" r="16" />
+    <!-- Beanie / Hair -->
+    <path class="fill-ink" d="M44 40 C44 26 56 20 68 23 C75 25 80 31 79 37 L44 40 Z" />
+    <path class="ink" d="M42 42 L50 40 M43 47 L51 45" />
+    <!-- Face details -->
+    <circle cx="70" cy="42" r="1.7" fill="#181818" />
+    <path class="ink" d="M77 43 L82 47 L77 49" />
+    <path class="ink" d="M68 51 C71 53 74 52 75 50" />
+
+    <!-- Front arm holding Flashcards -->
+    <path class="fill-w" d="M68 74 L92 98 L108 94 L106 105 L88 109 L64 88" />
+    <!-- Flashcard fan -->
+    <rect class="fill-w" x="97" y="72" width="24" height="30" rx="4" transform="rotate(-12 109 87)" />
+    <rect class="fill-accent" x="106" y="74" width="24" height="30" rx="4" transform="rotate(8 118 89)" />
+    <path stroke="#ffffff" stroke-width="2" stroke-linecap="round" d="M113 84 L123 85 M112 90 L121 91" />
+  </g>
+
+  <!-- Character 2: Glasses student carrying laptop -->
+  <g transform="translate(154, 14)">
+    <!-- Back leg -->
+    <path class="fill-ink" d="M52 132 L32 184 L44 188 L64 138 Z" />
+    <path class="fill-w" d="M27 183 L45 189 L41 199 L15 189 C15 184 21 181 27 183 Z" />
+
+    <!-- Front leg -->
+    <path class="fill-ink" d="M62 132 L80 188 L93 185 L76 130 Z" />
+    <path class="fill-w" d="M79 188 L95 185 L112 197 C113 202 107 204 100 204 L78 202 Z" />
+    <path class="ink" d="M78 198 L110 199" />
+
+    <!-- Shirt -->
+    <path class="fill-w" d="M46 70 L76 70 L82 134 L44 134 Z" />
+    <!-- Collar -->
+    <path class="ink" d="M56 70 L62 78 L69 70" />
+
+    <!-- Head -->
+    <circle class="fill-w" cx="62" cy="44" r="16" />
+    <!-- Short sleek hair -->
+    <path class="fill-ink" d="M46 42 C46 27 59 22 71 27 C76 29 77 33 74 35 C65 34 55 37 51 45 Z" />
+    <!-- Glasses -->
+    <circle class="fill-w" cx="68" cy="43" r="4.5" />
+    <circle class="fill-w" cx="77" cy="43" r="4" />
+    <path class="ink" d="M63 43 L56 42" />
+    <circle cx="69" cy="43" r="1.2" fill="#181818" />
+    <path class="ink" d="M70 53 C73 54 76 53 77 51" />
+
+    <!-- Laptop under arm -->
+    <path class="fill-w" d="M68 88 L106 86 L109 124 L71 126 Z" />
+    <circle class="ink" cx="89" cy="105" r="3" />
+    <!-- Front arm hugging laptop -->
+    <path class="fill-w" d="M54 76 L58 118 L73 118 L70 84" />
+    <path class="ink" d="M62 118 L62 126 M67 118 L67 125" />
+  </g>
+</svg>

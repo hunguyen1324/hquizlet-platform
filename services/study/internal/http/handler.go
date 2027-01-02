@@ -77,6 +77,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/me/reading-quiz", h.readingQuiz)
 	mux.HandleFunc("GET /v1/me/review-queue", h.personalReviewQueue)
 	mux.HandleFunc("POST /v1/me/review-queue/create-set", h.createPersonalReviewSet)
+	mux.HandleFunc("GET /v1/me/kanji-notes", h.getKanjiNotes)
+	mux.HandleFunc("PUT /v1/me/kanji-notes", h.putKanjiNotes)
+	mux.HandleFunc("GET /v1/massif", h.massifExamples)
 	mux.HandleFunc("GET /v1/study-sets", h.listStudySets)
 	mux.HandleFunc("POST /v1/study-sets", h.createStudySet)
 	mux.HandleFunc("GET /v1/study-sets/viewer-mark", h.viewerMark)
@@ -424,11 +427,16 @@ func (h *Handler) studySetRouter(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// listFlashcardsPaged handles GET /v1/study-sets/{id}/flashcards?page=1&per_page=50
+// listFlashcardsPaged handles GET /v1/study-sets/{id}/flashcards?page=1&per_page=50&search=...
 func (h *Handler) listFlashcardsPaged(w http.ResponseWriter, r *http.Request, studySetID int64) {
 	protectedHeaders(w)
 	q := r.URL.Query()
+	search := strings.TrimSpace(q.Get("search"))
+	if search == "" {
+		search = strings.TrimSpace(q.Get("q"))
+	}
 	filter := model.FlashcardFilter{
+		Search:  search,
 		Page:    intQueryParam(q.Get("page"), 1),
 		PerPage: intQueryParam(q.Get("per_page"), 50),
 	}

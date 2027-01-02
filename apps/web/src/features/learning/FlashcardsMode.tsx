@@ -16,8 +16,9 @@ import { ViewerWatermark } from "../../components/learning/ViewerWatermark";
 import { repetitionApi, repetitionKey, type Rating } from "./spacedRepetitionApi";
 import "./learning.css";
 import { KanjiGraph } from "../kanji/KanjiGraph";
-import { KanjiTools, kanjiCharacters } from "../kanji/KanjiTools";
+import { KanjiTools, isJapaneseLanguage, kanjiCharacters } from "../kanji/KanjiTools";
 import { MangaContextPanel } from "../vocab/MangaContextPanel";
+import { MassifExamples } from "../vocab/MassifExamples";
 
 /** Detect spoken language so Japanese/Vietnamese/English cards pronounce cleanly. */
 function detectSpeechLang(text: string): string {
@@ -47,9 +48,10 @@ type Props = {
   cards: Flashcard[];
   studySetId: number;
   totalCount?: number;
+  termLanguage?: string;
 };
 
-export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
+export function FlashcardsMode({ cards, studySetId, totalCount, termLanguage }: Props) {
   const { token, user } = useAuth();
   const queryClient = useQueryClient();
   const [showSearch, setShowSearch] = React.useState(false);
@@ -75,6 +77,7 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
   const touchStartX = React.useRef<number | null>(null);
   const [showSettings, setShowSettings] = React.useState(false);
   const [showMangaContext, setShowMangaContext] = React.useState(false);
+  const [showMassifExamples, setShowMassifExamples] = React.useState(false);
   const [fcSettings, setFcSettings] = React.useState<FlashcardsSettings>({
     startFromDefinition: false,
     autoPlay: false,
@@ -281,7 +284,8 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
   const backLabel = fcSettings.startFromDefinition ? "Thuật ngữ" : "Định nghĩa";
   const frontText = fcSettings.startFromDefinition ? current.definition : current.term;
   const backText = fcSettings.startFromDefinition ? current.term : current.definition;
-  const hasKanji = kanjiCharacters(current.term).length > 0;
+  const isJapanese = isJapaneseLanguage(termLanguage, current.term);
+  const hasKanji = isJapanese && kanjiCharacters(current.term).length > 0;
   const isShortFront = frontText.length <= 16;
 
   return (
@@ -705,13 +709,22 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
         />
       </div>
 
-      {/* ── Contextual Kanji & Manga helper dock (cleanly below card, never overlapping) ── */}
+      {/* ── Contextual Kanji & Manga/Massif helper dock (Japanese-only Kanji & Massif) ── */}
       {(hasKanji || token) && (
         <div className="ql-kanji-dock">
           <span className="ql-kanji-dock-label">{hasKanji ? "Kanji & Ngữ cảnh" : "Ngữ cảnh"}</span>
           <div className="ql-kanji-dock-tools">
-            {hasKanji && <KanjiTools term={current.term} />}
+            {hasKanji && <KanjiTools term={current.term} termLanguage={termLanguage} />}
             {hasKanji && <KanjiGraph term={current.term} cards={cards} studySetId={studySetId} />}
+            {token && isJapanese && current.term.trim() && (
+              <button
+                type="button"
+                className="mc-dock-btn"
+                onClick={() => setShowMassifExamples(true)}
+              >
+                💬 Ví dụ Massif
+              </button>
+            )}
             {token && current.term.trim() && (
               <button
                 type="button"
@@ -723,6 +736,14 @@ export function FlashcardsMode({ cards, studySetId, totalCount }: Props) {
             )}
           </div>
         </div>
+      )}
+
+      {showMassifExamples && isJapanese && (
+        <MassifExamples
+          term={current.term}
+          variant="modal"
+          onClose={() => setShowMassifExamples(false)}
+        />
       )}
 
       {showMangaContext && (

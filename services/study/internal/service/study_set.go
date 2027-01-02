@@ -208,7 +208,42 @@ func (s *StudySetService) GetFlashcardsPaged(ctx context.Context, id, userID int
 		maxPer = s.policy.MaxPageSize
 	}
 	page, perPage := model.ClampPage(f.Page, f.PerPage, maxPer)
-	items, total, err := s.cards.ListByStudySetPaged(ctx, id, page, perPage)
+	search := strings.TrimSpace(f.Search)
+	var items []model.Flashcard
+	var total int
+	if search != "" {
+		if searcher, ok := s.cards.(repository.FlashcardSearcher); ok {
+			items, total, err = searcher.SearchByStudySetPaged(ctx, id, search, page, perPage)
+		} else {
+			var all []model.Flashcard
+			all, err = s.cards.ListByStudySet(ctx, id)
+			if err == nil {
+				needle := strings.ToLower(search)
+				filtered := make([]model.Flashcard, 0)
+				for _, c := range all {
+					if strings.Contains(strings.ToLower(c.Term), needle) ||
+						strings.Contains(strings.ToLower(c.Definition), needle) ||
+						strings.Contains(strings.ToLower(c.ExampleSentence), needle) ||
+						strings.Contains(strings.ToLower(c.HintExplanation), needle) {
+						filtered = append(filtered, c)
+					}
+				}
+				total = len(filtered)
+				start := (page - 1) * perPage
+				if start < total {
+					end := start + perPage
+					if end > total {
+						end = total
+					}
+					items = filtered[start:end]
+				} else {
+					items = []model.Flashcard{}
+				}
+			}
+		}
+	} else {
+		items, total, err = s.cards.ListByStudySetPaged(ctx, id, page, perPage)
+	}
 	if err != nil {
 		return model.FlashcardListResult{}, err
 	}

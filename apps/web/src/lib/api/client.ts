@@ -135,14 +135,41 @@ export type BulkFlashcardItem = {
 };
 export type BulkSaveResult = { created: Flashcard[]; updated: Flashcard[]; deleted: number[] };
 export type FlashcardListResult = { items: Flashcard[]; page: number; perPage: number; total: number; totalPages: number };
+export type MassifSegment = { text: string; hit: boolean };
+export type MassifExample = { sentence: string; segments: MassifSegment[]; source: string; url: string };
 export const flashcardApi = {
   create: (token: string, studySetId: number, payload: CreateFlashcardPayload): Promise<Flashcard> => apiFetch(`/v1/study-sets/${studySetId}/flashcards`, token, { method: "POST", body: JSON.stringify(payload) }),
   add: (token: string, studySetId: number, payload: CreateFlashcardPayload): Promise<Flashcard> => apiFetch(`/v1/study-sets/${studySetId}/flashcards`, token, { method: "POST", body: JSON.stringify(payload) }),
-  listPaged: (token: string, studySetId: number, page = 1, perPage = 50): Promise<FlashcardListResult> => apiFetch(`/v1/study-sets/${studySetId}/flashcards`, token, {}, { page, per_page: perPage }),
+  listPaged: (
+    token: string,
+    studySetId: number,
+    page = 1,
+    perPage = 50,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<FlashcardListResult> =>
+    apiFetch(
+      `/v1/study-sets/${studySetId}/flashcards`,
+      token,
+      { signal },
+      { page, per_page: perPage, search: search?.trim() || undefined },
+    ),
   bulkSave: (token: string, studySetId: number, cards: BulkFlashcardItem[]): Promise<BulkSaveResult> => apiFetch(`/v1/study-sets/${studySetId}/flashcards/bulk`, token, { method: "POST", body: JSON.stringify({ cards }) }),
   update: (token: string, id: number, payload: UpdateFlashcardPayload): Promise<Flashcard> => apiFetch(`/v1/flashcards/${id}`, token, { method: "PUT", body: JSON.stringify(payload) }),
   delete: (token: string, id: number): Promise<void> => apiFetch(`/v1/flashcards/${id}`, token, { method: "DELETE" }),
   toggleStar: (token: string, id: number): Promise<Flashcard> => apiFetch(`/v1/flashcards/${id}/star`, token, { method: "POST" }),
+};
+
+export const massifApi = {
+  search: (token: string, q: string, signal?: AbortSignal): Promise<{ results: MassifExample[] }> =>
+    apiFetch("/v1/massif", token, { signal }, { q: q.trim() }),
+};
+
+export const kanjiNoteApi = {
+  get: (token: string, char: string, signal?: AbortSignal): Promise<{ kanji: string; note: string }> =>
+    apiFetch("/v1/me/kanji-notes", token, { signal }, { char }),
+  save: (token: string, kanji: string, note: string): Promise<{ kanji: string; note: string }> =>
+    apiFetch("/v1/me/kanji-notes", token, { method: "PUT", body: JSON.stringify({ kanji, note }) }),
 };
 
 export type FolderSummary = { id: number; title: string; description: string; studySetCount: number; createdAt: string; updatedAt: string };

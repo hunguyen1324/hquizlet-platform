@@ -1,4 +1,4 @@
-// FlashcardSearchBar — thanh tìm kiếm flashcard trong study set detail
+// FlashcardSearchBar — thanh tìm kiếm toàn bộ flashcard trong học phần
 import React from "react";
 import "../study-sets/StudyDetail.css";
 
@@ -6,17 +6,23 @@ type Props = {
   value: string;
   resultCount: number;
   totalCount: number;
+  loading?: boolean;
   onChange: (v: string) => void;
   onClear: () => void;
 };
 
-export function FlashcardSearchBar({ value, resultCount, totalCount, onChange, onClear }: Props) {
+export function FlashcardSearchBar({ value, resultCount, totalCount, loading = false, onChange, onClear }: Props) {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   // Global "/" shortcut focuses search
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "/" && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
+      if (
+        e.key === "/" &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
         e.preventDefault();
         inputRef.current?.focus();
       }
@@ -36,7 +42,7 @@ export function FlashcardSearchBar({ value, resultCount, totalCount, onChange, o
           id="flashcard-search-input"
           type="search"
           className="ql-search-bar-input"
-          placeholder='Tìm thẻ… (Nhấn "/" để focus)'
+          placeholder={`Tìm trong toàn bộ ${totalCount.toLocaleString("vi-VN")} thẻ… (Nhấn "/" để focus)`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete="off"
@@ -49,14 +55,16 @@ export function FlashcardSearchBar({ value, resultCount, totalCount, onChange, o
             aria-label="Xóa tìm kiếm"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         )}
       </div>
-      {value && (
-        <span className="ql-search-bar-count">
-          {resultCount} / {totalCount} thẻ
+      {value.trim() && (
+        <span className="ql-search-bar-count" aria-live="polite">
+          {loading
+            ? "Đang tìm…"
+            : `${resultCount.toLocaleString("vi-VN")} / ${totalCount.toLocaleString("vi-VN")} thẻ`}
         </span>
       )}
     </div>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 240" fill="none">
+  <style>
+    .ink { stroke: #181818; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-ink { fill: #181818; stroke: #181818; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-w { fill: #ffffff; stroke: #181818; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-accent { fill: #4b70e2; stroke: #181818; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Subtle ground shadow -->
+  <ellipse cx="86" cy="222" rx="46" ry="5" fill="#d1d9e6" />
+  <ellipse cx="218" cy="222" rx="46" ry="5" fill="#d1d9e6" />
+
+  <!-- Character 3: Learner carrying study notebooks & folders -->
+  <g transform="translate(26, 20)">
+    <!-- Back leg -->
+    <path class="fill-ink" d="M64 128 L86 178 L74 183 L52 134 Z" />
+    <path class="fill-w" d="M74 182 L90 177 L102 190 C102 195 96 197 89 197 L72 194 Z" />
+
+    <!-- Front leg -->
+    <path class="fill-ink" d="M54 128 L34 182 L47 186 L67 134 Z" />
+    <path class="fill-w" d="M32 182 L48 186 L43 196 L18 195 C14 192 17 186 24 184 Z" />
+    <path class="ink" d="M20 192 L45 193" />
+
+    <!-- Shirt -->
+    <path class="fill-w" d="M46 66 L76 66 L80 128 L44 128 Z" />
+    <!-- Necktie / V-collar detail -->
+    <path class="ink" d="M56 66 L61 77 L67 66" />
+
+    <!-- Head (facing left toward login card) -->
+    <circle class="fill-w" cx="60" cy="42" r="15.5" />
+    <!-- Hair bun / swoop -->
+    <path class="fill-ink" d="M47 36 C49 23 64 21 73 29 C79 34 78 44 72 48 C70 39 62 34 47 36 Z" />
+    <circle cx="52" cy="41" r="1.7" fill="#181818" />
+    <path class="ink" d="M45 43 L40 47 L45 49" />
+    <path class="ink" d="M50 50 C52 52 55 51 57 49" />
+
+    <!-- Stack of books & folders -->
+    <rect class="fill-w" x="18" y="84" width="44" height="32" rx="3" transform="rotate(-8 40 100)" />
+    <rect class="fill-accent" x="24" y="92" width="42" height="28" rx="3" transform="rotate(6 45 106)" />
+    <path stroke="#ffffff" stroke-width="2" stroke-linecap="round" d="M33 102 L54 104 M32 109 L49 111" />
+
+    <!-- Arm holding folders -->
+    <path class="fill-w" d="M68 74 L60 112 L42 110 L44 100 L54 101 L58 76" />
+  </g>
+
+  <!-- Character 4: Hoodie student with giant pencil on back (inspired by note.com creator!) -->
+  <g transform="translate(158, 16)">
+    <!-- Giant pencil slung diagonally on back -->
+    <g transform="rotate(34 68 96)">
+      <rect class="fill-w" x="58" y="34" width="20" height="72" rx="3" />
+      <rect class="fill-accent" x="58" y="34" width="20" height="14" rx="2" />
+      <path class="fill-w" d="M58 106 L68 124 L78 106 Z" />
+      <path class="fill-ink" d="M65 118 L68 124 L71 118 Z" />
+    </g>
+
+    <!-- Back leg -->
+    <path class="fill-ink" d="M66 132 L86 184 L74 188 L54 136 Z" />
+    <path class="fill-w" d="M74 187 L90 183 L104 195 C104 200 98 202 90 202 L72 199 Z" />
+
+    <!-- Front leg -->
+    <path class="fill-ink" d="M56 132 L36 186 L49 190 L69 136 Z" />
+    <path class="fill-w" d="M34 186 L50 190 L46 200 L20 199 C16 196 19 190 26 188 Z" />
+    <path class="ink" d="M22 196 L47 197" />
+
+    <!-- Hoodie torso -->
+    <path class="fill-w" d="M44 68 L78 68 L84 134 L42 134 Z" />
+    <!-- Hoodie pocket & strings -->
+    <path class="ink" d="M52 108 L74 108 L76 124 L50 124 Z" />
+    <path class="ink" d="M55 72 L53 88 M63 72 L64 88" />
+
+    <!-- Hood & Cap -->
+    <path class="fill-w" d="M42 66 C39 42 46 22 62 22 C76 22 83 38 80 66 Z" />
+    <circle class="fill-w" cx="58" cy="44" r="14" />
+    <!-- Cap brim facing left -->
+    <path class="fill-ink" d="M44 38 C46 28 60 26 70 33 L36 39 Z" />
+    <circle cx="51" cy="44" r="1.6" fill="#181818" />
+    <path class="ink" d="M49 51 C51 53 54 52 56 50" />
+
+    <!-- Front arm in pocket -->
+    <path class="fill-w" d="M70 76 L78 106 L64 114 L58 104 L66 100 L61 80" />
+  </g>
+</svg>

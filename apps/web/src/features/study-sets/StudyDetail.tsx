@@ -17,6 +17,7 @@ import { InlineFlashcardEditor } from "./InlineFlashcardEditor";
 import { QuizDetailOverview } from "./QuizDetailOverview";
 import "./StudyDetail.css";
 import { StudyActionIcon } from "./StudyActionIcon";
+import { studyCalendarUrl } from "./studyCalendar";
 
 const ConvertSetDialog = React.lazy(() =>
   import("./ConvertSetDialog").then((m) => ({ default: m.ConvertSetDialog })),
@@ -63,8 +64,91 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
   const cardLoadingRef = React.useRef(false);
   const hasMore = cardPage < cardTotalPages;
 
-  // Search state
+  // Full-set server search state (queries ALL cards in the study set, not just the loaded 50)
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [searchResults, setSearchResults] = React.useState<Flashcard[]>([]);
+  const [searchTotal, setSearchTotal] = React.useState(0);
+  const [searchPage, setSearchPage] = React.useState(1);
+  const [searchTotalPages, setSearchTotalPages] = React.useState(1);
+  const [searchLoading, setSearchLoading] = React.useState(false);
+  const [searchError, setSearchError] = React.useState("");
+  const trimmedSearch = searchQuery.trim();
+  const isSearching = trimmedSearch.length > 0;
+  const hasMoreSearch = searchPage < searchTotalPages;
+
+  React.useEffect(() => {
+    if (!trimmedSearch) {
+      setSearchResults([]);
+      setSearchTotal(0);
+      setSearchPage(1);
+      setSearchTotalPages(1);
+      setSearchLoading(false);
+      setSearchError("");
+      return;
+    }
+
+    // If every card in the set is already loaded locally, filter instantly without a round-trip.
+    if (allCards.length >= cardTotal && cardTotal > 0) {
+      const q = trimmedSearch.toLowerCase();
+      const hits = allCards.filter(
+        (c) =>
+          c.term.toLowerCase().includes(q) ||
+          c.definition.toLowerCase().includes(q) ||
+          (c.exampleSentence ?? "").toLowerCase().includes(q) ||
+          (c.hintExplanation ?? "").toLowerCase().includes(q),
+      );
+      setSearchResults(hits);
+      setSearchTotal(hits.length);
+      setSearchPage(1);
+      setSearchTotalPages(1);
+      setSearchLoading(false);
+      setSearchError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    setSearchLoading(true);
+    setSearchError("");
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await flashcardApi.listPaged(token, set.id, 1, CARD_PAGE_SIZE, trimmedSearch, controller.signal);
+        if (controller.signal.aborted) return;
+        setSearchResults(res.items);
+        setSearchTotal(res.total);
+        setSearchPage(res.page);
+        setSearchTotalPages(res.totalPages);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setSearchError(err instanceof Error ? err.message : "Không tìm được thẻ.");
+        setSearchResults([]);
+        setSearchTotal(0);
+      } finally {
+        if (!controller.signal.aborted) setSearchLoading(false);
+      }
+    }, 240);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedSearch, token, set.id, allCards, cardTotal]);
+
+  const loadMoreSearch = React.useCallback(async () => {
+    if (!trimmedSearch || searchLoading || !hasMoreSearch) return;
+    setSearchLoading(true);
+    setSearchError("");
+    try {
+      const res = await flashcardApi.listPaged(token, set.id, searchPage + 1, CARD_PAGE_SIZE, trimmedSearch);
+      setSearchResults((prev) => [...prev, ...res.items.filter((r) => !prev.some((p) => p.id === r.id))]);
+      setSearchPage(res.page);
+      setSearchTotal(res.total);
+      setSearchTotalPages(res.totalPages);
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : "Không tải thêm được kết quả.");
+    } finally {
+      setSearchLoading(false);
+    }
+  }, [trimmedSearch, searchLoading, hasMoreSearch, token, set.id, searchPage]);
 
 
   // Inline edit state
@@ -153,19 +237,14 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
     catch (error) { setActionError(error instanceof Error ? error.message : "Không thêm được vào thư mục"); }
   }
 
-  // Filter & sort (client-side on loaded cards)
+  // Filter & sort (server-backed across full set when searching)
   const filteredCards = React.useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const base = q
-      ? allCards.filter(
-          (c) => c.term.toLowerCase().includes(q) || c.definition.toLowerCase().includes(q),
-        )
-      : allCards;
+    const base = isSearching ? searchResults : allCards;
     if (sortOrder === "alphabetical") {
       return [...base].sort((a, b) => a.term.localeCompare(b.term));
     }
     return base;
-  }, [allCards, searchQuery, sortOrder]);
+  }, [allCards, isSearching, searchResults, sortOrder]);
 
   const totalItems =
     set.contentType === "quiz" ? (set.flashcardCount ?? 0) : cardTotal;
@@ -203,6 +282,7 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
     mutationFn: ({ cardId, term, definition }: { cardId: number, term: string, definition: string }) => flashcardApi.update(token, cardId, { term, definition }),
     onSuccess: (_, { cardId, term, definition }) => {
       setAllCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, term, definition } : c)));
+      setSearchResults((prev) => prev.map((c) => (c.id === cardId ? { ...c, term, definition } : c)));
       queryClient.invalidateQueries({ queryKey: ["studySets"] });
       setEditingCardId(null);
       showToast("Đã cập nhật thẻ");
@@ -219,7 +299,9 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
     mutationFn: (cardId: number) => flashcardApi.delete(token, cardId),
     onSuccess: (_, cardId) => {
       setAllCards((prev) => prev.filter((c) => c.id !== cardId));
-      setCardTotal((t) => t - 1);
+      setSearchResults((prev) => prev.filter((c) => c.id !== cardId));
+      setCardTotal((t) => Math.max(0, t - 1));
+      setSearchTotal((t) => Math.max(0, t - 1));
       queryClient.invalidateQueries({ queryKey: ["studySets"] });
       setDeleteConfirmId(null);
       showToast("Đã xóa thẻ");
@@ -280,6 +362,18 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
           </div>
 
           <div className="sd-header-actions">
+            <button
+              type="button"
+              className="sd-quick-btn"
+              title="Mở Google Calendar để đặt lịch học trong thẻ mới"
+              onClick={() => window.open(studyCalendarUrl(window.location.origin, set.id, set.title), "_blank", "noopener,noreferrer")}
+            >
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+              </svg>
+              <span>Thêm vào lịch</span>
+            </button>
             {isFlashcardSet && (
               <button
                 type="button"
@@ -401,17 +495,22 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
 
           {cardLoading && allCards.length === 0 && <p role="status">Đang tải thẻ…</p>}
 
-          {/* Search bar */}
+          {/* Search bar — searches ALL cards in the study set */}
           <FlashcardSearchBar
             value={searchQuery}
-            resultCount={filteredCards.length}
-            totalCount={allCards.length}
+            resultCount={isSearching ? searchTotal : allCards.length}
+            totalCount={cardTotal}
+            loading={searchLoading}
             onChange={setSearchQuery}
             onClear={() => setSearchQuery("")}
           />
 
           {actionError && (
             <div className="sd-action-error" role="alert">{actionError}</div>
+          )}
+
+          {searchError && isSearching && (
+            <div className="sd-action-error" role="alert">{searchError}</div>
           )}
 
           {cardError && (
@@ -455,6 +554,7 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
                     /* Normal display */
                     <FlashcardListCard
                       card={card}
+                      termLanguage={set.termLanguage}
                       onToggleStar={onToggleStar}
                       onEdit={() => { setEditingCardId(card.id); setAddingCard(false); }}
                       onDelete={() => setDeleteConfirmId(card.id)}
@@ -463,22 +563,29 @@ export function StudyDetail({ set, onEdit, onDelete, onBack, onToggleStar, onMan
                 </div>
               ))}
 
-              {cardLoading && (
+              {(cardLoading || (isSearching && searchLoading)) && (
                 <div className="loading-skeleton" aria-busy="true">
                   {[1, 2, 3].map((i) => <div key={i} className="skeleton-row" />)}
                 </div>
               )}
 
-              {hasMore && (
+              {!isSearching && hasMore && (
                 <button type="button" className="sd-load-more" disabled={cardLoading}
                   onClick={() => void loadNextPage(cardPage + 1)}>
                   {cardLoading ? "Đang tải…" : "Hiển thị thêm 50 thẻ"}
                 </button>
               )}
 
-              {searchQuery && filteredCards.length === 0 && (
+              {isSearching && hasMoreSearch && (
+                <button type="button" className="sd-load-more" disabled={searchLoading}
+                  onClick={() => void loadMoreSearch()}>
+                  {searchLoading ? "Đang tải…" : `Hiển thị thêm kết quả (${searchResults.length} / ${searchTotal})`}
+                </button>
+              )}
+
+              {isSearching && !searchLoading && !searchError && filteredCards.length === 0 && (
                 <div className="sd-empty">
-                  <p>Không tìm thấy thẻ nào khớp với "<strong>{searchQuery}</strong>"</p>
+                  <p>Không tìm thấy thẻ nào khớp với "<strong>{searchQuery}</strong>" trong toàn bộ {cardTotal.toLocaleString("vi-VN")} thẻ</p>
                   <button type="button" className="ghost-button" onClick={() => setSearchQuery("")}>Xóa tìm kiếm</button>
                 </div>
               )}
