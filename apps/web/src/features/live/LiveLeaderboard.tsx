@@ -1,5 +1,5 @@
 // apps/web/src/features/live/LiveLeaderboard.tsx
-// Dev 5 - [P6-FE-LB-01] Realtime/final leaderboard component
+// Realtime/final leaderboard component styled for the dark cosmic Live stage.
 
 import React from "react";
 import type { LeaderboardEntry } from "./liveApi";
@@ -16,58 +16,44 @@ export function LiveLeaderboard({ entries, highlightParticipantId, title }: Live
   }
 
   return (
-    <div className="live-leaderboard">
-      <h3 style={{ margin: "0 0 0.75rem" }}>{title ?? "Leaderboard"}</h3>
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          fontSize: "0.9375rem",
-        }}
-      >
-        <thead>
-          <tr style={{ borderBottom: "2px solid #ddd", textAlign: "left" }}>
-            <th style={{ padding: "0.5rem" }}>#</th>
-            <th style={{ padding: "0.5rem" }}>Player</th>
-            <th style={{ padding: "0.5rem", textAlign: "right" }}>Score</th>
-            <th style={{ padding: "0.5rem", textAlign: "right" }}>Correct</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => (
-            <tr
-              key={entry.participantId}
-              style={{
-                borderBottom: "1px solid #eee",
-                background: entry.participantId === highlightParticipantId ? "#eff6ff" : "transparent",
-                fontWeight: entry.participantId === highlightParticipantId ? "bold" : "normal",
-              }}
-            >
-              <td style={{ padding: "0.5rem" }}>
-                {entry.rank <= 3 ? (
-                  <span style={{ fontSize: "1.125rem" }}>
-                    {entry.rank === 1 ? "🥇" : entry.rank === 2 ? "🥈" : "🥉"}
-                  </span>
-                ) : (
-                  entry.rank
-                )}
-              </td>
-              <td style={{ padding: "0.5rem" }}>
-                {entry.displayName}
-                {entry.participantId === highlightParticipantId && (
-                  <span style={{ marginLeft: "0.5rem", color: "#2563eb", fontSize: "0.8rem" }}>(You)</span>
-                )}
-              </td>
-              <td style={{ padding: "0.5rem", textAlign: "right", fontFamily: "monospace" }}>
-                {entry.totalScore.toLocaleString()}
-              </td>
-              <td style={{ padding: "0.5rem", textAlign: "right" }}>
-                {entry.correctCount}
-              </td>
+    <section className="live-leaderboard" aria-label={title ?? "Bảng xếp hạng"}>
+      <h3 className="live-leaderboard-title">{title ?? "Bảng xếp hạng"}</h3>
+      <div className="live-leaderboard-scroll">
+        <table className="live-leaderboard-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Người chơi</th>
+              <th className="is-num">Điểm</th>
+              <th className="is-num">Đúng</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {entries.map((entry) => {
+              const isMe = Boolean(highlightParticipantId && entry.participantId === highlightParticipantId);
+              return (
+                <tr key={entry.participantId} className={isMe ? "is-me" : undefined}>
+                  <td className="live-lb-rank">
+                    {entry.rank <= 3 ? (
+                      <span className="live-lb-medal" aria-label={`Hạng ${entry.rank}`}>
+                        {entry.rank === 1 ? "🥇" : entry.rank === 2 ? "🥈" : "🥉"}
+                      </span>
+                    ) : (
+                      entry.rank
+                    )}
+                  </td>
+                  <td className="live-lb-name">
+                    {entry.displayName}
+                    {isMe && <span className="live-lb-me-badge">Bạn</span>}
+                  </td>
+                  <td className="is-num live-lb-score">{entry.totalScore.toLocaleString()}</td>
+                  <td className="is-num">{entry.correctCount}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

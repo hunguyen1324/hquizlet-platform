@@ -104,8 +104,8 @@ export function JoinLiveSession({ initialCode, onJoin, error, loading }: JoinLiv
     <section className="live-join" aria-labelledby="live-join-title">
       <div className="live-join-header-bar">
         <div>
-          <p className="live-join-eyebrow">Lớp học trực tiếp</p>
-          <h1 id="live-join-title" className="live-join-title">Hướng dẫn tham gia</h1>
+          <p className="live-join-eyebrow">Người tham gia · Vào phòng thi</p>
+          <h2 id="live-join-title" className="live-join-title">Nhập mã để tham gia phòng Live</h2>
         </div>
         <button
           type="button"

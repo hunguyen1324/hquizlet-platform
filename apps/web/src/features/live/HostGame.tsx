@@ -1,5 +1,6 @@
 // apps/web/src/features/live/HostGame.tsx
-// Dev 4 - [P6-FE-HOST-03, P6-FE-HOST-04] Host game controls and view
+// Host presenter console: projector-ready question display, read-only choice preview,
+// countdown timer, Host flow controls, live leaderboard & connected players.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveQuestion, LiveSessionStatus, LeaderboardEntry, LiveParticipant } from "./liveApi";
@@ -11,6 +12,7 @@ interface HostGameProps {
   participants: LiveParticipant[];
   leaderboard: LeaderboardEntry[];
   sessionId: number;
+  joinCode?: string;
   questionCount: number;
   questionDurationMs: number;
   currentQuestionIndex: number;
@@ -20,12 +22,23 @@ interface HostGameProps {
   onEnd: () => void;
 }
 
+const HOST_STATUS_LABEL: Record<LiveSessionStatus, string> = {
+  LOBBY: "Phòng chờ",
+  QUESTION_OPEN: "Đang mở câu hỏi",
+  QUESTION_CLOSED: "Đã đóng câu hỏi",
+  LEADERBOARD: "Bảng xếp hạng",
+  ENDED: "Đã kết thúc",
+};
+
+const CHOICE_TONES = ["a", "b", "c", "d"] as const;
+
 export function HostGame({
   status,
   currentQuestion,
   participants,
   leaderboard,
   sessionId,
+  joinCode,
   questionCount,
   questionDurationMs,
   currentQuestionIndex,
@@ -38,7 +51,7 @@ export function HostGame({
   const [confirmEnd, setConfirmEnd] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  // Countdown based on server time
+  // Countdown based on server close timestamp
   useEffect(() => {
     if (status === "QUESTION_OPEN" && currentQuestion?.closesAt) {
       const closesAt = new Date(currentQuestion.closesAt).getTime();
@@ -65,129 +78,170 @@ export function HostGame({
     }
   }, [confirmEnd, onEnd]);
 
-  return (
-    <div className="host-game" style={{ maxWidth: 800, margin: "2rem auto", padding: "0 1rem" }}>
-      {/* Status bar */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-        <h2 style={{ margin: 0 }}>
-          Question {(currentQuestionIndex ?? 0) + 1} / {questionCount}
-        </h2>
-        <span
-          style={{
-            padding: "0.25rem 0.75rem",
-            borderRadius: "999px",
-            fontSize: "0.875rem",
-            fontWeight: "bold",
-            background:
-              status === "QUESTION_OPEN"
-                ? "#22c55e"
-                : status === "QUESTION_CLOSED"
-                ? "#eab308"
-                : "#6b7280",
-            color: "white",
-          }}
-        >
-          {status}
-        </span>
-      </div>
+  const totalSec = Math.max(1, Math.round(questionDurationMs / 1000));
+  const timerPct = status === "QUESTION_OPEN" ? Math.min(100, Math.max(0, (countdown / totalSec) * 100)) : 0;
+  const isLastQuestion = currentQuestionIndex >= questionCount - 1;
 
-      {/* Question display */}
-      {currentQuestion && (
-        <div
-          style={{
-            padding: "1.5rem",
-            background: "#f8f9fa",
-            borderRadius: "8px",
-            marginBottom: "1rem",
-          }}
-        >
-          <h3 style={{ margin: "0 0 0.5rem" }}>{currentQuestion.text}</h3>
-          {currentQuestion.choices?.length > 0 && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-              {currentQuestion.choices.map((choice, i) => (
-                <div
-                  key={i}
-                  style={{
-                    padding: "0.75rem",
-                    background: "white",
-                    border: "1px solid #ddd",
-                    borderRadius: "4px",
-                  }}
-                >
-                  <strong>{String.fromCharCode(65 + i)}.</strong> {choice}
-                </div>
-              ))}
+  return (
+    <div className="host-game live-host-console">
+      {/* ── Host Stage Header ── */}
+      <header className="live-stage-head">
+        <div className="live-stage-head-left">
+          <span className="live-stage-eyebrow">
+            BẢNG ĐIỀU KHIỂN HOST · PHÒNG #{sessionId}
+            {joinCode ? ` · MÃ ${joinCode}` : ""}
+          </span>
+          <h1 className="live-stage-title">
+            Câu {(currentQuestionIndex ?? 0) + 1} / {questionCount}
+          </h1>
+        </div>
+
+        <div className="live-stage-head-right">
+          <span className={`live-status-badge live-status-badge--${status.toLowerCase()}`}>
+            {HOST_STATUS_LABEL[status] ?? status}
+          </span>
+          {status === "QUESTION_OPEN" && (
+            <div
+              className={`live-timer-pill${countdown <= 5 ? " is-urgent" : ""}`}
+              role="timer"
+              aria-live="polite"
+            >
+              <span>{countdown}s</span>
             </div>
           )}
         </div>
-      )}
+      </header>
 
-      {/* Countdown */}
+      {/* Progress Bar for active timer */}
       {status === "QUESTION_OPEN" && (
-        <div
-          style={{
-            textAlign: "center",
-            fontSize: "3rem",
-            fontWeight: "bold",
-            color: countdown <= 5 ? "#ef4444" : "#333",
-            marginBottom: "1rem",
-          }}
-        >
-          {countdown}s
+        <div className="live-timer-track" aria-hidden="true">
+          <div
+            className={`live-timer-fill${countdown <= 5 ? " is-urgent" : ""}`}
+            style={{ width: `${timerPct}%` }}
+          />
         </div>
       )}
 
-      {/* Controls */}
-      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "2rem", flexWrap: "wrap" }}>
-        {status === "LOBBY" && (
-          <button className="primary-button" onClick={onStart} disabled={participants.length === 0}>
-            Start Game
-          </button>
-        )}
-        {status === "QUESTION_OPEN" && (
-          <button className="primary-button" onClick={onClose}>
-            Close Question
-          </button>
-        )}
-        {(status === "QUESTION_CLOSED" || status === "LEADERBOARD") && currentQuestionIndex < questionCount - 1 && (
-          <button className="primary-button" onClick={onNext}>
-            Next Question
-          </button>
-        )}
+      {/* ── Host Action Control Dock ── */}
+      <section className="live-host-controls" aria-label="Điều khiển của Người tổ chức">
+        <div className="live-host-controls-group">
+          {status === "LOBBY" && (
+            <button
+              type="button"
+              className="live-action-btn live-action-btn--primary"
+              onClick={onStart}
+              disabled={participants.length === 0}
+            >
+              Bắt đầu trò chơi
+            </button>
+          )}
+          {status === "QUESTION_OPEN" && (
+            <button
+              type="button"
+              className="live-action-btn live-action-btn--primary"
+              onClick={onClose}
+            >
+              Đóng câu hỏi &amp; Hiện bảng điểm
+            </button>
+          )}
+          {(status === "QUESTION_CLOSED" || status === "LEADERBOARD") && !isLastQuestion && (
+            <button
+              type="button"
+              className="live-action-btn live-action-btn--primary"
+              onClick={onNext}
+            >
+              Câu tiếp theo →
+            </button>
+          )}
+          {(status === "QUESTION_CLOSED" || status === "LEADERBOARD") && isLastQuestion && (
+            <button
+              type="button"
+              className="live-action-btn live-action-btn--primary"
+              onClick={onEnd}
+            >
+              Kết thúc &amp; Công bố xếp hạng
+            </button>
+          )}
+        </div>
+
         {status !== "ENDED" && (
           <button
-            className="ghost-button"
+            type="button"
+            className={`live-action-btn live-action-btn--danger${confirmEnd ? " is-confirm" : ""}`}
             onClick={handleEnd}
-            style={{ color: confirmEnd ? "#ef4444" : undefined }}
           >
-            {confirmEnd ? "Confirm End?" : "End Game"}
+            {confirmEnd ? "Nhấn lần nữa để kết thúc phòng?" : "Kết thúc phòng"}
           </button>
         )}
-      </div>
+      </section>
 
-      {/* Leaderboard */}
-      {(status === "QUESTION_CLOSED" || status === "LEADERBOARD" || status === "ENDED") && leaderboard.length > 0 && (
-        <LiveLeaderboard entries={leaderboard} />
-      )}
+      {/* ── Main Split: Projector Question Stage + Live Roster/Leaderboard ── */}
+      <div className="live-host-grid">
+        <section className="live-host-projector" aria-label="Câu hỏi đang trình chiếu">
+          {currentQuestion ? (
+            <>
+              <div className="live-projector-note">
+                Chế độ trình chiếu của Người tổ chức — học viên chọn đáp án trên thiết bị cá nhân
+              </div>
+              <div className="live-question-box">
+                <h2 className="live-question-text">{currentQuestion.text}</h2>
+              </div>
+              {currentQuestion.choices?.length > 0 && (
+                <div className="live-choices-grid live-choices-grid--readonly">
+                  {currentQuestion.choices.map((choice, i) => {
+                    const tone = CHOICE_TONES[i % CHOICE_TONES.length];
+                    return (
+                      <div key={i} className={`live-choice-tile live-choice-tile--${tone} is-readonly`}>
+                        <span className="live-choice-letter">{String.fromCharCode(65 + i)}</span>
+                        <span className="live-choice-text">{choice}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="live-empty-stage">
+              <p>
+                {status === "ENDED"
+                  ? "Phiên Live đã kết thúc. Xem bảng xếp hạng tổng kết bên cạnh."
+                  : "Chưa có câu hỏi nào đang mở."}
+              </p>
+            </div>
+          )}
 
-      {/* Participants */}
-      <div style={{ marginTop: "1rem" }}>
-        <h3>Players ({participants.length})</h3>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          {participants.map((p) => (
-            <span
-              key={p.id}
-              style={{
-                padding: "0.25rem 0.75rem",
-                background: "#e5e7eb",
-                borderRadius: "999px",
-                fontSize: "0.875rem",
-              }}
-            >
-              {p.displayName}
-            </span>
-          ))}
-        </div>
+          {/* Leaderboard shown directly on Host stage after closing question or ending */}
+          {(status === "QUESTION_CLOSED" || status === "LEADERBOARD" || status === "ENDED") &&
+            leaderboard.length > 0 && (
+              <LiveLeaderboard
+                entries={leaderboard}
+                title={status === "ENDED" ? "Bảng xếp hạng chung cuộc" : "Bảng xếp hạng hiện tại"}
+              />
+            )}
+        </section>
+
+        {/* Connected Participants Panel */}
+        <aside className="live-host-roster" aria-label="Người tham gia trong phòng">
+          <div className="live-roster-head">
+            <h3>Người tham gia ({participants.length})</h3>
+            <span className="live-roster-sub">Trực tiếp</span>
+          </div>
+          {participants.length === 0 ? (
+            <p className="live-roster-empty">Chưa có người chơi nào trong phòng.</p>
+          ) : (
+            <ul className="live-roster-list">
+              {participants.map((p) => {
+                const initials = p.displayName.trim().slice(0, 2).toUpperCase() || "?";
+                return (
+                  <li key={p.id} className="live-player-chip">
+                    <span className="live-player-avatar" aria-hidden="true">{initials}</span>
+                    <span className="live-player-name">{p.displayName}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </aside>
       </div>
     </div>
   );

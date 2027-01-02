@@ -109,7 +109,10 @@ export function HostLobby({
       {/* ── Top Join Instruction Card (Quizizz style + QR) ── */}
       <section className="live-guide-card" aria-labelledby="live-guide-heading">
         <div className="live-guide-header">
-          <h1 id="live-guide-heading" className="live-guide-title">Hướng dẫn tham gia</h1>
+          <div>
+            <p className="live-host-studio-eyebrow">Phòng chờ chiếu bảng · Người tổ chức (Host)</p>
+            <h1 id="live-guide-heading" className="live-guide-title">Hướng dẫn tham gia</h1>
+          </div>
           <button
             type="button"
             className="live-share-btn"

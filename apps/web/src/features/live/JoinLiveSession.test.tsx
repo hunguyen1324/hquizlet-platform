@@ -3,6 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { JoinLiveSession, describeJoinError, sanitizeJoinCode } from "./JoinLiveSession";
 import { HostLobby, buildLiveJoinUrl } from "./HostLobby";
+import { LiveRoleHub, resolveInitialRoleMode } from "./LiveGame";
+import { HostGame } from "./HostGame";
+import { PlayerGame } from "./PlayerGame";
+import { PlayerLobby } from "./PlayerLobby";
 
 const noop = () => {};
 
@@ -105,5 +109,114 @@ describe("HostLobby", () => {
     expect(markup).toContain("<svg");
     expect(markup).toContain("Minh Anh");
     expect(buildLiveJoinUrl("847985")).toContain("/live-quiz?code=847985");
+  });
+});
+
+describe("Live role separation (Host vs Participant)", () => {
+  it("resolves initial role mode cleanly based on deep link and permissions", () => {
+    expect(resolveInitialRoleMode({ initialJoinCode: "ABC123", canHost: true })).toBe("player");
+    expect(resolveInitialRoleMode({ initialStudySetId: 42, canHost: false })).toBe("host");
+    expect(resolveInitialRoleMode({ classId: 7, canHost: false })).toBe("host");
+    expect(resolveInitialRoleMode({ modeParam: "host", canHost: false })).toBe("host");
+    expect(resolveInitialRoleMode({ canHost: true })).toBe("host");
+    expect(resolveInitialRoleMode({ canHost: false })).toBe("player");
+  });
+
+  it("renders both Người tham gia and Người tổ chức tabs, showing permission guidance when canHost is false", () => {
+    const playerMarkup = renderToStaticMarkup(
+      <LiveRoleHub
+        roleMode="player"
+        onSelectRole={noop}
+        canHost={false}
+        joinError={null}
+        joining={false}
+        onJoin={noop}
+        onHostCreate={noop}
+      />,
+    );
+    expect(playerMarkup).toContain("Người tham gia");
+    expect(playerMarkup).toContain("Người tổ chức (Host)");
+    expect(playerMarkup).toContain("Màn hình Người tham gia");
+    expect(playerMarkup).toContain("Cần quyền Host");
+
+    const lockedHostMarkup = renderToStaticMarkup(
+      <LiveRoleHub
+        roleMode="host"
+        onSelectRole={noop}
+        canHost={false}
+        joinError={null}
+        joining={false}
+        onJoin={noop}
+        onHostCreate={noop}
+      />,
+    );
+    expect(lockedHostMarkup).toContain("Màn hình Người tổ chức (Host)");
+    expect(lockedHostMarkup).toContain("Tài khoản hiện tại chưa có quyền tạo phòng Live tại đây");
+    expect(lockedHostMarkup).toContain("Chuyển sang màn hình Người tham gia");
+  });
+
+  it("renders HostGame presenter console separately from PlayerGame interactive pad", () => {
+    const sampleQuestion = {
+      index: 0,
+      flashcardId: 10,
+      text: "改 nghĩa là gì?",
+      choices: ["Cải cách", "Tĩnh lặng", "Học tập", "Di chuyển"],
+      startsAt: "2027-01-02T05:00:00Z",
+      closesAt: "2027-01-02T05:00:20Z",
+    };
+
+    const hostMarkup = renderToStaticMarkup(
+      <HostGame
+        status="QUESTION_OPEN"
+        currentQuestion={sampleQuestion}
+        participants={[
+          {
+            id: "p1",
+            displayName: "Minh Anh",
+            totalScore: 950,
+            correctCount: 1,
+            totalResponseTimeMs: 3200,
+            joinedAt: "2027-01-02T04:59:00Z",
+          },
+        ]}
+        leaderboard={[]}
+        sessionId={99}
+        joinCode="847985"
+        questionCount={10}
+        questionDurationMs={20000}
+        currentQuestionIndex={0}
+        onStart={noop}
+        onClose={noop}
+        onNext={noop}
+        onEnd={noop}
+      />,
+    );
+    expect(hostMarkup).toContain("BẢNG ĐIỀU KHIỂN HOST");
+    expect(hostMarkup).toContain("Chế độ trình chiếu của Người tổ chức");
+    expect(hostMarkup).toContain("Đóng câu hỏi");
+    expect(hostMarkup).toContain("Kết thúc phòng");
+    expect(hostMarkup).not.toContain("Gửi đáp án");
+
+    const playerMarkup = renderToStaticMarkup(
+      <PlayerGame
+        currentQuestion={sampleQuestion}
+        questionDurationMs={20000}
+        questionIndex={0}
+        hasSubmitted={false}
+        status="QUESTION_OPEN"
+        displayName="Minh Anh"
+        onSubmit={noop}
+      />,
+    );
+    expect(playerMarkup).toContain("PHIẾU TRẢ LỜI NGƯỜI THAM GIA");
+    expect(playerMarkup).toContain("Gửi đáp án");
+    expect(playerMarkup).toContain("Cải cách");
+    expect(playerMarkup).not.toContain("Đóng câu hỏi");
+
+    const playerLobbyMarkup = renderToStaticMarkup(
+      <PlayerLobby displayName="Minh Anh" sessionId={99} joinCode="847985" />,
+    );
+    expect(playerLobbyMarkup).toContain("Màn hình Người tham gia");
+    expect(playerLobbyMarkup).toContain("Đang chờ Host bấm Bắt đầu");
   });
 });

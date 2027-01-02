@@ -164,7 +164,7 @@ export function LiveHome({ initialStudySetId, onHost }: LiveHomeProps) {
       </div>
 
       <button type="submit" className="live-host-submit" disabled={studySetId < 1}>
-        Tạo phòng và lấy mã
+        Tạo phòng &amp; lấy mã chiếu lớp
       </button>
     </form>
   );
